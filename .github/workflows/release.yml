@@ -6,12 +6,19 @@ on:
       - main
   workflow_dispatch:
     inputs:
+      mode:
+        description: "hotfix: publish a prerelease from a hotfix/* branch. release-dry-run: build and pack the branch you run this on, publish nothing."
+        type: choice
+        options:
+          - hotfix
+          - release-dry-run
+        default: hotfix
       version:
-        description: "Prerelease version to publish (e.g. 0.1.1-hotfix.0). Must not exist on npm."
-        required: true
+        description: "Hotfix only. Prerelease version to publish (e.g. 0.1.1-hotfix.0). Must not exist on npm."
+        required: false
         type: string
       dry_run:
-        description: "Skip publish and tagging, just build"
+        description: "Hotfix only. Skip publish and tagging, and only build"
         type: boolean
         default: false
 
@@ -19,55 +26,117 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
+permissions: {}
 
 env:
-  # The packages we publish to npm. Keep in sync with `extra-files` in release-please-config.json.
+  # The packages we publish to npm. Keep in sync with SHIPLOG_PREPARE_COMMAND in prereleaser.yml.
   PUBLISH_FILTERS: "--filter=@signozhq/ui --filter=@signozhq/tailwind-config"
 
 jobs:
-  release-please:
-    if: github.event_name == 'push'
+  # Runs when the release PR (chore(release): vX.Y.Z) merges. Order: publish to npm, then the
+  # draft release, then the tag. A failed publish leaves no tag, so a rerun of the failed jobs is safe.
+  # npm trusted publishing names this file, so the publish step must stay in release.yml.
+  release:
+    if: >-
+      (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(release): v')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'release-dry-run')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
-      - name: Release Please
-        uses: googleapis/release-please-action@v5
-        id: release
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        if: ${{ steps.release.outputs.release_created }}
-
-      - name: Setup Node.js 24.x
-        if: ${{ steps.release.outputs.release_created }}
-        uses: actions/setup-node@v7
+      - name: self-checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 24
-          cache: "pnpm"
+          persist-credentials: false
 
-      - name: Install Dependencies
-        if: ${{ steps.release.outputs.release_created }}
-        run: pnpm install
+      # The release PR writes the version into package.json, and npm publishes what package.json says.
+      - name: version
+        id: version
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          version="$(jq -r .version packages/ui/package.json)"
+          for f in package.json packages/tailwind-config/package.json; do
+            other="$(jq -r .version "$f")"
+            if [[ "$other" != "$version" ]]; then
+              echo "::error::$f has version $other, packages/ui/package.json has $version"
+              exit 1
+            fi
+          done
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            # "chore(release): v0.4.1 (#500)" gives 0.4.1
+            titled="$(head -n1 <<<"$COMMIT_MESSAGE" | sed -E 's/^chore\(release\): v([^ ]+).*/\1/')"
+            if [[ "$titled" != "$version" ]]; then
+              echo "::error::The commit releases v$titled, but package.json has $version"
+              exit 1
+            fi
+          fi
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/v${version}")" ]]; then
+            echo "::error::Tag v${version} already exists"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
 
-      - name: Build
-        if: ${{ steps.release.outputs.release_created }}
+      - name: install-pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: node-install
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      - name: build
         run: pnpm turbo run build ${{ env.PUBLISH_FILTERS }}
 
-      - name: Publish to npm
-        if: ${{ steps.release.outputs.release_created }}
-        run: pnpm -r publish --no-git-checks ${{ env.PUBLISH_FILTERS }}
+      - name: publish-dry-run
+        if: github.event_name == 'workflow_dispatch'
+        run: pnpm -r publish --dry-run --no-git-checks ${{ env.PUBLISH_FILTERS }}
+
+      # pnpm skips a package whose version is already on npm, so a rerun after a partial publish finishes the rest.
+      - name: publish
+        if: github.event_name == 'push'
         env:
           NPM_CONFIG_PROVENANCE: true
+        run: pnpm -r publish --no-git-checks ${{ env.PUBLISH_FILTERS }}
+
+  # Creates the draft GitHub release with the notes of this version.
+  draft:
+    needs: release
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    uses: signoz/primus.workflows/.github/workflows/shiplog-release-draft.yaml@feat/shiplog
+    secrets: inherit
+    with:
+      PRIMUS_REF: feat/shiplog-make
+
+  # Publishes the draft. GitHub creates the tag vX.Y.Z at the release commit.
+  tag:
+    needs: [release, draft]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: publish-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: v${{ needs.release.outputs.version }}
+        run: gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
 
   hotfix:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'hotfix'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - name: Require a hotfix branch
         env:

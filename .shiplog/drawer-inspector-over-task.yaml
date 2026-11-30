@@ -1,0 +1,7 @@
+change_type: fix
+component: drawer
+note: An inspector drawer opened over a task drawer no longer blocks the task drawer.
+subtext: |
+  You can click items in the task drawer while the inspector is open.
+  The arrow keys, Home and End now reach the page, as they do with an inspector alone.
+prs: ["#532"]
