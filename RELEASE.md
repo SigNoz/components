@@ -58,7 +58,7 @@ The check does not run on PRs from forks or from Dependabot. If a fork PR needs 
 
 When you squash merge a PR, the PR title becomes the commit message, so the PR title must be conventional. If you rebase the PR, each commit must be conventional.
 
-To mark a breaking change, add a `!` after the type or scope, or add a `BREAKING CHANGE:` footer:
+To mark a breaking change, add a `!` after the type or scope in the PR title. The `changelog` check reads only the title, not a `BREAKING CHANGE:` footer.
 
 ```
 feat(button)!: drop the `size="xs"` variant
@@ -94,7 +94,7 @@ The tag comes last. A tag therefore means that the packages are on npm.
 
 Publishing uses npm provenance (`NPM_CONFIG_PROVENANCE: true`) and npm trusted publishing through OIDC (`id-token: write`). The workflow stores no npm token.
 
-The workflow uses a `release` concurrency group with `cancel-in-progress: false`, so releases wait in a queue.
+The `release` and `hotfix` jobs share a `release` concurrency group with `cancel-in-progress: false`, so they do not run at the same time.
 
 ## Dry run of a release
 
@@ -167,7 +167,13 @@ If an entry merges after the last rebuild and before the merge of the release PR
 
 Open the failed run and select Re-run failed jobs. The tag does not exist until the last job passes, so a rerun is safe. `pnpm` skips a package whose version is on npm, so a rerun after a partial publish publishes the rest.
 
-If a rerun cannot fix the release, fix the problem in a PR with an entry, and release the next version.
+If a rerun cannot fix the release and nothing is on npm, undo the release:
+
+1. Revert the release PR commit in a new PR, and add the `skip-changelog` label to it. The revert removes the `CHANGELOG.md` section, resets the three `package.json` files and restores the entries.
+2. Fix the problem in a PR on `main`.
+3. Run the prereleaser again.
+
+The prereleaser does not start a new release while the newest section of `CHANGELOG.md` has no tag, so do not skip step 1.
 
 ## Hotfix releases
 

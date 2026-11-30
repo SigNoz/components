@@ -19,7 +19,7 @@ prs: []
 # (Optional) Earlier PRs this change builds on, same format.
 related: []
 
-# (Optional) A link to the docs page or the Storybook page.
+# (Optional) A page under https://signoz.io/docs/. Leave it empty for a Storybook link.
 docs:
 
 # (Required for breaking) The steps a user takes to upgrade, such as the prop to rename.

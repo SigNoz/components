@@ -22,10 +22,6 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 permissions: {}
 
 env:
@@ -40,6 +36,10 @@ jobs:
     if: >-
       (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(release): v')) ||
       (github.event_name == 'workflow_dispatch' && inputs.mode == 'release-dry-run')
+    # Job-level, so that a push which skips this job cannot cancel a pending release.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -74,7 +74,9 @@ jobs:
               exit 1
             fi
           fi
-          if [[ -n "$(git ls-remote --tags origin "refs/tags/v${version}")" ]]; then
+          # A plain assignment, so that a failed lookup stops the step.
+          tag="$(git ls-remote --tags origin "refs/tags/v${version}")"
+          if [[ -n "$tag" ]]; then
             echo "::error::Tag v${version} already exists"
             exit 1
           fi
@@ -133,6 +135,9 @@ jobs:
 
   hotfix:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'hotfix'
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write
