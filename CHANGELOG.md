@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.5.0](https://github.com/SigNoz/components/compare/v0.4.0...v0.5.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **drawer:** ask the drawers over a drawer to close first, and refuse a close with cancel() ([#535](https://github.com/SigNoz/components/issues/535))
+
+### Features
+
+* **combobox:** lock removing a value with removeDisabled ([#536](https://github.com/SigNoz/components/issues/536)) ([3795caa](https://github.com/SigNoz/components/commit/3795caa06cf3d55f4199349895ac14ab879d55fe))
+* **combobox:** report the rows the open list renders with onRenderedItemsChange ([#533](https://github.com/SigNoz/components/issues/533)) ([ef983d7](https://github.com/SigNoz/components/commit/ef983d75745e2d51532fcc916cd32de882fb393d))
+* **drawer:** ask the drawers over a drawer to close first, and refuse a close with cancel() ([#535](https://github.com/SigNoz/components/issues/535)) ([489b14f](https://github.com/SigNoz/components/commit/489b14fb36f8a5441cf6353b4c0165616f547c11))
+
+
+### Bug Fixes
+
+* **drawer:** keep the drawer below an inspector usable ([#532](https://github.com/SigNoz/components/issues/532)) ([3ec9994](https://github.com/SigNoz/components/commit/3ec99947bc52212cd95e4eebb3da3dca44ff9721))
+* recover debounce… ([f45aa88](https://github.com/SigNoz/components/commit/f45aa88df7ef1e926fa749654a03dcaa425d8c3a))
+
+
+### Miscellaneous Chores
+
+* **deps-dev:** bump the development-dependencies group with 15 updates ([#530](https://github.com/SigNoz/components/issues/530)) ([f45aa88](https://github.com/SigNoz/components/commit/f45aa88df7ef1e926fa749654a03dcaa425d8c3a))
+* **deps-dev:** bump the development-dependencies group with 17 updates ([#541](https://github.com/SigNoz/components/issues/541)) ([7015938](https://github.com/SigNoz/components/commit/7015938aaa9d1b38eb3fc9ddc54a928b60b9ee8f))
+* **deps:** bump chromaui/action from 18.14.3 to 18.15.1 ([#528](https://github.com/SigNoz/components/issues/528)) ([2bd26f8](https://github.com/SigNoz/components/commit/2bd26f805bac7945d6d86dd31ce4867bd4d0eb49))
+* **deps:** bump chromaui/action from 18.15.1 to 18.15.3 ([#540](https://github.com/SigNoz/components/issues/540)) ([24debec](https://github.com/SigNoz/components/commit/24debec69deec3945d18c61548caf69d70344aca))
+
 ## [0.4.0](https://github.com/SigNoz/components/compare/v0.3.0...v0.4.0) (2026-11-19)
 
 
