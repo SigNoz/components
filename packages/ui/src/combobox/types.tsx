@@ -551,7 +551,8 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * @note With `virtualized` the set is the rows in view plus a few on each side, so a short
 		 * scroll does not wait on them. It is reported once the list stops scrolling, so a long
 		 * scroll is one call, not one per row it passes. Without `virtualized`, every row that
-		 * survives the search.
+		 * survives the search is reported, so a long list without `virtualized` runs the per-row work
+		 * for all of them. Set `virtualized` when the list is long.
 		 *
 		 * @note Hints, the create row and selected values that are not in `items` are left out.
 		 *

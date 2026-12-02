@@ -86,7 +86,6 @@ export function ComboboxVirtualRows({
 
 	const virtualRows = virtualizer.getVirtualItems();
 
-	const values = itemRowValues(virtualRows.map((virtualRow) => rows[virtualRow.index]));
 	// The first render of an open runs before the viewport is measured, and the virtualizer hands
 	// back no rows at all until it is. That empty slice is not what anyone sees.
 	const measured = virtualRows.length > 0 || rows.length === 0;
@@ -102,6 +101,9 @@ export function ComboboxVirtualRows({
 			return undefined;
 		}
 
+		// Worked out here rather than during render, which this component runs on every scroll frame
+		// with or without a listener.
+		const values = itemRowValues(virtualRows.map((virtualRow) => rows[virtualRow.index]));
 		const frame = requestAnimationFrame(() => reportRenderedItems(values));
 
 		return () => cancelAnimationFrame(frame);
