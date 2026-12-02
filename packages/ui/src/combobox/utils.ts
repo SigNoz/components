@@ -34,7 +34,9 @@ const CREATE_MARKER: ComboboxMarker = Object.freeze({ marker: 'create' });
 
 /**
  * A row the user can pick, in the order the list renders it. `lockedBy` is the selected row of a
- * single combobox that cannot be removed, which leaves no room to pick this one.
+ * single combobox that cannot be removed, which leaves no room to pick this one. A `remembered`
+ * row is a selected value whose row a server-side query left out of `items`: it shows the row it
+ * had, so the value keeps its label and its lock, and the keyboard can still reach it.
  *
  * @access private
  */
@@ -55,6 +57,7 @@ export type ComboboxOptionEntry =
 			query: string;
 			lockedBy: ComboboxOptionItemType | undefined;
 	  }
+	| { kind: 'remembered'; key: string; value: string; item: ComboboxOptionItemType }
 	| { kind: 'custom'; key: string; value: string };
 
 /**
@@ -346,7 +349,8 @@ function isKnownValue(
 
 /**
  * The rows the list renders for this query, in order: the create row, the selected values `items`
- * does not have, then `items` filtered.
+ * does not have (the rows a server-side query left out, then custom values), then `items`
+ * filtered.
  *
  * @access private
  */
@@ -370,6 +374,11 @@ export function buildComboboxEntries({
 		isSeparatorEntry,
 	);
 	const lead: ComboboxEntry[] = [];
+	const inItems = new Set<string>();
+
+	forEachRow(items, (row) => {
+		inItems.add(row.value);
+	});
 
 	if (allowCreate && trimmed !== '' && !isKnownValue(items, selectedValues, trimmed)) {
 		lead.push({
@@ -379,6 +388,14 @@ export function buildComboboxEntries({
 			query: trimmed,
 			lockedBy: lock,
 		});
+	}
+
+	for (const value of selectedValues) {
+		const item = options.get(value);
+
+		if (item !== undefined && !inItems.has(value) && matches(item)) {
+			lead.push({ kind: 'remembered', key: `remembered:${value}`, value, item });
+		}
 	}
 
 	const custom = selectedValues.filter(

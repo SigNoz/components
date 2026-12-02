@@ -525,7 +525,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | `combobox-search`, `combobox-search-input`, `combobox-search-prefix`, `combobox-search-suffix` | the search row, the suffix only when given |
  * | `combobox-viewport`, `combobox-list` | the scrolling part and the listbox in it |
  * | `combobox-virtual-list` | inside the listbox with `virtualized` |
- * | `combobox-item` | one per row, `data-kind` (`item`, `hint`, `create`, `custom`), `data-highlighted`, `data-selected`, `data-disabled` |
+ * | `combobox-item` | one per row, `data-kind` (`item`, `hint`, `create`, `remembered`, `custom`), `data-highlighted`, `data-selected`, `data-disabled` |
  * | `combobox-item-prefix`, `combobox-item-label`, `combobox-item-suffix`, `combobox-item-indicator` | the parts of a row |
  * | `combobox-group`, `combobox-group-label`, `combobox-separator` | one per group and separator |
  * | `combobox-loading`, `combobox-empty` | while loading, and when there is nothing to show |

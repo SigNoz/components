@@ -281,6 +281,54 @@ describe('Combobox locked values', () => {
 		expect(screen.queryByTestId('cb-custom-vue')).toBeNull();
 	});
 
+	it('keeps a row for each selected value a server-side query leaves out, so the keyboard can remove it', async () => {
+		const onChange = vi.fn();
+		const onRenderedItemsChange = vi.fn();
+
+		function ServerSearch(): ReactNode {
+			const [search, setSearch] = useState('');
+
+			return (
+				<Combobox
+					placeholder="Select a framework..."
+					searchInputProps={{ placeholder: 'Search', filter: false, onChange: setSearch }}
+					multiple
+					aria-label="Framework"
+					items={ITEMS.filter((item) => item.value.includes(search))}
+					defaultValue={['vue', 'react']}
+					onChange={onChange}
+					onRenderedItemsChange={onRenderedItemsChange}
+					testId="cb"
+				/>
+			);
+		}
+
+		render(<ServerSearch />);
+		await openCombobox();
+		await userEvent.keyboard('ang');
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('cb-item-react')).toHaveAttribute('data-kind', 'remembered');
+		});
+		expect(screen.getByRole('option', { name: 'React' })).not.toHaveAttribute('aria-disabled');
+		expect(screen.getByRole('option', { name: 'Vue' })).toHaveAttribute('aria-disabled', 'true');
+		expect(screen.queryByTestId('cb-custom-react')).toBeNull();
+		// Remembered rows are not rows of `items`, so they stay out of the rendered set.
+		expect(onRenderedItemsChange).toHaveBeenLastCalledWith(['angular']);
+
+		const react = screen.getByRole('option', { name: 'React' });
+
+		for (let step = 0; step < 4 && !react.hasAttribute('data-highlighted'); step += 1) {
+			await userEvent.keyboard('{ArrowDown}');
+		}
+
+		expect(react).toHaveAttribute('data-highlighted');
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange).toHaveBeenLastCalledWith(['vue']);
+	});
+
 	it('keeps a single locked value locked while a server-side query leaves its row out', async () => {
 		const onChange = vi.fn();
 

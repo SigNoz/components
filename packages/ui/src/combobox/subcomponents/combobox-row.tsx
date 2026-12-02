@@ -90,6 +90,17 @@ function describeRow(
 				disabledTooltip: entry.lockedBy?.removeDisabledTooltip,
 				selectable: false,
 			};
+		case 'remembered':
+			// Always selected, so only what removing it needs can lock it.
+			return {
+				label: entry.item.label,
+				prefix: entry.item.prefix,
+				suffix: entry.item.suffix,
+				testId: entry.item.testId ?? partTestId(comboboxTestId, `item-${entry.item.value}`),
+				disabled: entry.item.removeDisabled === true,
+				disabledTooltip: entry.item.removeDisabledTooltip,
+				selectable: true,
+			};
 		case 'custom':
 			return {
 				label: entry.value,
@@ -104,7 +115,7 @@ function describeRow(
 }
 
 /**
- * One row the user can pick: an `item`, a hint, the create row or a custom value.
+ * One row the user can pick: an `item`, a hint, the create row, a remembered row or a custom value.
  *
  * @access private
  */
