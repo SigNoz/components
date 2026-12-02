@@ -49,9 +49,11 @@ function describeRow(
 	createLabel: ((query: string) => ReactNode) | undefined,
 ): RowContent {
 	switch (entry.kind) {
-		case 'item':
+		case 'item': {
 			// A selected row is locked by what removing it needs, an unselected one by what picking
-			// it needs.
+			// it needs: its own `disabled`, or room the locked value of a single combobox holds.
+			const isPickDisabled = entry.item.disabled === true;
+
 			return {
 				label: entry.item.label,
 				prefix: entry.item.prefix,
@@ -59,12 +61,15 @@ function describeRow(
 				testId: entry.item.testId ?? partTestId(comboboxTestId, `item-${entry.item.value}`),
 				disabled: entry.selected
 					? entry.item.removeDisabled === true
-					: entry.item.disabled === true,
+					: isPickDisabled || entry.lockedBy !== undefined,
 				disabledTooltip: entry.selected
 					? entry.item.removeDisabledTooltip
-					: entry.item.disabledTooltip,
+					: isPickDisabled
+						? entry.item.disabledTooltip
+						: entry.lockedBy?.removeDisabledTooltip,
 				selectable: true,
 			};
+		}
 		case 'hint':
 			return {
 				label: entry.item.label,
@@ -81,8 +86,8 @@ function describeRow(
 				prefix: <Plus />,
 				suffix: undefined,
 				testId: partTestId(comboboxTestId, 'create'),
-				disabled: false,
-				disabledTooltip: undefined,
+				disabled: entry.lockedBy !== undefined,
+				disabledTooltip: entry.lockedBy?.removeDisabledTooltip,
 				selectable: false,
 			};
 		case 'custom':

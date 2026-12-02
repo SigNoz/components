@@ -27,6 +27,7 @@ import { ComboboxPopup } from './subcomponents/combobox-popup.js';
 import { ComboboxTrigger } from './subcomponents/combobox-trigger.js';
 import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-rows.js';
 import type { ComboboxProps, ValidateComboboxProps } from './types.js';
+import { useKnownOptions } from './use-known-options.js';
 import {
 	buildComboboxEntries,
 	type ComboboxBaseValue,
@@ -123,11 +124,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const filter = searchInputProps.filter !== false;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
 
-		const options = useMemo(() => indexComboboxOptions(items), [items]);
+		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
+		const options = useKnownOptions(itemOptions, selectedValues, !filter);
 		// A selected value whose row is `removeDisabled` stays selected: the chips, the clear button,
 		// `Delete` and the popup all leave it in place.
 		const locked = lockedValues(selectedValues, options);
 		const hasRemovableValue = selectedValues.length > locked.length;
+		// A single combobox has room for one value, so a locked one leaves no row to pick instead.
+		const [lockedValue] = locked;
+		const singleLock = multiple || lockedValue === undefined ? undefined : options.get(lockedValue);
 		const entries = useMemo(
 			() =>
 				buildComboboxEntries({
@@ -138,8 +143,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					selectedValues,
 					allowCreate: allowCreate !== false,
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
+					lock: singleLock,
 				}),
-			[items, options, query, filter, selectedValues, allowCreate],
+			[items, options, query, filter, selectedValues, allowCreate, singleLock],
 		);
 		const flatOptions = useMemo(() => flattenComboboxOptions(entries), [entries]);
 		const baseItems = useMemo(
@@ -199,7 +205,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					return;
 				}
 
-				if (!multiple && locked.length > 0) {
+				if (singleLock !== undefined) {
 					eventDetails.cancel();
 					return;
 				}

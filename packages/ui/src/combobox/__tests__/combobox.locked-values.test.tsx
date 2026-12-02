@@ -199,6 +199,151 @@ describe('Combobox locked values', () => {
 		expect(trigger()).toHaveTextContent('Vue');
 	});
 
+	it('disables the other rows of a single locked combobox, with the locked row reason', async () => {
+		render(
+			<Combobox
+				placeholder="Select a framework..."
+				searchInputProps={{ placeholder: 'Search' }}
+				aria-label="Framework"
+				items={ITEMS}
+				defaultValue="vue"
+			/>,
+		);
+		await openCombobox();
+
+		expect(screen.getByRole('option', { name: 'React' })).toHaveAttribute('aria-disabled', 'true');
+		expect(screen.getByRole('option', { name: 'Angular' })).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
+
+		await userEvent.hover(screen.getByRole('option', { name: 'Angular' }));
+
+		expect(await screen.findByText('Owned by admin')).toBeInTheDocument();
+	});
+
+	it('disables the create row of a single locked combobox', async () => {
+		const onChange = vi.fn();
+		render(
+			<Combobox
+				placeholder="Select a framework..."
+				searchInputProps={{ placeholder: 'Search' }}
+				aria-label="Framework"
+				items={ITEMS}
+				defaultValue="vue"
+				onChange={onChange}
+				allowCreate
+			/>,
+		);
+		await openCombobox();
+		await userEvent.keyboard('ember');
+
+		expect(screen.getByRole('option', { name: 'Create "ember"' })).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('keeps the lock and label of a selected row a server-side query leaves out of items', async () => {
+		function ServerSearch(): ReactNode {
+			const [search, setSearch] = useState('');
+
+			return (
+				<Combobox
+					placeholder="Select a framework..."
+					searchInputProps={{ placeholder: 'Search', filter: false, onChange: setSearch }}
+					multiple
+					aria-label="Framework"
+					// The rows a server sends back for the query.
+					items={ITEMS.filter((item) => item.value.includes(search))}
+					defaultValue={['vue', 'react']}
+					testId="cb"
+				/>
+			);
+		}
+
+		render(<ServerSearch />);
+		await openCombobox();
+		await userEvent.keyboard('rea');
+
+		await waitFor(() => {
+			expect(screen.queryByRole('option', { name: 'Angular' })).toBeNull();
+		});
+		expect(screen.getByTestId('cb-chip-vue')).toHaveAttribute('data-disabled');
+		expect(screen.queryByTestId('cb-chip-vue-remove')).toBeNull();
+		expect(screen.getByTestId('cb-chip-vue')).toHaveTextContent('Vue');
+		expect(screen.getByTestId('cb-chip-react-remove')).toBeInTheDocument();
+		// Vue is a row the combobox has seen, not a custom value.
+		expect(screen.queryByTestId('cb-custom-vue')).toBeNull();
+	});
+
+	it('keeps a single locked value locked while a server-side query leaves its row out', async () => {
+		const onChange = vi.fn();
+
+		function ServerSearch(): ReactNode {
+			const [search, setSearch] = useState('');
+
+			return (
+				<Combobox
+					placeholder="Select a framework..."
+					searchInputProps={{ placeholder: 'Search', filter: false, onChange: setSearch }}
+					aria-label="Framework"
+					items={ITEMS.filter((item) => item.value.includes(search))}
+					defaultValue="vue"
+					onChange={onChange}
+				/>
+			);
+		}
+
+		render(<ServerSearch />);
+		await openCombobox();
+		await userEvent.keyboard('rea');
+
+		await waitFor(() => {
+			expect(screen.queryByRole('option', { name: 'Angular' })).toBeNull();
+		});
+		expect(screen.getByRole('option', { name: 'React' })).toHaveAttribute('aria-disabled', 'true');
+		expect(trigger()).toHaveTextContent('Vue');
+
+		await userEvent.click(screen.getByRole('option', { name: 'React' }));
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('unlocks a selected value whose row leaves items while the list filters itself', () => {
+		const { rerender } = render(
+			<Combobox
+				placeholder="Select a framework..."
+				searchInputProps={{ placeholder: 'Search' }}
+				multiple
+				aria-label="Framework"
+				items={ITEMS}
+				defaultValue={['vue']}
+				testId="cb"
+			/>,
+		);
+
+		expect(screen.queryByTestId('cb-chip-vue-remove')).toBeNull();
+
+		rerender(
+			<Combobox
+				placeholder="Select a framework..."
+				searchInputProps={{ placeholder: 'Search' }}
+				multiple
+				aria-label="Framework"
+				items={ITEMS.filter((item) => item.value !== 'vue')}
+				defaultValue={['vue']}
+				testId="cb"
+			/>,
+		);
+
+		expect(screen.getByTestId('cb-chip-vue-remove')).toBeInTheDocument();
+	});
+
 	it('lets a selected value with no row in items be removed', async () => {
 		const onChange = vi.fn();
 		render(
