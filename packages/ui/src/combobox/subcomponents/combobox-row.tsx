@@ -49,16 +49,27 @@ function describeRow(
 	createLabel: ((query: string) => ReactNode) | undefined,
 ): RowContent {
 	switch (entry.kind) {
-		case 'item':
+		case 'item': {
+			// A selected row is locked by what removing it needs, an unselected one by what picking
+			// it needs: its own `disabled`, or room the locked value of a single combobox holds.
+			const isPickDisabled = entry.item.disabled === true;
+
 			return {
 				label: entry.item.label,
 				prefix: entry.item.prefix,
 				suffix: entry.item.suffix,
 				testId: entry.item.testId ?? partTestId(comboboxTestId, `item-${entry.item.value}`),
-				disabled: entry.item.disabled === true,
-				disabledTooltip: entry.item.disabledTooltip,
+				disabled: entry.selected
+					? entry.item.removeDisabled === true
+					: isPickDisabled || entry.lockedBy !== undefined,
+				disabledTooltip: entry.selected
+					? entry.item.removeDisabledTooltip
+					: isPickDisabled
+						? entry.item.disabledTooltip
+						: entry.lockedBy?.removeDisabledTooltip,
 				selectable: true,
 			};
+		}
 		case 'hint':
 			return {
 				label: entry.item.label,
@@ -75,9 +86,20 @@ function describeRow(
 				prefix: <Plus />,
 				suffix: undefined,
 				testId: partTestId(comboboxTestId, 'create'),
-				disabled: false,
-				disabledTooltip: undefined,
+				disabled: entry.lockedBy !== undefined,
+				disabledTooltip: entry.lockedBy?.removeDisabledTooltip,
 				selectable: false,
+			};
+		case 'remembered':
+			// Always selected, so only what removing it needs can lock it.
+			return {
+				label: entry.item.label,
+				prefix: entry.item.prefix,
+				suffix: entry.item.suffix,
+				testId: entry.item.testId ?? partTestId(comboboxTestId, `item-${entry.item.value}`),
+				disabled: entry.item.removeDisabled === true,
+				disabledTooltip: entry.item.removeDisabledTooltip,
+				selectable: true,
 			};
 		case 'custom':
 			return {
@@ -93,7 +115,7 @@ function describeRow(
 }
 
 /**
- * One row the user can pick: an `item`, a hint, the create row or a custom value.
+ * One row the user can pick: an `item`, a hint, the create row, a remembered row or a custom value.
  *
  * @access private
  */
