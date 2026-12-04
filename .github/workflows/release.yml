@@ -117,7 +117,7 @@ jobs:
     uses: signoz/primus.workflows/.github/workflows/shiplog-release-draft.yaml@feat/shiplog
     secrets: inherit
     with:
-      PRIMUS_REF: feat/shiplog-make
+      PRIMUS_REF: main
 
   # Publishes the draft. GitHub creates the tag vX.Y.Z at the release commit.
   tag:

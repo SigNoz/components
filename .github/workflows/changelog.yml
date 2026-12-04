@@ -21,4 +21,4 @@ jobs:
     uses: signoz/primus.workflows/.github/workflows/shiplog-check.yaml@feat/shiplog
     secrets: inherit
     with:
-      PRIMUS_REF: feat/shiplog-make
+      PRIMUS_REF: main

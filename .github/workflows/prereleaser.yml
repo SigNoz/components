@@ -25,7 +25,7 @@ jobs:
     uses: signoz/primus.workflows/.github/workflows/shiplog-prereleaser.yaml@feat/shiplog
     secrets: inherit
     with:
-      PRIMUS_REF: feat/shiplog-make
+      PRIMUS_REF: main
       SHIPLOG_VERSION: ${{ inputs.version || '' }}
       SHIPLOG_REFRESH: ${{ github.event_name == 'push' }}
       # Writes the version into the three package.json files. VERSION is v0.4.1, package.json takes 0.4.1.
