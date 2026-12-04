@@ -20,7 +20,8 @@ export type ComboboxItemKindType = (typeof ComboboxItemKind)[keyof typeof Combob
 export type ComboboxItemDisabledType =
 	| {
 			/**
-			 * When true, the row cannot be picked.
+			 * When true, the row cannot be picked while it is not selected. Removing it once selected
+			 * is `removeDisabled`'s job.
 			 *
 			 * @note Requires `disabledTooltip`.
 			 *
@@ -29,7 +30,8 @@ export type ComboboxItemDisabledType =
 			 */
 			disabled: boolean;
 			/**
-			 * Why this row cannot be picked. Only renders while `disabled` is true.
+			 * Why this row cannot be picked. Only renders while `disabled` is true and the row is not
+			 * selected.
 			 *
 			 * @note Only allowed alongside `disabled`. Pass `undefined` when there is no reason to
 			 * give.
@@ -41,6 +43,37 @@ export type ComboboxItemDisabledType =
 	| {
 			disabled?: never;
 			disabledTooltip?: never;
+	  };
+
+/**
+ * `removeDisabled` and `removeDisabledTooltip` travel together on a row.
+ */
+export type ComboboxItemRemoveDisabledType =
+	| {
+			/**
+			 * When true, the row cannot be removed while it is selected: its chip has no remove
+			 * button, the popup will not untick it, the clear button and `Delete` leave it, and a
+			 * single combobox cannot switch to another row.
+			 *
+			 * @note Requires `removeDisabledTooltip`.
+			 *
+			 * @note Independent of `disabled`, so adding and removing can sit behind different
+			 * permissions without `items` changing on every pick.
+			 */
+			removeDisabled: boolean;
+			/**
+			 * Why this row cannot be removed. Shown on its chip and its row while `removeDisabled`
+			 * is true and the row is selected.
+			 *
+			 * @note Only allowed alongside `removeDisabled`. Pass `undefined` when there is no
+			 * reason to give.
+			 */
+			removeDisabledTooltip: ReactNode;
+	  }
+	// Last, for the same reason as in `ComboboxItemDisabledType`.
+	| {
+			removeDisabled?: never;
+			removeDisabledTooltip?: never;
 	  };
 
 /**
@@ -89,7 +122,8 @@ type ComboboxRowBaseType = {
  * One value the user can pick. The row a combobox is mostly made of.
  */
 export type ComboboxOptionItemType = ComboboxRowBaseType &
-	ComboboxItemDisabledType & {
+	ComboboxItemDisabledType &
+	ComboboxItemRemoveDisabledType & {
 		// Required on the plain row too. On a union where one member declares `type?: never`,
 		// TypeScript cannot narrow an excess property check and blames the first member.
 		type: typeof ComboboxItemKind.Item;
@@ -541,6 +575,25 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * @default false
 		 */
 		virtualized?: boolean;
+		/**
+		 * Called with the `value` of every `item` row the list renders, in list order, each time that
+		 * set changes: when the popup opens, when the search filters the rows, and, with
+		 * `virtualized`, when a scroll that brought other rows in stops. For work that should only run
+		 * for rows someone can see, such as checking a permission per row and disabling the denied
+		 * ones.
+		 *
+		 * @note With `virtualized` the set is the rows in view plus a few on each side, so a short
+		 * scroll does not wait on them. It is reported once the list stops scrolling, so a long
+		 * scroll is one call, not one per row it passes. Without `virtualized`, every row that
+		 * survives the search is reported, so a long list without `virtualized` runs the per-row work
+		 * for all of them. Set `virtualized` when the list is long.
+		 *
+		 * @note Hints, the create row and selected values that are not in `items` are left out.
+		 *
+		 * @note Closing the popup calls it once with `[]`, so per-row work can stop. While `loading`
+		 * the rows are hidden but the last set stands, since the same rows usually come back.
+		 */
+		onRenderedItemsChange?: (values: string[]) => void;
 		/**
 		 * How wide the popup may get, written as `--combobox-internal-max-inline-size`. A number is
 		 * written as `px`.

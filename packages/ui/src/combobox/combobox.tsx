@@ -27,12 +27,15 @@ import { ComboboxPopup } from './subcomponents/combobox-popup.js';
 import { ComboboxTrigger } from './subcomponents/combobox-trigger.js';
 import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-rows.js';
 import type { ComboboxProps, ValidateComboboxProps } from './types.js';
+import { useKnownOptions } from './use-known-options.js';
 import {
 	buildComboboxEntries,
 	type ComboboxBaseValue,
 	flattenComboboxOptions,
 	indexComboboxOptions,
 	isComboboxMarker,
+	keepLockedValues,
+	lockedValues,
 } from './utils.js';
 
 type ComboboxChangeDetails = BaseCombobox.Root.ChangeEventDetails;
@@ -61,6 +64,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			readOnly = false,
 			readOnlyTooltip,
 			virtualized = false,
+			onRenderedItemsChange,
 			contentMaxWidth,
 			contentMaxHeight,
 			container,
@@ -120,7 +124,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const filter = searchInputProps.filter !== false;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
 
-		const options = useMemo(() => indexComboboxOptions(items), [items]);
+		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
+		const options = useKnownOptions(itemOptions, selectedValues, !filter);
+		// A selected value whose row is `removeDisabled` stays selected: the chips, the clear button,
+		// `Delete` and the popup all leave it in place.
+		const locked = lockedValues(selectedValues, options);
+		const hasRemovableValue = selectedValues.length > locked.length;
+		// A single combobox has room for one value, so a locked one leaves no row to pick instead.
+		const [lockedValue] = locked;
+		const singleLock = multiple || lockedValue === undefined ? undefined : options.get(lockedValue);
 		const entries = useMemo(
 			() =>
 				buildComboboxEntries({
@@ -131,8 +143,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					selectedValues,
 					allowCreate: allowCreate !== false,
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
+					lock: singleLock,
 				}),
-			[items, options, query, filter, selectedValues, allowCreate],
+			[items, options, query, filter, selectedValues, allowCreate, singleLock],
 		);
 		const flatOptions = useMemo(() => flattenComboboxOptions(entries), [entries]);
 		const baseItems = useMemo(
@@ -192,6 +205,11 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					return;
 				}
 
+				if (singleLock !== undefined) {
+					eventDetails.cancel();
+					return;
+				}
+
 				commit(multiple ? [...selectedValues, created] : [created]);
 				return;
 			}
@@ -212,6 +230,24 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				return;
 			}
 
+			if (locked.some((entry) => !nextValues.includes(entry))) {
+				// A single combobox has room for one value, so a locked one cannot make way for another.
+				const kept = multiple
+					? keepLockedValues(selectedValues, nextValues, locked)
+					: selectedValues;
+
+				if (
+					kept.length === selectedValues.length &&
+					kept.every((entry) => selectedValues.includes(entry))
+				) {
+					eventDetails.cancel();
+					return;
+				}
+
+				commit(kept);
+				return;
+			}
+
 			commit(nextValues);
 		}
 
@@ -229,15 +265,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			if (
 				allowClear &&
 				!isInert &&
-				selectedValues.length > 0 &&
+				hasRemovableValue &&
 				(event.key === 'Delete' || event.key === 'Backspace')
 			) {
 				event.preventDefault();
-				commit([]);
+				commit(locked);
 			}
 		}
 
-		const showClear = allowClear && !isInert && !loading && selectedValues.length > 0;
+		const showClear = allowClear && !isInert && !loading && hasRemovableValue;
 		// State, not a ref: the popup reads the layer the trigger sits in when it mounts.
 		const [triggerElement, setTriggerElement] = useState<HTMLElement | null>(null);
 		// A `Field` points its `<label for>` at the id Base UI gives the trigger, one commit after it
@@ -344,6 +380,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						entries={entries}
 						optionCount={flatOptions.length}
 						virtualized={virtualized}
+						open={open}
+						onRenderedItemsChange={onRenderedItemsChange}
 						scrollerRef={scrollerRef}
 						loading={loading}
 						loadingContent={loadingContent}
@@ -487,7 +525,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | `combobox-search`, `combobox-search-input`, `combobox-search-prefix`, `combobox-search-suffix` | the search row, the suffix only when given |
  * | `combobox-viewport`, `combobox-list` | the scrolling part and the listbox in it |
  * | `combobox-virtual-list` | inside the listbox with `virtualized` |
- * | `combobox-item` | one per row, `data-kind` (`item`, `hint`, `create`, `custom`), `data-highlighted`, `data-selected`, `data-disabled` |
+ * | `combobox-item` | one per row, `data-kind` (`item`, `hint`, `create`, `remembered`, `custom`), `data-highlighted`, `data-selected`, `data-disabled` |
  * | `combobox-item-prefix`, `combobox-item-label`, `combobox-item-suffix`, `combobox-item-indicator` | the parts of a row |
  * | `combobox-group`, `combobox-group-label`, `combobox-separator` | one per group and separator |
  * | `combobox-loading`, `combobox-empty` | while loading, and when there is nothing to show |

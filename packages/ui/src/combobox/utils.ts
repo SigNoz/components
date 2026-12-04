@@ -33,14 +33,31 @@ export function isComboboxMarker(value: unknown): value is ComboboxMarker {
 const CREATE_MARKER: ComboboxMarker = Object.freeze({ marker: 'create' });
 
 /**
- * A row the user can pick, in the order the list renders it.
+ * A row the user can pick, in the order the list renders it. `lockedBy` is the selected row of a
+ * single combobox that cannot be removed, which leaves no room to pick this one. A `remembered`
+ * row is a selected value whose row a server-side query left out of `items`: it shows the row it
+ * had, so the value keeps its label and its lock, and the keyboard can still reach it.
  *
  * @access private
  */
 export type ComboboxOptionEntry =
-	| { kind: 'item'; key: string; value: string; item: ComboboxOptionItemType }
+	| {
+			kind: 'item';
+			key: string;
+			value: string;
+			item: ComboboxOptionItemType;
+			selected: boolean;
+			lockedBy: ComboboxOptionItemType | undefined;
+	  }
 	| { kind: 'hint'; key: string; value: ComboboxMarker; item: ComboboxHintItemType }
-	| { kind: 'create'; key: string; value: ComboboxMarker; query: string }
+	| {
+			kind: 'create';
+			key: string;
+			value: ComboboxMarker;
+			query: string;
+			lockedBy: ComboboxOptionItemType | undefined;
+	  }
+	| { kind: 'remembered'; key: string; value: string; item: ComboboxOptionItemType }
 	| { kind: 'custom'; key: string; value: string };
 
 /**
@@ -149,6 +166,59 @@ export function indexComboboxOptions(
 }
 
 /**
+ * The row of each selected value: its row in `options`, or else the one `remembered` kept.
+ *
+ * @access private
+ */
+export function selectedRows(
+	selectedValues: readonly string[],
+	options: ReadonlyMap<string, ComboboxOptionItemType>,
+	remembered: ReadonlyMap<string, ComboboxOptionItemType>,
+): Map<string, ComboboxOptionItemType> {
+	const rows = new Map<string, ComboboxOptionItemType>();
+
+	for (const value of selectedValues) {
+		const row = options.get(value) ?? remembered.get(value);
+
+		if (row !== undefined) {
+			rows.set(value, row);
+		}
+	}
+
+	return rows;
+}
+
+/**
+ * The selected values whose row is `removeDisabled`, which no control may remove. A value with no
+ * row in `options` is never locked.
+ *
+ * @access private
+ */
+export function lockedValues(
+	selectedValues: readonly string[],
+	options: ReadonlyMap<string, ComboboxOptionItemType>,
+): string[] {
+	return selectedValues.filter((value) => options.get(value)?.removeDisabled === true);
+}
+
+/**
+ * The values a change from Base UI leaves selected once every locked value is put back where it
+ * was. New values go after the ones that stay.
+ *
+ * @access private
+ */
+export function keepLockedValues(
+	selectedValues: readonly string[],
+	nextValues: readonly string[],
+	locked: readonly string[],
+): string[] {
+	return [
+		...selectedValues.filter((value) => locked.includes(value) || nextValues.includes(value)),
+		...nextValues.filter((value) => !selectedValues.includes(value)),
+	];
+}
+
+/**
  * @access private
  */
 export function shouldShowHints(items: readonly ComboboxItemType[], query: string): boolean {
@@ -169,18 +239,25 @@ export function shouldShowHints(items: readonly ComboboxItemType[], query: strin
 
 type BuildEntriesOptions = {
 	items: readonly ComboboxItemType[];
-	options: Map<string, ComboboxOptionItemType>;
+	options: ReadonlyMap<string, ComboboxOptionItemType>;
 	query: string;
 	filter: boolean;
 	selectedValues: readonly string[];
 	allowCreate: boolean;
 	customGroupLabel: ReactNode;
+	/**
+	 * The selected row of a single combobox that cannot be removed. Every other row, and the create
+	 * row, carry it as `lockedBy`.
+	 */
+	lock: ComboboxOptionItemType | undefined;
 };
 
 function toEntries(
 	items: readonly ComboboxItemType[],
 	matches: (row: ComboboxOptionItemType | ComboboxHintItemType) => boolean,
 	showHints: boolean,
+	selected: ReadonlySet<string>,
+	lock: ComboboxOptionItemType | undefined,
 ): ComboboxEntry[] {
 	const entries: ComboboxEntry[] = [];
 
@@ -192,7 +269,7 @@ function toEntries(
 
 		if (item.type === ComboboxItemKind.Group) {
 			const children = cleanupSeparators(
-				toEntries(item.items, matches, showHints) as Array<
+				toEntries(item.items, matches, showHints, selected, lock) as Array<
 					ComboboxOptionEntry | ComboboxSeparatorEntry
 				>,
 				isSeparatorEntry,
@@ -219,7 +296,16 @@ function toEntries(
 		}
 
 		if (matches(item)) {
-			entries.push({ kind: 'item', key: `item:${item.value}`, value: item.value, item });
+			const isSelected = selected.has(item.value);
+
+			entries.push({
+				kind: 'item',
+				key: `item:${item.value}`,
+				value: item.value,
+				item,
+				selected: isSelected,
+				lockedBy: isSelected ? undefined : lock,
+			});
 		}
 	}
 
@@ -263,7 +349,8 @@ function isKnownValue(
 
 /**
  * The rows the list renders for this query, in order: the create row, the selected values `items`
- * does not have, then `items` filtered.
+ * does not have (the rows a server-side query left out, then custom values), then `items`
+ * filtered.
  *
  * @access private
  */
@@ -275,6 +362,7 @@ export function buildComboboxEntries({
 	selectedValues,
 	allowCreate,
 	customGroupLabel,
+	lock,
 }: BuildEntriesOptions): ComboboxEntry[] {
 	const trimmed = query.trim();
 	const normalized = filter ? normalizeSearchText(trimmed) : '';
@@ -282,13 +370,32 @@ export function buildComboboxEntries({
 		normalized === '' || rowSearchText(row).includes(normalized);
 
 	const rows = cleanupSeparators(
-		toEntries(items, matches, shouldShowHints(items, query)),
+		toEntries(items, matches, shouldShowHints(items, query), new Set(selectedValues), lock),
 		isSeparatorEntry,
 	);
 	const lead: ComboboxEntry[] = [];
+	const inItems = new Set<string>();
+
+	forEachRow(items, (row) => {
+		inItems.add(row.value);
+	});
 
 	if (allowCreate && trimmed !== '' && !isKnownValue(items, selectedValues, trimmed)) {
-		lead.push({ kind: 'create', key: 'create', value: CREATE_MARKER, query: trimmed });
+		lead.push({
+			kind: 'create',
+			key: 'create',
+			value: CREATE_MARKER,
+			query: trimmed,
+			lockedBy: lock,
+		});
+	}
+
+	for (const value of selectedValues) {
+		const item = options.get(value);
+
+		if (item !== undefined && !inItems.has(value) && matches(item)) {
+			lead.push({ kind: 'remembered', key: `remembered:${value}`, value, item });
+		}
 	}
 
 	const custom = selectedValues.filter(
@@ -340,6 +447,24 @@ export function flattenComboboxOptions(entries: readonly ComboboxEntry[]): Combo
 	}
 
 	return flat;
+}
+
+/**
+ * The values of the `item` rows among `rows`, in order. Hints, the create row, custom values,
+ * headings and separators are left out: none of them is a row of `items` the caller can act on.
+ *
+ * @access private
+ */
+export function itemRowValues(rows: readonly (ComboboxVirtualRow | undefined)[]): string[] {
+	const values: string[] = [];
+
+	for (const row of rows) {
+		if (row?.kind === 'item') {
+			values.push(row.value);
+		}
+	}
+
+	return values;
 }
 
 /**
