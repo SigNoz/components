@@ -114,7 +114,7 @@ jobs:
     if: github.event_name == 'push'
     permissions:
       contents: write
-    uses: signoz/primus.workflows/.github/workflows/shiplog-release-draft.yaml@feat/shiplog
+    uses: signoz/primus.workflows/.github/workflows/shiplog-release-draft.yaml@main
     secrets: inherit
     with:
       PRIMUS_REF: main

@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: signoz/primus.workflows/.github/workflows/shiplog-check.yaml@feat/shiplog
+    uses: signoz/primus.workflows/.github/workflows/shiplog-check.yaml@main
     secrets: inherit
     with:
       PRIMUS_REF: main

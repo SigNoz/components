@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: signoz/primus.workflows/.github/workflows/shiplog-prereleaser.yaml@feat/shiplog
+    uses: signoz/primus.workflows/.github/workflows/shiplog-prereleaser.yaml@main
     secrets: inherit
     with:
       PRIMUS_REF: main
