@@ -162,4 +162,52 @@ describe('DrawerProvider', () => {
 
 		expect(distances().bottom).toBe(GAP + BOTTOM);
 	});
+
+	it('leaves a drawer alone when the dialog it opens from is in a container', async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		const { unmount } = render(
+			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
+				<Dialog title="Edit view" open onClose={() => {}} container={host}>
+					<DrawerHarness defaultOpen type="inspector" />
+				</Dialog>
+			</DrawerProvider>,
+		);
+		await waitForSettled();
+
+		expect(host).toContainElement(screen.getByTestId('drawer'));
+		expect(distances()).toEqual({ top: GAP, bottom: GAP });
+
+		unmount();
+		host.remove();
+	});
+
+	it('leaves a drawer alone when the container is further up, past a dialog with none', async () => {
+		const host = document.createElement('div');
+		document.body.append(host);
+		const { unmount } = render(
+			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
+				<Drawer
+					type="inspector"
+					stack="overlay"
+					open
+					onClose={() => {}}
+					title="Node"
+					testId="outer"
+					container={host}
+				>
+					<Dialog title="Edit view" open onClose={() => {}}>
+						<DrawerHarness defaultOpen type="inspector" />
+					</Dialog>
+				</Drawer>
+			</DrawerProvider>,
+		);
+		await waitForSettled();
+
+		expect(host).toContainElement(screen.getByTestId('drawer'));
+		expect(distances()).toEqual({ top: GAP, bottom: GAP });
+
+		unmount();
+		host.remove();
+	});
 });

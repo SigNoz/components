@@ -1,7 +1,6 @@
-import { createContext, type ReactElement, useContext } from 'react';
-import type { DrawerPageInsetType, DrawerProviderProps } from './types.js';
-
-const DrawerPageInsetContext = createContext<DrawerPageInsetType | undefined>(undefined);
+import type { ReactElement } from 'react';
+import { DrawerPageInsetContext } from './drawer-page-inset-context.js';
+import type { DrawerProviderProps } from './types.js';
 
 /**
  * Sets defaults for every `Drawer` under it, so an app sets them once near its root. A prop on a
@@ -21,13 +20,4 @@ export function DrawerProvider({ pageInset, children }: DrawerProviderProps): Re
 	return (
 		<DrawerPageInsetContext.Provider value={pageInset}>{children}</DrawerPageInsetContext.Provider>
 	);
-}
-
-/**
- * The `pageInset` of the closest `DrawerProvider`, `undefined` without one.
- *
- * @access private
- */
-export function useProvidedPageInset(): DrawerPageInsetType | undefined {
-	return useContext(DrawerPageInsetContext);
 }

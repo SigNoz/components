@@ -56,8 +56,8 @@ export type DrawerProviderProps = {
 	/**
 	 * The `pageInset` of every drawer below that sets none of its own.
 	 *
-	 * @note A drawer with a `container` does not take it: the container shows only part of the
-	 * document, where the chrome of the page may not be.
+	 * @note A drawer in a `container`, its own or the one of the dialog it opens from, does not take
+	 * it: the container shows only part of the document, where the chrome of the page may not be.
 	 */
 	pageInset?: DrawerPageInsetType;
 	/**

@@ -20,7 +20,6 @@ import { PopupContainer } from '../lib/popup-container.js';
 import { partTestId, type RejectedProps } from '../lib/utils.js';
 import { Skeleton } from '../skeleton/index.js';
 import styles from './drawer.module.scss';
-import { useProvidedPageInset } from './drawer-provider.js';
 import { type CloseAnswer, DrawerStackProvider } from './drawer-stack-context.js';
 import { DrawerFooter } from './subcomponents/drawer-footer.js';
 import { DrawerHeader } from './subcomponents/drawer-header.js';
@@ -33,6 +32,7 @@ import type {
 	RuledDrawerKeys,
 	ValidateDrawerProps,
 } from './types.js';
+import { useDefaultPageInset } from './use-default-page-inset.js';
 import { useDrawerStack } from './use-drawer-stack.js';
 import { useFocusFallback } from './use-focus-fallback.js';
 import { useReportRightEdgeCover } from './use-report-right-edge-cover.js';
@@ -94,10 +94,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 	// that leaves the page usable, rather than a viewport that takes the pointer with no backdrop.
 	const resolvedType = type === 'task' ? 'task' : 'inspector';
 	const isTask = resolvedType === 'task';
-	const providedPageInset = useProvidedPageInset();
-	// A container shows only part of the document, such as an element in fullscreen, so the chrome
-	// the app keeps clear of may not be there.
-	const defaultPageInset = container === undefined ? providedPageInset : undefined;
+	const defaultPageInset = useDefaultPageInset(container);
 
 	const requestClose = (reason: DrawerCloseReasonType): CloseAnswer => {
 		if (handle) {
