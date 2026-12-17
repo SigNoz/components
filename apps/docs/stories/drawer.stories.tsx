@@ -21,14 +21,17 @@ import {
 	type DrawerTypeType,
 	Input,
 	Skeleton,
+	Toaster,
+	toast,
 	Tooltip,
 	Typography,
 	useDrawerHandle,
 } from '@signozhq/ui';
+import { PersistToastsProvider } from '@signozhq/ui/testing';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { createSerializer, parseAsArrayOf, parseAsStringLiteral, useQueryState } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
-import { Fragment, type ReactElement, useRef, useState } from 'react';
+import { Fragment, type ReactElement, useEffect, useRef, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { allModes } from '../.storybook/modes.js';
 import styles from './drawer.stories.module.css';
@@ -743,6 +746,19 @@ const LOGS: LogRow[] = [
 	},
 ];
 
+function LogSummary({ log }: { log: LogRow }): ReactElement {
+	return (
+		<dl className={styles.summary}>
+			<dt>Timestamp</dt>
+			<dd>{log.timestamp}</dd>
+			<dt>Service</dt>
+			<dd>{log.service}</dd>
+			<dt>Body</dt>
+			<dd>{log.body}</dd>
+		</dl>
+	);
+}
+
 function LogsTable(): ReactElement {
 	const logDetails = useDrawerHandle<LogRow>();
 
@@ -765,16 +781,7 @@ function LogsTable(): ReactElement {
 				width="extra-wide"
 				testId="log"
 			>
-				{(log) => (
-					<dl className={styles.summary}>
-						<dt>Timestamp</dt>
-						<dd>{log.timestamp}</dd>
-						<dt>Service</dt>
-						<dd>{log.service}</dd>
-						<dt>Body</dt>
-						<dd>{log.body}</dd>
-					</dl>
-				)}
+				{(log) => <LogSummary log={log} />}
 			</Drawer>
 		</div>
 	);
@@ -1023,14 +1030,7 @@ function PodWithLogs({ podType = 'inspector' }: { podType?: DrawerTypeType }): R
 					title="Log details"
 					testId="overlay-log"
 				>
-					<dl className={styles.summary}>
-						<dt>Timestamp</dt>
-						<dd>{log.timestamp}</dd>
-						<dt>Service</dt>
-						<dd>{log.service}</dd>
-						<dt>Body</dt>
-						<dd>{log.body}</dd>
-					</dl>
+					<LogSummary log={log} />
 				</Drawer>
 			</Drawer>
 		</div>
@@ -1701,6 +1701,203 @@ export const Overflow: Story = {
 		await expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
 		await expect(getNode('overflow-header')).toBeVisible();
 		await expect(getNode('overflow-footer')).toBeVisible();
+	},
+};
+
+const PAGE_INSET = { bottom: 'var(--story-strip-height, 0px)' };
+
+/**
+ * Publishes its height on `body`, like an app does. Each story has a strip of its own height, so the
+ * drawers have to follow it.
+ */
+function BottomStrip({ height }: { height: number }): ReactElement {
+	useEffect(() => {
+		document.body.style.setProperty('--story-strip-height', `${height}px`);
+
+		return () => {
+			document.body.style.removeProperty('--story-strip-height');
+		};
+	}, [height]);
+
+	return (
+		<div className={styles.strip} data-testid="page-strip">
+			Bottom strip
+		</div>
+	);
+}
+
+function gapAboveStrip(testId: string): number {
+	return Math.round(
+		getNode('page-strip').getBoundingClientRect().top -
+			getNode(testId).getBoundingClientRect().bottom,
+	);
+}
+
+function PageWithABottomStrip(): ReactElement {
+	const [layer, setLayer] = useState<DrawerTypeType | null>('inspector');
+	const close = (): void => setLayer(null);
+
+	return (
+		<>
+			<div className={styles.page}>
+				<Button variant="solid" color="primary" size="md" onClick={() => setLayer('inspector')}>
+					Open inspector
+				</Button>
+				<Button variant="outlined" color="secondary" size="md" onClick={() => setLayer('task')}>
+					Open task
+				</Button>
+			</div>
+			<BottomStrip height={16} />
+			<Drawer
+				type="inspector"
+				stack="overlay"
+				open={layer === 'inspector'}
+				onClose={close}
+				title={PODS[0].name}
+				testId="inset-inspector"
+				pageInset={PAGE_INSET}
+			>
+				<PodSummary pod={PODS[0]} />
+			</Drawer>
+			<Drawer
+				type="task"
+				stack="overlay"
+				open={layer === 'task'}
+				onClose={close}
+				title="Edit member"
+				testId="inset-task"
+				pageInset={PAGE_INSET}
+				footerSuffix={
+					<Button variant="solid" color="primary" size="md" onClick={close}>
+						Save changes
+					</Button>
+				}
+			>
+				<Input aria-label="Name" defaultValue="Jane Doe" />
+			</Drawer>
+		</>
+	);
+}
+
+/**
+ * `pageInset` keeps the panel above the fixed chrome of the page, a strip along the bottom here,
+ * with the same 16px gap it has at the other edges. Beside an `inspector` the strip stays usable,
+ * and behind a `task` the backdrop dims it.
+ */
+export const PageInset: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: false, modes: allModes },
+		controls: { disable: true },
+	},
+	render: () => <PageWithABottomStrip />,
+	play: async ({ canvasElement }) => {
+		await waitForEffects();
+		await waitFor(() => expect(getNode('inset-inspector')).toBeVisible());
+		await expect(gapAboveStrip('inset-inspector')).toBe(16);
+
+		await userEvent.click(within(canvasElement).getByRole('button', { name: 'Open task' }));
+		await waitFor(() => expect(getNode('inset-task')).toBeVisible());
+		await expect(gapAboveStrip('inset-task')).toBe(16);
+		const backdrop = getNode('inset-task-backdrop').getBoundingClientRect();
+		await expect(Math.round(backdrop.bottom)).toBe(window.innerHeight);
+
+		await userEvent.click(getNode('inset-task-close'));
+		await userEvent.click(
+			await within(canvasElement).findByRole('button', { name: 'Open inspector' }),
+		);
+		await waitFor(() => expect(getNode('inset-inspector')).toBeVisible());
+	},
+};
+
+function AppWithABottomStrip(): ReactElement {
+	const pod = PODS[0];
+	const [podOpen, setPodOpen] = useState(true);
+	const [logOpen, setLogOpen] = useState(false);
+
+	return (
+		<PersistToastsProvider>
+			<Toaster position="bottom-right" pageInset={PAGE_INSET} />
+			<div className={styles.page}>
+				<Button variant="outlined" color="secondary" size="md" onClick={() => setPodOpen(true)}>
+					Open pod
+				</Button>
+			</div>
+			<BottomStrip height={34} />
+			<Drawer
+				type="inspector"
+				stack="overlay"
+				open={podOpen}
+				onClose={() => setPodOpen(false)}
+				title={pod.name}
+				width="wide"
+				testId="app-pod"
+				pageInset={PAGE_INSET}
+			>
+				<div className={styles.details}>
+					<PodSummary pod={pod} />
+					<Button variant="outlined" color="secondary" size="md" onClick={() => setLogOpen(true)}>
+						Open last log
+					</Button>
+				</div>
+				<Drawer
+					type="inspector"
+					stack="overlay"
+					open={logOpen}
+					onClose={() => setLogOpen(false)}
+					title="Log details"
+					testId="app-log"
+				>
+					<div className={styles.details}>
+						<LogSummary log={LOGS[0]} />
+						<Button
+							variant="outlined"
+							color="secondary"
+							size="md"
+							onClick={() => {
+								toast.success('Log added to the dashboard', {
+									id: 'app-toast',
+									testId: 'app-toast',
+								});
+							}}
+						>
+							Add to dashboard
+						</Button>
+					</div>
+				</Drawer>
+			</Drawer>
+		</PersistToastsProvider>
+	);
+}
+
+/**
+ * One `pageInset` for an app with a bottom strip, passed to its `Toaster` and to the outer drawer.
+ * The log takes the inset of the pod it is nested in, so both panels and the toast beside them end
+ * 16px above the strip.
+ */
+export const PageInsetInAnApp: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: false, modes: allModes },
+		controls: { disable: true },
+		ownToaster: true,
+	},
+	render: () => <AppWithABottomStrip />,
+	play: async () => {
+		// The toasts outlive the story that raised them.
+		toast.dismiss();
+		await waitForEffects();
+		await waitFor(() => expect(getNode('app-pod')).toBeVisible());
+
+		await userEvent.click(
+			within(getNode('app-pod')).getByRole('button', { name: 'Open last log' }),
+		);
+		await waitFor(() => expect(getNode('app-log')).toBeVisible());
+		await userEvent.click(
+			within(getNode('app-log')).getByRole('button', { name: 'Add to dashboard' }),
+		);
+
+		for (const testId of ['app-pod', 'app-log', 'app-toast']) {
+			await waitFor(() => expect(gapAboveStrip(testId)).toBe(16));
+		}
 	},
 };
 

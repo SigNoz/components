@@ -38,6 +38,35 @@ export type DrawerWidthType = 'narrow' | 'base' | 'wide' | 'extra-wide' | 'entit
 export type DrawerClosePositionType = 'start' | 'end';
 
 /**
+ * The space the fixed chrome of the page takes at the edges of the window.
+ */
+export type DrawerPageInsetType = {
+	/**
+	 * The space at the top edge of the window, such as a header. A number is written as `px`, a
+	 * string is a CSS length.
+	 */
+	top?: number | string;
+	/**
+	 * The space at the bottom edge of the window, such as a status strip, as `top`.
+	 */
+	bottom?: number | string;
+};
+
+export type DrawerProviderProps = {
+	/**
+	 * The `pageInset` of every drawer below that sets none of its own.
+	 *
+	 * @note A drawer in a `container`, its own or the one of the dialog it opens from, does not take
+	 * it: the container shows only part of the document, where the chrome of the page may not be.
+	 */
+	pageInset?: DrawerPageInsetType;
+	/**
+	 * The tree holding the drawers.
+	 */
+	children?: ReactNode;
+};
+
+/**
  * How the drawers opened inside a `Drawer` render.
  *
  * `breadcrumb` drills down: the nested drawer opens in place, at the same width, and a trail of
@@ -648,6 +677,20 @@ export type DrawerProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> &
 		 * @default 'base'
 		 */
 		width?: DrawerWidthType;
+		/**
+		 * The space the fixed chrome of the page, such as a header or a bottom strip, takes at the top
+		 * and the bottom edge of the window. The panel keeps its gap beyond it, so it never covers that
+		 * chrome. A number is written as `px` and a string is a CSS length, so a height the page
+		 * publishes needs no measuring: `var(--bottom-strip-height, 0px)`.
+		 *
+		 * @note The backdrop of a `task` still covers the whole window, the chrome included.
+		 *
+		 * @note A nested drawer takes the `pageInset` of this one, so its own does not apply.
+		 *
+		 * @note Defaults to the one of the `DrawerProvider` above. Set here, it replaces that one at
+		 * both edges, so `{ bottom: 0 }` drops its `top` too.
+		 */
+		pageInset?: DrawerPageInsetType;
 		/**
 		 * Forwarded to the panel as `data-testid`. Every part is named after it:
 		 * `` `${testId}-backdrop` ``, `-header`, `-header-prefix`, `-title-prefix`, `-title`,

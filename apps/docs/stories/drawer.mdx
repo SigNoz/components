@@ -1,5 +1,6 @@
 import { Meta, Controls, Primary } from '@storybook/addon-docs/blocks';
 import * as DrawerStories from './drawer.stories';
+import * as DrawerProviderStories from './drawer-provider.stories';
 
 <Meta of={DrawerStories} />
 
@@ -232,6 +233,70 @@ status. The prefix renders only with a suffix. Below 640px the buttons stack, th
 `base` 512px, `wide` 672px, `extra-wide` 820px and `entity` 880px for Host and K8s entities. Pick
 the nearest name, not a width that fits the content. No other value is accepted.
 
+## Page inset
+
+When the app has fixed chrome at an edge, such as a strip along the bottom, `pageInset` is the space
+it takes there. The panel keeps its 16px gap beyond it, so it never covers the chrome. A number is
+in px and a string is any CSS length, so it can read a variable the app sets on `body`:
+
+```css
+body {
+	--bottom-strip-height: 32px;
+}
+```
+
+Set `pageInset` once for the whole app: wrap the app in a `DrawerProvider`, next to its other
+providers, and every drawer inside takes it. `Toaster` is mounted once, so it takes the same value as
+a prop:
+
+```tsx
+import { DrawerProvider, Toaster } from '@signozhq/ui';
+
+const PAGE_INSET = { bottom: 'var(--bottom-strip-height, 0px)' };
+
+createRoot(document.getElementById('root')).render(
+	<DrawerProvider pageInset={PAGE_INSET}>
+		<App />
+		<BottomStrip />
+		<Toaster position="bottom-right" pageInset={PAGE_INSET} />
+	</DrawerProvider>,
+);
+```
+
+A drawer anywhere in `App` then needs nothing:
+
+```tsx
+<Drawer
+	type="inspector"
+	stack="overlay"
+	open={open}
+	onClose={() => setOpen(false)}
+	title="Log details"
+>
+	<LogDetails log={log} />
+</Drawer>
+```
+
+`pageInset` on one drawer replaces the provider's, at both edges. `pageInset={{ bottom: 0 }}` lets
+that drawer reach over the strip. A drawer in a `container`, its own or the one of the dialog it opens
+from, does not take the provider's, since the container shows only part of the document and the chrome
+may not be there.
+
+Set the variable on `body`, not on the strip: the drawer and the toasts render in `body`, so they do
+not inherit from the strip. If the strip shows on some pages only, set the variable only on those.
+Without it, the `0px` fallback puts the panel back at its usual 16px.
+
+The backdrop of a `task` still covers the whole window, so the chrome is dimmed and takes no press.
+For a `task` that should reach the edge of the window, set `pageInset={{ bottom: 0 }}` on it. The
+Page Inset story shows both types.
+
+A nested drawer takes the `pageInset` of the outer one, so the panels line up. The Page Inset In An
+App story shows two nested drawers and a toast above one strip.
+
+The same spaces are custom properties, set from the CSS of the app:
+`--drawer-viewport-page-inset-top` and `--drawer-viewport-page-inset-bottom`. Each one beats the
+prop and the provider for its edge.
+
 ## Loading
 
 `loading` opens the drawer before its content is ready. The title, `titlePrefix` and `description`
@@ -241,7 +306,8 @@ rendered. The close button and `Esc` keep working.
 
 ## Overflow
 
-The panel stops 16px from the top, the right and the bottom of the viewport. The header and the
+The panel stops 16px from the top, the right and the bottom of the viewport, plus the
+[page inset](#page-inset). The header and the
 footer stay in place, and the body is the one area that scrolls. Do not put a second header or
 scroll area inside it.
 
@@ -269,8 +335,8 @@ way the outer drawer's `stack` says.
 ## Nested drawers
 
 Declare the next drawer inside the one it opens from, in its body or a header slot. The outer
-drawer's `stack` sets how it renders, and the nested drawer takes its width from the outer one, so
-its own `width` does not apply. `stack` is required on every drawer.
+drawer's `stack` sets how it renders, and the nested drawer takes its width and its `pageInset` from
+the outer one, so its own do not apply. `stack` is required on every drawer.
 
 `stack="breadcrumb"` drills down. The nested drawer opens in place, at the same width and with no
 movement, and a trail under its header leads back: the first crumb, a `...` crumb that lists the
@@ -312,8 +378,8 @@ The two combine: a drawer in a trail with `stack="overlay"` opens an overlay ove
 overlay may start a trail of its own.
 
 A `Dialog` or an `AlertDialog` ends the nesting. A drawer declared in a dialog opened from a drawer
-opens over the dialog as a drawer of its own: it joins no trail, keeps its own `width`, and its close
-button closes it alone.
+opens over the dialog as a drawer of its own: it joins no trail, keeps its own `width` and
+`pageInset`, and its close button closes it alone.
 
 ### One drawer with a trail
 
@@ -447,3 +513,7 @@ Otherwise use the `data-slot` attributes, never the hashed class names.
 ## Props
 
 <Controls of={DrawerStories.Default} />
+
+## DrawerProvider Props
+
+<Controls of={DrawerProviderStories.Default} />

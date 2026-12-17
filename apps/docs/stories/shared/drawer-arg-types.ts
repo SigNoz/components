@@ -23,7 +23,7 @@ export const drawerArgTypes: Meta<typeof Drawer>['argTypes'] = {
 		control: 'inline-radio',
 		options: ['overlay', 'breadcrumb'],
 		description:
-			'Required. How a drawer declared inside this one renders when it opens. `breadcrumb` drills down: the nested drawer opens in place at the same width, and a trail of crumbs under its header leads back. `Esc` steps back one drawer, the close button closes the whole trail. `overlay` opens the nested drawer over this one at 80% of its width, and this one takes no input until it closes. A nested drawer takes its width from this one. A drawer declared in a `Dialog` or an `AlertDialog` opened from this one is not nested: it opens over the dialog as a drawer of its own.',
+			'Required. How a drawer declared inside this one renders when it opens. `breadcrumb` drills down: the nested drawer opens in place at the same width, and a trail of crumbs under its header leads back. `Esc` steps back one drawer, the close button closes the whole trail. `overlay` opens the nested drawer over this one at 80% of its width, and this one takes no input until it closes. A nested drawer takes its width and its `pageInset` from this one. A drawer declared in a `Dialog` or an `AlertDialog` opened from this one is not nested: it opens over the dialog as a drawer of its own.',
 		table: { category: 'Behavior', type: { summary: "'overlay' | 'breadcrumb'" } },
 	},
 	crumb: {
@@ -220,6 +220,15 @@ export const drawerArgTypes: Meta<typeof Drawer>['argTypes'] = {
 			category: 'Appearance',
 			type: { summary: "'narrow' | 'base' | 'wide' | 'extra-wide' | 'entity'" },
 			defaultValue: { summary: 'base' },
+		},
+	},
+	pageInset: {
+		control: false,
+		description:
+			'The space the fixed chrome of the page, such as a header or a bottom strip, takes at the top and the bottom edge of the window. The panel keeps its gap beyond it, so it never covers that chrome. A number is written as `px` and a string is a CSS length, so a height the page publishes needs no measuring: `var(--bottom-strip-height, 0px)`. The backdrop of a `task` still covers the whole window. A nested drawer takes the `pageInset` of this one. Defaults to the one of the `DrawerProvider` above.',
+		table: {
+			category: 'Appearance',
+			type: { summary: '{ top?: number | string; bottom?: number | string }' },
 		},
 	},
 	testId: {

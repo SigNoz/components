@@ -15,6 +15,7 @@ import { useCloseHandleOnUnmount } from '../dialog/use-close-handle-on-unmount.j
 import { useDialogHandleState } from '../dialog/use-dialog-handle-state.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { useReportModalLayer } from '../lib/modal-layer.js';
+import { viewportPageInsetStyle } from '../lib/page-inset.js';
 import { PopupContainer } from '../lib/popup-container.js';
 import { partTestId, type RejectedProps } from '../lib/utils.js';
 import { Skeleton } from '../skeleton/index.js';
@@ -31,6 +32,7 @@ import type {
 	RuledDrawerKeys,
 	ValidateDrawerProps,
 } from './types.js';
+import { useDefaultPageInset } from './use-default-page-inset.js';
 import { useDrawerStack } from './use-drawer-stack.js';
 import { useFocusFallback } from './use-focus-fallback.js';
 import { useReportRightEdgeCover } from './use-report-right-edge-cover.js';
@@ -71,6 +73,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 		loading = false,
 		loadingContent,
 		width = 'base',
+		pageInset,
 		testId,
 		className: _className,
 		style: _style,
@@ -91,6 +94,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 	// that leaves the page usable, rather than a viewport that takes the pointer with no backdrop.
 	const resolvedType = type === 'task' ? 'task' : 'inspector';
 	const isTask = resolvedType === 'task';
+	const defaultPageInset = useDefaultPageInset(container);
 
 	const requestClose = (reason: DrawerCloseReasonType): CloseAnswer => {
 		if (handle) {
@@ -128,6 +132,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 		inTrail,
 		layerType,
 		closePosition: resolvedClosePosition,
+		pageInset: resolvedPageInset,
 		covered,
 		coveredByInspector,
 		style: stackStyle,
@@ -142,6 +147,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 		onTrailSelect,
 		trailEllipsis,
 		closePosition,
+		pageInset: pageInset ?? defaultPageInset,
 		isOpen,
 		panel,
 		popupRef,
@@ -182,7 +188,11 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 							data-testid={partTestId(testId, 'backdrop')}
 						/>
 					) : null}
-					<DrawerPrimitive.Viewport className={styles['drawer__viewport']} data-type={layerType}>
+					<DrawerPrimitive.Viewport
+						className={styles['drawer__viewport']}
+						style={viewportPageInsetStyle('drawer', resolvedPageInset)}
+						data-type={layerType}
+					>
 						<DrawerPrimitive.Popup
 							ref={mergedRef}
 							// Base UI's default is the first tabbable element of the panel, which is the
@@ -344,10 +354,17 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
  * dialog covers the dialog, with no `zIndex`. Tooltips, dropdowns, selects, popovers and toasts
  * opened inside it portal into the panel and render above it.
  *
+ * ### Page inset
+ *
+ * `--drawer-viewport-page-inset-top` and `--drawer-viewport-page-inset-bottom` set the same spaces
+ * as `pageInset` from the CSS of the app, for every drawer under the element they are set on. Each
+ * one beats the prop, and the `DrawerProvider` default, for its edge. `--drawer-viewport-inset`
+ * replaces all four edges, so while it is set, none of them apply.
+ *
  * ### Nested drawers
  *
  * A drawer declared inside another one, in its body or a header slot, renders the way the outer
- * drawer's `stack` says, and takes its width from it.
+ * drawer's `stack` says, and takes its width and its `pageInset` from it.
  *
  * Closing a drawer asks the drawers open over it to close first, the one on top first, with the
  * same reason, and one that calls `cancel()` keeps it open, such as a form that asks about unsaved
@@ -493,6 +510,21 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
  * </Drawer>
  *
  * <TableRow onClick={() => logDetails.open(row)} />
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // The app publishes the height of its bottom strip on `body`. The panel ends above the strip
+ * <Drawer
+ *   type="inspector"
+ *   stack="overlay"
+ *   open={isOpen}
+ *   onClose={() => setIsOpen(false)}
+ *   title="Log details"
+ *   pageInset={{ bottom: 'var(--bottom-strip-height, 0px)' }}
+ * >
+ *   <LogDetails log={log} />
+ * </Drawer>
  * ```
  *
  * @example

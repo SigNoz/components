@@ -2,6 +2,7 @@ import { Toast as ToastPrimitive } from '@base-ui/react/toast';
 import { forwardRef, type ReactNode, useMemo, useState } from 'react';
 import { mergeRefs } from '../../lib/merge-refs.js';
 import { useIsModalLayerOpen } from '../../lib/modal-layer.js';
+import { viewportPageInsetStyle } from '../../lib/page-inset.js';
 import { useRightEdgeCover } from '../../lib/right-edge-cover.js';
 import { useElementWidth } from '../../lib/use-element-width.js';
 import { cn } from '../../lib/utils.js';
@@ -9,7 +10,7 @@ import { usePersistToasts } from '../persist-toasts.js';
 import { useContainingBlockRightInset } from '../use-containing-block-right-inset.js';
 import styles from '../toast.module.scss';
 import type { ToasterProps, ToastPositionType } from '../types.js';
-import { viewportOffsetStyle, viewportPageInsetStyle } from '../utils.js';
+import { viewportOffsetStyle } from '../utils.js';
 
 /**
  * @access private
@@ -59,7 +60,7 @@ export const ToastViewport = forwardRef<HTMLDivElement, ToastViewportProps>(func
 			className={cn(styles['toaster'], spread && styles['toaster--spread'])}
 			style={{
 				...viewportOffsetStyle(offset),
-				...viewportPageInsetStyle(pageInset),
+				...viewportPageInsetStyle('toast', pageInset),
 				...(isBesideDrawer && {
 					'--toast-internal-right-edge-cover': `${rightEdgeCover}px`,
 					'--toast-internal-rendered-inline-size': `${width}px`,

@@ -1,5 +1,6 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { createContext, type ReactNode, useContext, useRef } from 'react';
+import { DialogContainerContext } from '../dialog-container-context.js';
 import type { DialogProps } from '../types.js';
 
 type Container = Exclude<DialogProps['container'], undefined>;
@@ -34,16 +35,19 @@ export function DialogPortal({
 	children: ReactNode;
 }): ReactNode {
 	const parentPortalNode = useContext(DialogPortalNodeContext);
+	const isParentInContainer = useContext(DialogContainerContext);
 	const portalNode = useRef<HTMLDivElement | null>(null);
 
 	return (
-		<DialogPortalNodeContext.Provider value={portalNode}>
-			<DialogPrimitive.Portal
-				ref={portalNode}
-				container={container === undefined ? parentPortalNode : container}
-			>
-				{children}
-			</DialogPrimitive.Portal>
-		</DialogPortalNodeContext.Provider>
+		<DialogContainerContext.Provider value={isParentInContainer || container !== undefined}>
+			<DialogPortalNodeContext.Provider value={portalNode}>
+				<DialogPrimitive.Portal
+					ref={portalNode}
+					container={container === undefined ? parentPortalNode : container}
+				>
+					{children}
+				</DialogPrimitive.Portal>
+			</DialogPortalNodeContext.Provider>
+		</DialogContainerContext.Provider>
 	);
 }
