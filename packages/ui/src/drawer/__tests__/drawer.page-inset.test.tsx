@@ -139,6 +139,28 @@ describe('Drawer page inset of nested drawers', () => {
 		},
 	);
 
+	it('ignores the inset of a nested drawer when the outer one has none', async () => {
+		render(
+			<Drawer type="inspector" stack="overlay" open onClose={() => {}} title="Node" testId="outer">
+				<Drawer
+					type="inspector"
+					stack="overlay"
+					open
+					onClose={() => {}}
+					title="Pod"
+					testId="inner"
+					pageInset={{ top: TOP, bottom: BOTTOM }}
+				>
+					Details
+				</Drawer>
+			</Drawer>,
+		);
+		await waitForSettled();
+
+		expect(distances('outer')).toEqual({ top: GAP, bottom: GAP });
+		expect(distances('inner')).toEqual({ top: GAP, bottom: GAP });
+	});
+
 	it('takes its own inset when it opens from a dialog, as a drawer of its own', async () => {
 		render(
 			<Drawer
