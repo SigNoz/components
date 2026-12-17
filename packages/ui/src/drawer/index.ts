@@ -212,6 +212,7 @@
 // #endregion css-tokens
 
 export { Drawer } from './drawer.js';
+export { DrawerProvider } from './drawer-provider.js';
 export { useDrawerHandle } from './use-drawer-handle.js';
 export type {
 	DrawerCloseDetailsType,
@@ -221,6 +222,7 @@ export type {
 	DrawerHandleType,
 	DrawerPageInsetType,
 	DrawerProps,
+	DrawerProviderProps,
 	DrawerStackType,
 	DrawerTrailSelectReasonType,
 	DrawerTrailStepType,
