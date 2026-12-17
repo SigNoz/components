@@ -237,28 +237,22 @@ the nearest name, not a width that fits the content. No other value is accepted.
 
 When the app has fixed chrome at an edge, such as a strip along the bottom, `pageInset` is the space
 it takes there. The panel keeps its 16px gap beyond it, so it never covers the chrome. A number is
-in px and a string is any CSS length, so it can read a variable the app publishes on `body`, and
-nothing is measured in JS.
+in px and a string is any CSS length, so it can read a variable the app sets on `body`:
 
-Set it once for the whole app: wrap the app in a `DrawerProvider`, next to its other providers, and
-every drawer inside takes it. `Toaster` is mounted once, so it takes the same value as a prop:
+```css
+body {
+	--bottom-strip-height: 32px;
+}
+```
+
+Set `pageInset` once for the whole app: wrap the app in a `DrawerProvider`, next to its other
+providers, and every drawer inside takes it. `Toaster` is mounted once, so it takes the same value as
+a prop:
 
 ```tsx
 import { DrawerProvider, Toaster } from '@signozhq/ui';
 
 const PAGE_INSET = { bottom: 'var(--bottom-strip-height, 0px)' };
-
-function BottomStrip() {
-	useLayoutEffect(() => {
-		document.body.style.setProperty('--bottom-strip-height', '32px');
-
-		return () => {
-			document.body.style.removeProperty('--bottom-strip-height');
-		};
-	}, []);
-
-	return <footer>…</footer>;
-}
 
 createRoot(document.getElementById('root')).render(
 	<DrawerProvider pageInset={PAGE_INSET}>
@@ -284,12 +278,13 @@ A drawer anywhere in `App` then needs nothing:
 ```
 
 `pageInset` on one drawer replaces the provider's, at both edges. `pageInset={{ bottom: 0 }}` lets
-that drawer reach over the strip. A drawer with a `container` does not take the provider's, since the
-container shows only part of the document and the chrome may not be there.
+that drawer reach over the strip. A drawer in a `container`, its own or the one of the dialog it opens
+from, does not take the provider's, since the container shows only part of the document and the chrome
+may not be there.
 
-Publish the variable on `body`, not on the strip: the drawer and the toasts render in `body`, so they
-do not inherit from the strip. On a page with no strip the variable is gone, and the `0px` fallback
-puts the panel back at its usual 16px.
+Set the variable on `body`, not on the strip: the drawer and the toasts render in `body`, so they do
+not inherit from the strip. If the strip shows on some pages only, set the variable only on those.
+Without it, the `0px` fallback puts the panel back at its usual 16px.
 
 The backdrop of a `task` still covers the whole window, so the chrome is dimmed and takes no press.
 For a `task` that should reach the edge of the window, set `pageInset={{ bottom: 0 }}` on it. The
