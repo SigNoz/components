@@ -1,0 +1,7 @@
+change_type: feature
+component: combobox
+note: "`Combobox` takes `onRenderedItemsChange`, which gets the values of the `item` rows that the open list renders."
+subtext: |
+  Hints, the create row and custom values are left out. With `virtualized`, it gets the rows in view and a few on each side, once a scroll stops.
+  It runs again when the search changes the rows. It reports no rows while the list is loading. When the list closes after a report, it runs once with `[]`.
+prs: ["#533"]

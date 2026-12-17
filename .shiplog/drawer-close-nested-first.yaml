@@ -1,0 +1,12 @@
+change_type: breaking
+component: drawer
+note: Closing a drawer now asks the drawers open over it to close first, the top one first, and a drawer can refuse with `cancel()`.
+subtext: |
+  Each drawer over it gets its own `onClose`. It can return a promise, such as a "Discard changes?" confirm, and the drawers under it wait.
+  When the app closes a drawer, the drawers over it get `onClose('parent-close')` and close with it. They cannot refuse it.
+prs: ["#535"]
+breaking_steps: |
+  To keep a drawer open from `onClose`, call `cancel()`. A drawer that leaves `open` as true now agrees to close.
+  Before: `onClose={() => (dirty ? setAskDiscard(true) : setOpen(false))}`
+  After: `onClose={(reason, { cancel }) => { if (reason === 'parent-close' || !dirty) { setOpen(false); } else { cancel(); setAskDiscard(true); } }}`
+  Add a case for `parent-close` to a `switch` that lists every `DrawerCloseReasonType`. For that reason, set `open` to `false` and do not ask about unsaved edits.

@@ -1,0 +1,36 @@
+name: prereleaser
+
+on:
+  # Opens the release PR.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, such as v0.4.1. Leave it empty, and shiplog picks it from the pending entries."
+        required: false
+        type: string
+  # Rebuilds the open release PR when an entry merges.
+  push:
+    branches: [main]
+    paths: [".shiplog/**", "CHANGELOG.md"]
+
+permissions: {}
+
+jobs:
+  prereleaser:
+    # The merge of the release PR itself needs no rebuild.
+    if: "${{ github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore(release): ') }}"
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: signoz/primus.workflows/.github/workflows/shiplog-prereleaser.yaml@main
+    secrets: inherit
+    with:
+      PRIMUS_REF: main
+      SHIPLOG_VERSION: ${{ inputs.version || '' }}
+      SHIPLOG_REFRESH: ${{ github.event_name == 'push' }}
+      # Writes the version into the three package.json files. VERSION is v0.4.1, package.json takes 0.4.1.
+      # The step uses jq because npm stops on devEngines.packageManager in the root package.json.
+      SHIPLOG_PREPARE_COMMAND: >-
+        for f in package.json packages/ui/package.json packages/tailwind-config/package.json; do
+        jq --tab --arg v "${VERSION#v}" '.version = $v' "$f" > "$f.tmp" && mv "$f.tmp" "$f" || exit 1;
+        done

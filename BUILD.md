@@ -279,8 +279,8 @@ formats those; CI won't reformat a style-only diff.
 
 Other tools: `tsgo` (`@typescript/native-preview`) for type checking, `vitest` in Chromium for
 component tests and in Node for guardrail and type tests, `@storybook/react-vite` for docs,
-Chromatic for snapshots ([VISUAL_TESTING.md](./VISUAL_TESTING.md)), Release Please for
-publishing ([RELEASE.md](./RELEASE.md)). See
+Chromatic for snapshots ([VISUAL_TESTING.md](./VISUAL_TESTING.md)), `shiplog` for
+releases ([RELEASE.md](./RELEASE.md)). See
 [CONTRIBUTING.md](./CONTRIBUTING.md#useful-commands) for commands.
 
 **Storybook gotcha:** `react-docgen-typescript` only parses the docs app's sources. `storybook

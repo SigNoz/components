@@ -17,6 +17,9 @@ The PR title becomes the squash commit, so it must be a Conventional Commit
 (`feat(badge): ...`, `fix(dialog): ...`). Breaking change? Add `!` after the scope
 and say what breaks. See RELEASE.md.
 
+A `feat`, `fix`, `perf` or `revert` PR, or a breaking one, needs a changelog entry:
+copy `.shiplog/TEMPLATE.yaml` to a new file in `.shiplog/` and fill it in.
+
 Visual change? Add the `run-visual-testing` label to get Chromatic snapshots.
 See VISUAL_TESTING.md.
 

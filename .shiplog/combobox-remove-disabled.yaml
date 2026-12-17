@@ -1,0 +1,7 @@
+change_type: feature
+component: combobox
+note: A `Combobox` row with `removeDisabled` stays selected, and `removeDisabledTooltip` gives the reason.
+subtext: |
+  Its chip has no remove button and shows the reason on hover. The list, the clear button and `Delete` do not remove it.
+  `disabled` now only stops a row from being added. A selected row with `disabled` can now be removed.
+prs: ["#536"]

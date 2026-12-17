@@ -1,0 +1,8 @@
+# shiplog configuration. Each other .yaml file in this folder is one changelog entry.
+repo: SigNoz/components
+
+# Before 1.0, a feature gives a patch and a breaking change gives a minor.
+pre_1_feature_bump: patch
+
+# The config has no 'components' list, so an entry can name any component.
+# Use the scope of the PR title: button, select, drawer.

@@ -151,5 +151,5 @@ Removing a component is the same list in reverse. Removing a `package.json` expo
 
 ## Releasing
 
-Releases are cut by Release Please from the commits on `main`. See
-[RELEASE.md](./RELEASE.md).
+`shiplog` cuts the releases from the changelog entries in `.shiplog/`. A `feat`, `fix`, `perf`
+or `revert` PR, or a breaking one, needs an entry. See [RELEASE.md](./RELEASE.md).
