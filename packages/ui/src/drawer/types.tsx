@@ -52,6 +52,20 @@ export type DrawerPageInsetType = {
 	bottom?: number | string;
 };
 
+export type DrawerProviderProps = {
+	/**
+	 * The `pageInset` of every drawer below that sets none of its own.
+	 *
+	 * @note A drawer with a `container` does not take it: the container shows only part of the
+	 * document, where the chrome of the page may not be.
+	 */
+	pageInset?: DrawerPageInsetType;
+	/**
+	 * The tree holding the drawers.
+	 */
+	children?: ReactNode;
+};
+
 /**
  * How the drawers opened inside a `Drawer` render.
  *
@@ -672,6 +686,9 @@ export type DrawerProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> &
 		 * @note The backdrop of a `task` still covers the whole window, the chrome included.
 		 *
 		 * @note A nested drawer takes the `pageInset` of this one, so its own does not apply.
+		 *
+		 * @note Defaults to the one of the `DrawerProvider` above. Set here, it replaces that one at
+		 * both edges, so `{ bottom: 0 }` drops its `top` too.
 		 */
 		pageInset?: DrawerPageInsetType;
 		/**
