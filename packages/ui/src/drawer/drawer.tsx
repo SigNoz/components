@@ -352,6 +352,13 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
  * dialog covers the dialog, with no `zIndex`. Tooltips, dropdowns, selects, popovers and toasts
  * opened inside it portal into the panel and render above it.
  *
+ * ### Page inset
+ *
+ * `--drawer-viewport-page-inset-top` and `--drawer-viewport-page-inset-bottom` set the same spaces
+ * as `pageInset` from the CSS of the app, for every drawer under the element they are set on. Each
+ * one beats the prop for its edge. `--drawer-viewport-inset` replaces all four edges, so while it is
+ * set, neither the prop nor these two apply.
+ *
  * ### Nested drawers
  *
  * A drawer declared inside another one, in its body or a header slot, renders the way the outer
