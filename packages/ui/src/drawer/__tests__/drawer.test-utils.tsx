@@ -6,6 +6,7 @@ import { Drawer } from '../drawer.js';
 import type {
 	DrawerClosePositionType,
 	DrawerCloseReasonType,
+	DrawerPageInsetType,
 	DrawerTypeType,
 	DrawerWidthType,
 } from '../types.js';
@@ -35,6 +36,7 @@ export type DrawerHarnessProps = {
 	loading?: boolean;
 	loadingContent?: ReactNode;
 	width?: DrawerWidthType;
+	pageInset?: DrawerPageInsetType;
 	container?: HTMLElement | null;
 	initialFocus?: boolean;
 	children?: ReactNode;

@@ -190,10 +190,12 @@
  * | `--drawer-transition-timing-function` | `cubic-bezier(0.2, 0, 0, 1)` |
  * | `--drawer-viewport-box-sizing` | `border-box` |
  * | `--drawer-viewport-display` | `flex` |
- * | `--drawer-viewport-inset` | `0` |
+ * | `--drawer-viewport-inset` | `var(--drawer-internal-page-inset-top) 0 var(--d...` |
  * | `--drawer-viewport-inspector-pointer-events` | `none` |
  * | `--drawer-viewport-justify-content` | `flex-end` |
  * | `--drawer-viewport-padding` | `var(--spacing-8)` |
+ * | `--drawer-viewport-page-inset-bottom` | `var(--drawer-internal-viewport-page-inset-botto...` |
+ * | `--drawer-viewport-page-inset-top` | `var(--drawer-internal-viewport-page-inset-top, ...` |
  * | `--drawer-viewport-position` | `fixed` |
  * | `--drawer-visually-hidden-block-size` | `1px` |
  * | `--drawer-visually-hidden-border-width` | `0` |
@@ -217,6 +219,7 @@ export type {
 	DrawerCloseReasonType,
 	DrawerCrumbType,
 	DrawerHandleType,
+	DrawerPageInsetType,
 	DrawerProps,
 	DrawerStackType,
 	DrawerTrailSelectReasonType,
