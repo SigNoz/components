@@ -60,6 +60,13 @@
 	color: var(--l1-foreground);
 }
 
+.details {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 1rem;
+}
+
 .widths {
 	display: flex;
 	flex-direction: column;

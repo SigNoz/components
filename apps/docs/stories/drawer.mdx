@@ -237,26 +237,54 @@ the nearest name, not a width that fits the content. No other value is accepted.
 When the app has fixed chrome at an edge, such as a strip along the bottom, `pageInset` is the space
 it takes there. The panel keeps its 16px gap beyond it, so it never covers the chrome. A number is
 in px and a string is any CSS length, so it can read a variable the app publishes on `body`, and
-nothing is measured in JS. `Toaster` takes the same prop.
+nothing is measured in JS. `Toaster` takes the same prop, so one constant keeps both clear of the
+strip:
 
 ```tsx
-<Drawer
-	type="inspector"
-	stack="overlay"
-	open={open}
-	onClose={() => setOpen(false)}
-	title="Log details"
-	pageInset={{ bottom: 'var(--bottom-strip-height, 0px)' }}
->
-	<LogDetails log={log} />
-</Drawer>
+const PAGE_INSET = { bottom: 'var(--bottom-strip-height, 0px)' };
+
+function BottomStrip() {
+	useLayoutEffect(() => {
+		document.body.style.setProperty('--bottom-strip-height', '32px');
+
+		return () => {
+			document.body.style.removeProperty('--bottom-strip-height');
+		};
+	}, []);
+
+	return <footer>…</footer>;
+}
+
+function App() {
+	return (
+		<>
+			<Toaster position="bottom-right" pageInset={PAGE_INSET} />
+			<BottomStrip />
+			<Drawer
+				type="inspector"
+				stack="overlay"
+				open={open}
+				onClose={() => setOpen(false)}
+				title="Log details"
+				pageInset={PAGE_INSET}
+			>
+				<LogDetails log={log} />
+			</Drawer>
+		</>
+	);
+}
 ```
+
+Publish the variable on `body`, not on the strip: the drawer and the toasts render in `body`, so they
+do not inherit from the strip. On a page with no strip the variable is gone, and the `0px` fallback
+puts the panel back at its usual 16px.
 
 The backdrop of a `task` still covers the whole window, so the chrome is dimmed and takes no press.
 Leave `pageInset` out for a `task` that should reach the edge of the window. The Page Inset story
 shows both types.
 
-A nested drawer takes the `pageInset` of the outer one, so the panels line up.
+A nested drawer takes the `pageInset` of the outer one, so the panels line up. The Page Inset In An
+App story shows two nested drawers and a toast above one strip.
 
 The same spaces are custom properties, set from the CSS of the app:
 `--drawer-viewport-page-inset-top` and `--drawer-viewport-page-inset-bottom`. Each one beats the
