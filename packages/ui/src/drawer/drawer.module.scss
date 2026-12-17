@@ -40,10 +40,23 @@
 }
 
 // Holds the panel against the right edge, 16px from the top, the right and the bottom, so its max
-// size is the viewport minus that gap.
+// size is the viewport minus that gap. The page inset moves the viewport and not its padding, so
+// the panel keeps the gap beyond the chrome of the page.
 .drawer__viewport {
+	--drawer-internal-page-inset-top: var(
+		--drawer-viewport-page-inset-top,
+		var(--drawer-internal-viewport-page-inset-top, 0px)
+	);
+	--drawer-internal-page-inset-bottom: var(
+		--drawer-viewport-page-inset-bottom,
+		var(--drawer-internal-viewport-page-inset-bottom, 0px)
+	);
+
 	position: var(--drawer-viewport-position, fixed);
-	inset: var(--drawer-viewport-inset, 0);
+	inset: var(
+		--drawer-viewport-inset,
+		var(--drawer-internal-page-inset-top) 0 var(--drawer-internal-page-inset-bottom)
+	);
 	display: var(--drawer-viewport-display, flex);
 	justify-content: var(--drawer-viewport-justify-content, flex-end);
 	box-sizing: var(--drawer-viewport-box-sizing, border-box);

@@ -15,6 +15,7 @@ import { useCloseHandleOnUnmount } from '../dialog/use-close-handle-on-unmount.j
 import { useDialogHandleState } from '../dialog/use-dialog-handle-state.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { useReportModalLayer } from '../lib/modal-layer.js';
+import { viewportPageInsetStyle } from '../lib/page-inset.js';
 import { PopupContainer } from '../lib/popup-container.js';
 import { partTestId, type RejectedProps } from '../lib/utils.js';
 import { Skeleton } from '../skeleton/index.js';
@@ -71,6 +72,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 		loading = false,
 		loadingContent,
 		width = 'base',
+		pageInset,
 		testId,
 		className: _className,
 		style: _style,
@@ -128,6 +130,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 		inTrail,
 		layerType,
 		closePosition: resolvedClosePosition,
+		pageInset: resolvedPageInset,
 		covered,
 		coveredByInspector,
 		style: stackStyle,
@@ -142,6 +145,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 		onTrailSelect,
 		trailEllipsis,
 		closePosition,
+		pageInset,
 		isOpen,
 		panel,
 		popupRef,
@@ -182,7 +186,11 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 							data-testid={partTestId(testId, 'backdrop')}
 						/>
 					) : null}
-					<DrawerPrimitive.Viewport className={styles['drawer__viewport']} data-type={layerType}>
+					<DrawerPrimitive.Viewport
+						className={styles['drawer__viewport']}
+						style={viewportPageInsetStyle('drawer', resolvedPageInset)}
+						data-type={layerType}
+					>
 						<DrawerPrimitive.Popup
 							ref={mergedRef}
 							// Base UI's default is the first tabbable element of the panel, which is the
@@ -347,7 +355,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
  * ### Nested drawers
  *
  * A drawer declared inside another one, in its body or a header slot, renders the way the outer
- * drawer's `stack` says, and takes its width from it.
+ * drawer's `stack` says, and takes its width and its `pageInset` from it.
  *
  * Closing a drawer asks the drawers open over it to close first, the one on top first, with the
  * same reason, and one that calls `cancel()` keeps it open, such as a form that asks about unsaved
@@ -493,6 +501,21 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
  * </Drawer>
  *
  * <TableRow onClick={() => logDetails.open(row)} />
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // The app publishes the height of its bottom strip on `body`. The panel ends above the strip
+ * <Drawer
+ *   type="inspector"
+ *   stack="overlay"
+ *   open={isOpen}
+ *   onClose={() => setIsOpen(false)}
+ *   title="Log details"
+ *   pageInset={{ bottom: 'var(--bottom-strip-height, 0px)' }}
+ * >
+ *   <LogDetails log={log} />
+ * </Drawer>
  * ```
  *
  * @example

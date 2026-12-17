@@ -4,6 +4,7 @@ import type {
 	DrawerClosePositionType,
 	DrawerCloseReasonType,
 	DrawerCrumbType,
+	DrawerPageInsetType,
 	DrawerStackType,
 	DrawerTrailSelectReasonType,
 	DrawerTypeType,
@@ -116,6 +117,11 @@ export type DrawerStackContextValue = {
 	 * drawer of a breadcrumb trail.
 	 */
 	trailClosePosition: DrawerClosePositionType;
+	/**
+	 * The `pageInset` of the outermost drawer, which every drawer nested in it takes, so their panels
+	 * line up.
+	 */
+	pageInset: DrawerPageInsetType | undefined;
 	/**
 	 * Called by a nested drawer while it is open, with whether it blocks input. Under one that does,
 	 * the drawer takes no input until every cleanup it returned has run; an inspector overlay leaves

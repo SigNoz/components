@@ -232,6 +232,36 @@ status. The prefix renders only with a suffix. Below 640px the buttons stack, th
 `base` 512px, `wide` 672px, `extra-wide` 820px and `entity` 880px for Host and K8s entities. Pick
 the nearest name, not a width that fits the content. No other value is accepted.
 
+## Page inset
+
+When the app has fixed chrome at an edge, such as a strip along the bottom, `pageInset` is the space
+it takes there. The panel keeps its 16px gap beyond it, so it never covers the chrome. A number is
+in px and a string is any CSS length, so it can read a variable the app publishes on `body`, and
+nothing is measured in JS. `Toaster` takes the same prop.
+
+```tsx
+<Drawer
+	type="inspector"
+	stack="overlay"
+	open={open}
+	onClose={() => setOpen(false)}
+	title="Log details"
+	pageInset={{ bottom: 'var(--bottom-strip-height, 0px)' }}
+>
+	<LogDetails log={log} />
+</Drawer>
+```
+
+The backdrop of a `task` still covers the whole window, so the chrome is dimmed and takes no press.
+Leave `pageInset` out for a `task` that should reach the edge of the window. The Page Inset story
+shows both types.
+
+A nested drawer takes the `pageInset` of the outer one, so the panels line up.
+
+The same spaces are custom properties, set from the CSS of the app:
+`--drawer-viewport-page-inset-top` and `--drawer-viewport-page-inset-bottom`. Each one beats the
+prop for its edge.
+
 ## Loading
 
 `loading` opens the drawer before its content is ready. The title, `titlePrefix` and `description`
@@ -241,7 +271,8 @@ rendered. The close button and `Esc` keep working.
 
 ## Overflow
 
-The panel stops 16px from the top, the right and the bottom of the viewport. The header and the
+The panel stops 16px from the top, the right and the bottom of the viewport, plus the
+[page inset](#page-inset). The header and the
 footer stay in place, and the body is the one area that scrolls. Do not put a second header or
 scroll area inside it.
 
@@ -269,8 +300,8 @@ way the outer drawer's `stack` says.
 ## Nested drawers
 
 Declare the next drawer inside the one it opens from, in its body or a header slot. The outer
-drawer's `stack` sets how it renders, and the nested drawer takes its width from the outer one, so
-its own `width` does not apply. `stack` is required on every drawer.
+drawer's `stack` sets how it renders, and the nested drawer takes its width and its `pageInset` from
+the outer one, so its own do not apply. `stack` is required on every drawer.
 
 `stack="breadcrumb"` drills down. The nested drawer opens in place, at the same width and with no
 movement, and a trail under its header leads back: the first crumb, a `...` crumb that lists the
@@ -312,8 +343,8 @@ The two combine: a drawer in a trail with `stack="overlay"` opens an overlay ove
 overlay may start a trail of its own.
 
 A `Dialog` or an `AlertDialog` ends the nesting. A drawer declared in a dialog opened from a drawer
-opens over the dialog as a drawer of its own: it joins no trail, keeps its own `width`, and its close
-button closes it alone.
+opens over the dialog as a drawer of its own: it joins no trail, keeps its own `width` and
+`pageInset`, and its close button closes it alone.
 
 ### One drawer with a trail
 

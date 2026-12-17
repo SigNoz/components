@@ -28,7 +28,7 @@ import {
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { createSerializer, parseAsArrayOf, parseAsStringLiteral, useQueryState } from 'nuqs';
 import { NuqsAdapter } from 'nuqs/adapters/react';
-import { Fragment, type ReactElement, useRef, useState } from 'react';
+import { Fragment, type ReactElement, useEffect, useRef, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { allModes } from '../.storybook/modes.js';
 import styles from './drawer.stories.module.css';
@@ -1701,6 +1701,101 @@ export const Overflow: Story = {
 		await expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
 		await expect(getNode('overflow-header')).toBeVisible();
 		await expect(getNode('overflow-footer')).toBeVisible();
+	},
+};
+
+// The height of the bottom strip of the story page, published on `body` like an app does.
+const STRIP_HEIGHT = 32;
+
+function PageWithABottomStrip(): ReactElement {
+	const [layer, setLayer] = useState<DrawerTypeType | null>('inspector');
+	const close = (): void => setLayer(null);
+
+	useEffect(() => {
+		document.body.style.setProperty('--story-strip-height', `${STRIP_HEIGHT}px`);
+
+		return () => {
+			document.body.style.removeProperty('--story-strip-height');
+		};
+	}, []);
+
+	return (
+		<>
+			<div className={styles.page}>
+				<Button variant="solid" color="primary" size="md" onClick={() => setLayer('inspector')}>
+					Open inspector
+				</Button>
+				<Button variant="outlined" color="secondary" size="md" onClick={() => setLayer('task')}>
+					Open task
+				</Button>
+			</div>
+			<div className={styles.strip} data-testid="page-strip">
+				Bottom strip
+			</div>
+			<Drawer
+				type="inspector"
+				stack="overlay"
+				open={layer === 'inspector'}
+				onClose={close}
+				title={PODS[0].name}
+				testId="inset-inspector"
+				pageInset={{ bottom: 'var(--story-strip-height, 0px)' }}
+			>
+				<PodSummary pod={PODS[0]} />
+			</Drawer>
+			<Drawer
+				type="task"
+				stack="overlay"
+				open={layer === 'task'}
+				onClose={close}
+				title="Edit member"
+				testId="inset-task"
+				pageInset={{ bottom: 'var(--story-strip-height, 0px)' }}
+				footerSuffix={
+					<Button variant="solid" color="primary" size="md" onClick={close}>
+						Save changes
+					</Button>
+				}
+			>
+				<Input aria-label="Name" defaultValue="Jane Doe" />
+			</Drawer>
+		</>
+	);
+}
+
+/**
+ * `pageInset` keeps the panel above the fixed chrome of the page, a strip along the bottom here,
+ * with the same 16px gap it has at the other edges. Beside an `inspector` the strip stays usable,
+ * and behind a `task` the backdrop dims it.
+ */
+export const PageInset: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: false, modes: allModes },
+		controls: { disable: true },
+	},
+	render: () => <PageWithABottomStrip />,
+	play: async ({ canvasElement }) => {
+		const gapAboveStrip = (testId: string): number =>
+			Math.round(
+				getNode('page-strip').getBoundingClientRect().top -
+					getNode(testId).getBoundingClientRect().bottom,
+			);
+
+		await waitForEffects();
+		await waitFor(() => expect(getNode('inset-inspector')).toBeVisible());
+		await expect(gapAboveStrip('inset-inspector')).toBe(16);
+
+		await userEvent.click(within(canvasElement).getByRole('button', { name: 'Open task' }));
+		await waitFor(() => expect(getNode('inset-task')).toBeVisible());
+		await expect(gapAboveStrip('inset-task')).toBe(16);
+		const backdrop = getNode('inset-task-backdrop').getBoundingClientRect();
+		await expect(Math.round(backdrop.bottom)).toBe(window.innerHeight);
+
+		await userEvent.click(getNode('inset-task-close'));
+		await userEvent.click(
+			await within(canvasElement).findByRole('button', { name: 'Open inspector' }),
+		);
+		await waitFor(() => expect(getNode('inset-inspector')).toBeVisible());
 	},
 };
 

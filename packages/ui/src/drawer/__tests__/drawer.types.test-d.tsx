@@ -12,12 +12,16 @@ import { DialogHandle } from '../../dialog/dialog-handle.js';
 import type { DialogCloseReasonType, NoHandle } from '../../dialog/types.js';
 import { PopupHandle } from '../../lib/popup-handle.js';
 import { Drawer } from '../drawer.js';
-import type { DrawerCloseDetailsType as ExportedDrawerCloseDetailsType } from '../index.js';
+import type {
+	DrawerCloseDetailsType as ExportedDrawerCloseDetailsType,
+	DrawerPageInsetType as ExportedDrawerPageInsetType,
+} from '../index.js';
 import type {
 	DrawerCloseDetailsType,
 	DrawerClosePositionType,
 	DrawerCloseReasonType,
 	DrawerHandleType,
+	DrawerPageInsetType,
 	DrawerProps,
 	DrawerStackType,
 	DrawerTypeType,
@@ -187,6 +191,27 @@ describe('Drawer props', () => {
 		);
 		assertType(
 			<Drawer type="inspector" stack="overlay" open onClose={noop} title="T" width="entity">
+				Body
+			</Drawer>,
+		);
+	});
+
+	test('accepts a pageInset of the edges it names, a number or a string each', () => {
+		expectTypeOf<ExportedDrawerPageInsetType>().toEqualTypeOf<DrawerPageInsetType>();
+		assertType(
+			<Drawer type="task" stack="overlay" open onClose={noop} title="T" pageInset={{ bottom: 32 }}>
+				Body
+			</Drawer>,
+		);
+		assertType(
+			<Drawer
+				type="inspector"
+				stack="overlay"
+				open
+				onClose={noop}
+				title="T"
+				pageInset={{ top: '2rem', bottom: 'var(--bottom-strip-height, 0px)' }}
+			>
 				Body
 			</Drawer>,
 		);
@@ -743,6 +768,41 @@ describe('Drawer value types', () => {
 		assertType(
 			// @ts-expect-error - `width` takes a name, not a pixel size
 			<Drawer type="task" stack="overlay" open onClose={noop} title="T" width="600px">
+				Body
+			</Drawer>,
+		);
+	});
+
+	test('rejects a pageInset that is not an object of top and bottom lengths', () => {
+		assertType(
+			// @ts-expect-error - a number names no edge
+			<Drawer type="task" stack="overlay" open onClose={noop} title="T" pageInset={32}>
+				Body
+			</Drawer>,
+		);
+		assertType(
+			<Drawer
+				type="task"
+				stack="overlay"
+				open
+				onClose={noop}
+				title="T"
+				// @ts-expect-error - the chrome of the page insets only the top and the bottom
+				pageInset={{ left: 8 }}
+			>
+				Body
+			</Drawer>,
+		);
+		assertType(
+			<Drawer
+				type="task"
+				stack="overlay"
+				open
+				onClose={noop}
+				title="T"
+				// @ts-expect-error - `true` is not a distance
+				pageInset={{ bottom: true }}
+			>
 				Body
 			</Drawer>,
 		);
