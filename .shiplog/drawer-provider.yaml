@@ -1,6 +1,0 @@
-change_type: feature
-component: drawer
-note: "`DrawerProvider` sets `pageInset` once for every `Drawer` in the app."
-subtext: |
-  Wrap the app in it: `<DrawerProvider pageInset={{ bottom: 'var(--bottom-strip-height, 0px)' }}>`.
-  A `pageInset` on one drawer replaces it. A drawer with a `container` does not use it.
