@@ -1,7 +1,0 @@
-change_type: feature
-component: drawer
-note: "`Drawer` takes `pageInset`, the space that a fixed header or bottom strip of the app uses, so the panel does not cover it. `DrawerProvider` sets it once for every drawer."
-subtext: |
-  Wrap the app in it: `<DrawerProvider pageInset={{ bottom: 'var(--bottom-strip-height, 0px)' }}>`. The panel keeps its 16px gap beyond the strip.
-  A `pageInset` on one drawer replaces the one of the provider. It is the same prop as on `Toaster`.
-  The backdrop of a task drawer still covers the full window. A nested drawer uses the `pageInset` of the outer drawer. A drawer with a `container` does not use the provider.
