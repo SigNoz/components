@@ -1,6 +1,38 @@
 # Changelog
 
 <!-- next version -->
+## v0.5.0
+
+### Breaking changes
+
+- `drawer`: Closing a drawer now asks the drawers open over it to close first, the top one first, and a drawer can refuse with `cancel()`. ([#535](https://github.com/SigNoz/components/pull/535))
+  Each drawer over it gets its own `onClose`. It can return a promise, such as a "Discard changes?" confirm, and the drawers under it wait.
+  When the app closes a drawer, the drawers over it get `onClose('parent-close')` and close with it. They cannot refuse it.
+
+  **What to do:** To keep a drawer open from `onClose`, call `cancel()`. A drawer that leaves `open` as true now agrees to close.
+  Before: `onClose={() => (dirty ? setAskDiscard(true) : setOpen(false))}`
+  After: `onClose={(reason, { cancel }) => { if (reason === 'parent-close' || !dirty) { setOpen(false); } else { cancel(); setAskDiscard(true); } }}`
+  Add a case for `parent-close` to a `switch` that lists every `DrawerCloseReasonType`. For that reason, set `open` to `false` and do not ask about unsaved edits.
+
+### Added
+
+- `combobox`: A `Combobox` row with `removeDisabled` stays selected, and `removeDisabledTooltip` gives the reason. ([#536](https://github.com/SigNoz/components/pull/536))
+  Its chip has no remove button and shows the reason on hover. The list, the clear button and `Delete` do not remove it.
+  `disabled` now only stops a row from being added. A selected row with `disabled` can now be removed.
+- `combobox`: `Combobox` takes `onRenderedItemsChange`, which gets the values of the `item` rows that the open list renders. ([#533](https://github.com/SigNoz/components/pull/533))
+  Hints, the create row and custom values are left out. With `virtualized`, it gets the rows in view and a few on each side, once a scroll stops.
+  It runs again when the search changes the rows. It reports no rows while the list is loading. When the list closes after a report, it runs once with `[]`.
+- `drawer`: `Drawer` takes `pageInset`, the space that a fixed header or bottom strip of the app uses, so the panel does not cover it. `DrawerProvider` sets it once for every drawer. ([#548](https://github.com/SigNoz/components/pull/548))
+  Wrap the app in it: `<DrawerProvider pageInset={{ bottom: 'var(--bottom-strip-height, 0px)' }}>`. The panel keeps its 16px gap beyond the strip.
+  A `pageInset` on one drawer replaces the one of the provider. It is the same prop as on `Toaster`.
+  The backdrop of a task drawer still covers the full window. A nested drawer uses the `pageInset` of the outer drawer. A drawer with a `container` does not use the provider.
+
+### Fixed
+
+- `drawer`: An inspector drawer opened over a task drawer no longer blocks the task drawer. ([#532](https://github.com/SigNoz/components/pull/532))
+  You can click items in the task drawer while the inspector is open.
+  The arrow keys, Home and End now reach the page, as they do with an inspector alone.
+
 
 ## [0.4.0](https://github.com/SigNoz/components/compare/v0.3.0...v0.4.0) (2026-11-19)
 
