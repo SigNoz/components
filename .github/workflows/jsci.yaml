@@ -2,9 +2,6 @@ name: jsci
 
 on:
   pull_request:
-  pull_request_target:
-    types:
-      - labeled
   push:
     branches:
       - main
@@ -18,12 +15,10 @@ permissions:
 
 jobs:
   fmt:
-    # Primus needs org secrets, which pull_request withholds from forks and dependabot.
-    # A maintainer adds the safe-to-test label to run it on those through pull_request_target.
-    if: &primus-gate |
-      github.event_name == 'push' ||
-      (github.event_name == 'pull_request' && ! github.event.pull_request.head.repo.fork && github.event.pull_request.user.login != 'dependabot[bot]' && ! contains(github.event.pull_request.labels.*.name, 'safe-to-test')) ||
-      (github.event_name == 'pull_request_target' && github.event.label.name == 'safe-to-test')
+    # Primus needs PRIMUS_APP_ID and PRIMUS_PRIVATE_KEY. pull_request gives Dependabot PRs only
+    # the Dependabot secrets, so both keys are also stored there. Forks get no secrets at all:
+    # a maintainer pushes the fork's branch to this repo to run these checks.
+    if: &primus-gate github.event_name == 'push' || ! github.event.pull_request.head.repo.fork
     permissions:
       contents: read
       id-token: write
@@ -54,8 +49,6 @@ jobs:
     secrets: inherit
     with: *primus-inputs
   test:
-    # Needs no secrets, so it runs on pull_request for every PR and skips the labeled rerun.
-    if: github.event_name != 'pull_request_target'
     runs-on: ubuntu-latest
     # Both suites run in Chromium. Keep the tag in sync with playwright in pnpm-lock.yaml.
     container:
@@ -112,8 +105,6 @@ jobs:
       - name: test
         run: pnpm test
   build:
-    # Needs no secrets, so it runs on pull_request for every PR and skips the labeled rerun.
-    if: github.event_name != 'pull_request_target'
     runs-on: ubuntu-latest
     steps:
       - name: self-checkout
