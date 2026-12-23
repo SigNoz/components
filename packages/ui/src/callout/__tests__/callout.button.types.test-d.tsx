@@ -159,6 +159,13 @@ describe('unknown props', () => {
 			<Callout.Button width={120}>Refresh</Callout.Button>,
 		);
 	});
+
+	test('rejects align, the button sizes to its label', () => {
+		assertType(
+			// @ts-expect-error - `align` is not a prop
+			<Callout.Button align="start">Refresh</Callout.Button>,
+		);
+	});
 });
 
 describe('remaining props', () => {

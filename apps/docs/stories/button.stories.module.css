@@ -31,3 +31,10 @@
   padding-block-start: 4rem;
   align-items: center;
 }
+
+.alignColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  inline-size: 16rem;
+}

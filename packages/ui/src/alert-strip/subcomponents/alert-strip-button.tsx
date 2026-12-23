@@ -2,7 +2,7 @@ import { forwardRef, type ReactElement, type RefAttributes } from 'react';
 import { Button } from '../../button/button.js';
 import type { ButtonBaseProps, TextButtonProps, ValidateButtonProps } from '../../button/types.js';
 
-export type AlertStripButtonProps = Omit<ButtonBaseProps, 'size' | 'width' | 'maxWidth'> &
+export type AlertStripButtonProps = Omit<ButtonBaseProps, 'size' | 'align' | 'width' | 'maxWidth'> &
 	Omit<TextButtonProps, 'icon' | 'suffix'>;
 
 /**
@@ -32,9 +32,9 @@ export type ValidateAlertStripButtonProps<T> = ValidateButtonProps<T> &
  * `children`. Reached as `AlertStrip.Button`, not imported on its own.
  *
  * It is a `Button` with `size="sm"` that the strip paints the same way on every `color`, so it
- * never drifts from the strip. It takes every other prop of `Button`, `disabled`, `loading` and
- * their tooltips included. There is no `variant`, `color`, `size`, `suffix`, `className` or
- * `style`.
+ * never drifts from the strip. It takes the other props of `Button`, `disabled`, `loading` and
+ * their tooltips included, except `icon`, `align`, `width` and `maxWidth`: it always has a label and
+ * sizes to it. There is no `variant`, `color`, `size`, `suffix`, `className` or `style`.
  *
  * The `prefix` icon inherits the color of the label through `currentColor`.
  *

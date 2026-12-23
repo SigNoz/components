@@ -3,7 +3,7 @@ import { Button } from '../../button/button.js';
 import type { ButtonBaseProps, TextButtonProps, ValidateButtonProps } from '../../button/types.js';
 import { useCalloutColor } from '../callout-context.js';
 
-export type CalloutButtonProps = Omit<ButtonBaseProps, 'size' | 'width' | 'maxWidth'> &
+export type CalloutButtonProps = Omit<ButtonBaseProps, 'size' | 'align' | 'width' | 'maxWidth'> &
 	Omit<TextButtonProps, 'icon'>;
 
 /**
@@ -32,8 +32,9 @@ export type ValidateCalloutButtonProps<T> = ValidateButtonProps<T> &
  * Reached as `Callout.Button`, not imported on its own.
  *
  * It is a `Button` with `variant="solid"`, the `color` of the callout and `size="sm"`, which fits
- * the first line of both callout sizes. It takes every other prop of `Button`. There is no
- * `variant`, `color`, `size`, `className` or `style`: the button takes its look from the callout.
+ * the first line of both callout sizes. It takes the other props of `Button`, except `icon`,
+ * `align`, `width` and `maxWidth`: it always has a label and sizes to it. There is no `variant`,
+ * `color`, `size`, `className` or `style`: the button takes its look from the callout.
  *
  * A button outside a callout is a bug: it renders as `secondary` and warns on the console.
  *
