@@ -1,4 +1,5 @@
-import type { DateAdapter, DatePickerTimeType } from './types.js';
+import { DATE_PICKER_TIME_MAX } from './constants.js';
+import type { DateAdapter, DatePickerDefaultTimeType, DatePickerTimeType } from './types.js';
 
 /**
  * The adapter behind `DatePicker`: a `Date` in, the same instant out, read in the browser's zone.
@@ -86,12 +87,33 @@ export function clampDay(day: Date, minDay: Date | undefined, maxDay: Date | und
  *
  * @access private
  */
-export function readTime(date: Date | undefined): DatePickerTimeType {
-	if (date === undefined) {
-		return { hours: 0, minutes: 0, seconds: 0 };
+export function readTime(date: Date): DatePickerTimeType {
+	return { hours: date.getHours(), minutes: date.getMinutes(), seconds: date.getSeconds() };
+}
+
+function clampTimeValue(value: number, max: number): number {
+	return Number.isFinite(value) ? Math.min(Math.max(Math.trunc(value), 0), max) : 0;
+}
+
+/**
+ * The time an empty field starts with. `now` is the current wall clock in the zone the popup draws
+ * in.
+ *
+ * @access private
+ */
+export function readDefaultTime(
+	defaultTime: DatePickerDefaultTimeType,
+	now: Date,
+): DatePickerTimeType {
+	if (defaultTime === 'now') {
+		return readTime(now);
 	}
 
-	return { hours: date.getHours(), minutes: date.getMinutes(), seconds: date.getSeconds() };
+	return {
+		hours: clampTimeValue(defaultTime.hours, DATE_PICKER_TIME_MAX.hours),
+		minutes: clampTimeValue(defaultTime.minutes, DATE_PICKER_TIME_MAX.minutes),
+		seconds: clampTimeValue(defaultTime.seconds, DATE_PICKER_TIME_MAX.seconds),
+	};
 }
 
 /**

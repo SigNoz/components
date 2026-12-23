@@ -64,6 +64,16 @@ export const datePickerArgTypes: Meta<typeof DatePicker>['argTypes'] = {
 			defaultValue: { summary: 'false' },
 		},
 	},
+	defaultTime: {
+		control: false,
+		description:
+			"The time an empty field starts with: `'now'` for the clock when the popup opens, in the selected zone, or a fixed time. The user can edit it, and a field with a value ignores it. `'now'` follows a zone change until the time is edited. A number out of range moves to the nearest limit, and one that is not finite is `0`. Only with `showTime`.",
+		table: {
+			category: 'Time',
+			type: { summary: "'now' | { hours: number; minutes: number; seconds: number }" },
+			defaultValue: { summary: '{ hours: 0, minutes: 0, seconds: 0 }' },
+		},
+	},
 	showTimezone: {
 		control: false,
 		description:

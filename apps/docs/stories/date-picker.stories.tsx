@@ -774,6 +774,33 @@ const POPUP_GROUPS: PopupGroup[] = [
 				},
 			},
 			{
+				id: 'popup-default-time',
+				title: 'No value, with a default time',
+				note: (
+					<>
+						The row starts at <code>defaultTime</code>, here <code>09:00:00</code>, and{' '}
+						<code>Apply</code> still waits for a day.
+					</>
+				),
+				render: (id, title) => (
+					<DatePicker
+						aria-label={title}
+						placeholder="Select date and time"
+						showTime
+						defaultTime={{ hours: 9, minutes: 0, seconds: 0 }}
+						{...SEPTEMBER_LIMITS}
+						testId={id}
+					/>
+				),
+				tall: true,
+				check: async (id) => {
+					await expect(getNode(`${id}-time-hours`)).toHaveValue('09');
+					await expect(getNode(`${id}-time-minutes`)).toHaveValue('00');
+					await expect(getNode(`${id}-time-seconds`)).toHaveValue('00');
+					await expect(getNode(`${id}-apply`)).toHaveAttribute('aria-disabled', 'true');
+				},
+			},
+			{
 				id: 'popup-timezone',
 				title: 'Date, time and zone',
 				note: 'The zone field shows the label of the selected zone.',
@@ -1665,6 +1692,83 @@ export const PickingATime: Story = {
 		await expect(args.onChange).toHaveBeenLastCalledWith(day(18, 15, 45, 0), {
 			timezone: undefined,
 		});
+	},
+};
+
+/**
+ * The time an empty field starts with. A fixed `defaultTime` starts the row at that time, and
+ * `'now'` at the clock when the popup opens. Both can be edited, and commit with `Apply`.
+ */
+export const DefaultTime: Story = {
+	parameters: {
+		// `play` commits a day of the current month in the first field, so the text of its trigger
+		// would change the snapshot every month.
+		chromatic: { disableSnapshot: true },
+		controls: { disable: true },
+	},
+	args: { onChange: fn() },
+	render: (args) => (
+		<StoryIntro
+			title="The time an empty field starts with"
+			what={
+				<>
+					<code>defaultTime</code> sets the time row of an empty field. The first field starts at
+					09:00:00, the second at the clock when its popup opens.
+				</>
+			}
+			why={
+				<>
+					Without it the row starts at 00:00:00, which is already in the past for a start date of
+					today, and easy to miss.
+				</>
+			}
+			tryIt={
+				<>
+					open each field, pick a day and press <code>Apply</code>. Then open it again: the row
+					shows the time of the value.
+				</>
+			}
+		>
+			<div className={styles.page}>
+				<DatePicker
+					{...args}
+					aria-label="Opens at"
+					placeholder="Select date and time"
+					showTime
+					defaultTime={{ hours: 9, minutes: 0, seconds: 0 }}
+					testId="fixed-time"
+				/>
+				<DatePicker
+					aria-label="Starts at"
+					placeholder="Select date and time"
+					showTime
+					defaultTime="now"
+					testId="now-time"
+				/>
+			</div>
+		</StoryIntro>
+	),
+	play: async ({ args }) => {
+		await waitForEffects();
+
+		const isoDay = await pickDayOfOpenedMonth('fixed-time', 15);
+
+		await expect(getNode('fixed-time-time-hours')).toHaveValue('09');
+		await expect(args.onChange).not.toHaveBeenCalled();
+		await userEvent.click(getNode('fixed-time-apply'));
+		await waitForNoPopup('fixed-time');
+		await expect(args.onChange).toHaveBeenCalledTimes(1);
+		await expect(getNode('fixed-time')).toHaveTextContent(`${isoDay} 09:00:00`);
+
+		const before = new Date();
+		await openPopup('now-time');
+		const after = new Date();
+		const hours = getNode('now-time-time-hours') as HTMLInputElement;
+
+		// The hour can turn between the two reads.
+		await expect([pad(before.getHours()), pad(after.getHours())]).toContain(hours.value);
+		await userEvent.keyboard('{Escape}');
+		await waitForNoPopup('now-time');
 	},
 };
 
