@@ -78,6 +78,15 @@ describe('the field props', () => {
 		assertType(<DatePickerField label="Expiry" placeholder="Select date" disabled={maybeDisabled} />);
 	});
 
+	test('defaultTime needs showTime', () => {
+		assertType(
+			<DatePickerField label="Expiry" placeholder="Select date" showTime defaultTime="now" />,
+		);
+		// oxfmt-ignore
+		// @ts-expect-error - without `showTime` there is no time row to start
+		assertType(<DatePickerField label="Expiry" placeholder="Select date" defaultTime="now" />);
+	});
+
 	test('rejects a prop that is neither the field nor the date picker', () => {
 		// oxfmt-ignore
 		// @ts-expect-error - `htmlFor` is not accepted, the shorthand wires the id itself

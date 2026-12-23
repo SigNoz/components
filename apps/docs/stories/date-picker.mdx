@@ -116,7 +116,9 @@ fit, and a tooltip shows the full text only while it is cut off.
 `showTime` adds a row of hours, minutes and seconds, in 24-hour form, under the calendar, and an
 `Apply` button. The day and the time are two steps, so the popup holds a draft until `Apply`:
 picking a day moves the draft and keeps the popup open, and `Apply` calls `onChange` once with both.
-The row starts at the time of `value`, or at `00:00:00` when the field is empty.
+The row starts at the time of `value`. When the field is empty it starts at `defaultTime`, or at
+`00:00:00` without it. `defaultTime="now"` is the time when the popup opens, and an object such as
+`{ hours: 9, minutes: 0, seconds: 0 }` is a fixed time.
 
 ```tsx
 <DatePicker
@@ -257,7 +259,8 @@ days the limits disable.
 
 Changing the zone keeps the wall clock of the draft. `09:00` stays `09:00`, so `Apply` commits 09:00
 in the new zone, a different instant. The field says which zone the time is in, not which zone to
-view it in. `Apply` stays disabled until the draft has a zone.
+view it in. `Apply` stays disabled until the draft has a zone. A `defaultTime` of `now` is the time in
+the selected zone, and it follows a zone change until the user edits the time.
 
 The Picking a time zone story runs this with an adapter of fixed offsets.
 

@@ -53,14 +53,16 @@ export type DateAdapter<TDate, TTimezone extends boolean = false> = {
 	 * Returns the wall clock of `value` in `timezone`, as a `Date` whose local fields hold it.
 	 * `undefined` is the browser's zone.
 	 *
-	 * @note Runs for `value`, `defaultValue`, `minDate`, `maxDate` and today. A `Date` that is not
-	 * valid makes the value count as no value.
+	 * @note Runs for `value`, `defaultValue`, `minDate`, `maxDate`, today and the current time of
+	 * `defaultTime="now"`, so keep the time of day. A `Date` that is not valid makes the value count
+	 * as no value.
 	 */
 	toDate: (value: TDate, timezone: string | undefined) => Date;
 	/**
 	 * Returns the instant of the wall clock held in the local fields of `date`, in `timezone`.
 	 *
-	 * @note Runs for `onChange`, for each drawn day passed to `disabledDate`, and for today.
+	 * @note Runs for `onChange`, for each drawn day passed to `disabledDate`, for today and for the
+	 * current time of `defaultTime="now"`, so keep the time of day.
 	 */
 	fromDate: (date: Date, timezone: string | undefined) => TDate;
 } & (TTimezone extends true
@@ -114,6 +116,29 @@ export type DatePickerTimezoneType = {
 	 */
 	defaultValue?: string;
 };
+
+/**
+ * A time of day, in 24-hour form.
+ */
+export type DatePickerTimeType = {
+	/**
+	 * From `0` to `23`.
+	 */
+	hours: number;
+	/**
+	 * From `0` to `59`.
+	 */
+	minutes: number;
+	/**
+	 * From `0` to `59`.
+	 */
+	seconds: number;
+};
+
+/**
+ * @access private
+ */
+export type DatePickerDefaultTimeType = 'now' | DatePickerTimeType;
 
 type DatePickerWrittenAria =
 	| 'aria-haspopup'
@@ -169,6 +194,23 @@ type DatePickerBaseProps<TDate> = Omit<AriaAttributes, DatePickerWrittenAria> & 
 	 * render. It never moves the month arrows.
 	 */
 	disabledDate?: (date: TDate) => boolean;
+	/**
+	 * The time an empty field starts with: `'now'` for the clock when the popup opens, or a fixed
+	 * time. The user can edit it, and nothing is committed before `Apply`. A field with a value
+	 * ignores it.
+	 *
+	 * @note Only with `showTime`.
+	 *
+	 * @note `'now'` commits the first of the two in the hour that repeats when daylight saving ends.
+	 * With `showTimezone` it is the time in the selected zone, and it follows a zone change until the
+	 * user edits the time. The picked day stays where it is.
+	 *
+	 * @note A number out of range moves to the nearest limit, so `hours: 25` is `23`, a fraction is
+	 * cut off, and one that is not finite is `0`.
+	 *
+	 * @default { hours: 0, minutes: 0, seconds: 0 }
+	 */
+	defaultTime?: 'now' | DatePickerTimeType;
 	/**
 	 * Shows a clear button in the trigger while there is a value. `Delete` and `Backspace` on the
 	 * trigger clear it too.
@@ -370,7 +412,7 @@ type DatePickerWithTimezoneProps = {
 	 * `supportsTimezone`.
 	 *
 	 * @note Changing the zone keeps the wall clock of the draft: `09:00` stays `09:00`, and `Apply`
-	 * commits 09:00 in the new zone.
+	 * commits 09:00 in the new zone. `defaultTime` has the one exception.
 	 */
 	showTimezone: DatePickerTimezoneType;
 };
@@ -417,6 +459,10 @@ interface AReadOnlyReasonNeedsAReadOnlyDatePicker {
 	'`readOnlyTooltip` only renders while `readOnly` is set, add `readOnly` or drop the tooltip': never;
 }
 
+interface ADefaultTimeNeedsATimeRow {
+	'`defaultTime` is the time the time row starts with, add `showTime` or drop it': never;
+}
+
 interface TheTestIdPropIsCalledTestId {
 	'`data-testid` is written as the `testId` prop, which lands on the trigger and names every part': never;
 }
@@ -426,7 +472,8 @@ interface TheTestIdPropIsCalledTestId {
  *
  * Resolves to `unknown` while the props are valid, and to a rule object when they are not. The
  * pairing rules look at which props the call site writes, not at their values:
- * `disabledTooltip={undefined}` is the explicit opt-out.
+ * `disabledTooltip={undefined}` is the explicit opt-out. `defaultTime` also reads the value of
+ * `showTime`, so `showTime={false}` is rejected and a `boolean` is accepted.
  */
 export type ValidateDatePickerProps<T> = (T extends { disabled: boolean | undefined }
 	? T extends { disabledTooltip: ReactNode }
@@ -447,6 +494,13 @@ export type ValidateDatePickerProps<T> = (T extends { disabled: boolean | undefi
 		? T extends { readOnly: boolean | undefined }
 			? unknown
 			: AReadOnlyReasonNeedsAReadOnlyDatePicker
+		: unknown) &
+	(T extends { defaultTime: DatePickerDefaultTimeType | undefined }
+		? T extends { showTime: infer TShowTime }
+			? true extends TShowTime
+				? unknown
+				: ADefaultTimeNeedsATimeRow
+			: ADefaultTimeNeedsATimeRow
 		: unknown) &
 	(T extends { 'data-testid': unknown } ? TheTestIdPropIsCalledTestId : unknown);
 
@@ -482,13 +536,6 @@ export type DatePickerImplProps = DatePickerProps<unknown, true> & {
 };
 
 /**
- * The time of day the time row edits, in 24-hour form.
- *
- * @access private
- */
-export type DatePickerTimeType = Record<DatePickerTimeUnitType, number>;
-
-/**
  * What the popup edits with `showTime` until `Apply` commits it.
  *
  * @access private
@@ -498,6 +545,10 @@ export type DatePickerDraftType = {
 	 * The picked day, at the start of the day, as a wall clock.
 	 */
 	day: Date | undefined;
-	time: DatePickerTimeType;
+	/**
+	 * `undefined` while the field is empty and the user has not edited the time, so the row shows the
+	 * default time in whichever zone is selected.
+	 */
+	time: DatePickerTimeType | undefined;
 	timezone: string | undefined;
 };

@@ -1,0 +1,7 @@
+change_type: feature
+component: date-picker
+note: "`DatePicker` takes `defaultTime`, the time an empty field starts with when `showTime` is on. The default stays `00:00:00`."
+subtext: |
+  `defaultTime="now"` starts at the clock when the popup opens, in the selected time zone, and follows a zone change until the user edits the time. `defaultTime={{ hours: 9, minutes: 0, seconds: 0 }}` starts at a fixed time.
+  The user can edit it before `Apply`, and a field that has a value ignores it. `DatePickerField` and the date pickers made with `createDatePicker` take it too.
+  The type `DatePickerTimeType` is now exported.
