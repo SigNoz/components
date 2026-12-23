@@ -17,7 +17,7 @@ jobs:
   fmt:
     # Primus needs PRIMUS_APP_ID and PRIMUS_PRIVATE_KEY. pull_request gives Dependabot PRs only
     # the Dependabot secrets, so both keys are also stored there. Forks get no secrets at all:
-    # a maintainer pushes the fork's branch to this repo to run these checks.
+    # a maintainer copies the fork's branch to this repo and opens a PR from it to run these checks.
     if: &primus-gate github.event_name == 'push' || ! github.event.pull_request.head.repo.fork
     permissions:
       contents: read
