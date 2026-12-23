@@ -16,9 +16,14 @@ import type { ComboboxSearchInputProps } from '../types.js';
  */
 export function ComboboxSearch({
 	searchInputProps,
+	onInput,
 	comboboxTestId,
 }: {
 	searchInputProps: ComboboxSearchInputProps;
+	/**
+	 * Called with the text of the field on every input event, during an IME composition too.
+	 */
+	onInput: (text: string) => void;
 	comboboxTestId: string | undefined;
 }): ReactNode {
 	const { placeholder, prefix, suffix, loading = false } = searchInputProps;
@@ -40,6 +45,7 @@ export function ComboboxSearch({
 				data-slot="combobox-search-input"
 				placeholder={placeholder}
 				aria-label={placeholder}
+				onInput={(event) => onInput(event.currentTarget.value)}
 				// Inside a `Field`, Base UI names every input of the combobox with the field's label. The
 				// label names the trigger, and this row is a search: pointing `aria-labelledby` at itself
 				// gives the name back to `aria-label`.

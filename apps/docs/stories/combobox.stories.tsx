@@ -960,6 +960,59 @@ export const Permissions: Story = {
 	render: () => <PermissionsView />,
 };
 
+function RecipientsView(): ReactElement {
+	const [recipients, setRecipients] = useState(['alex@example.com']);
+
+	return (
+		<div className="story-container">
+			<Combobox
+				multiple
+				allowCreate
+				createOnBlur
+				createSeparators={[',', ' ']}
+				aria-label="Recipients"
+				placeholder="Add email addresses..."
+				searchInputProps={{ placeholder: 'Type or paste addresses' }}
+				testId="recipients"
+				value={recipients}
+				onChange={setRecipients}
+				noContent="Type an address"
+				items={[option('team@example.com', 'team@example.com')]}
+			/>
+		</div>
+	);
+}
+
+/**
+ * Values typed as free text: `createSeparators` splits a pasted list, and `createOnBlur` keeps the
+ * text left in the search row when the user leaves the field.
+ */
+export const Recipients: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: true },
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(document.body);
+
+		await userEvent.click(canvas.getByTestId('recipients'));
+		const search = await page.findByTestId('recipients-search');
+		await waitFor(() => expect(search).toHaveFocus());
+
+		await userEvent.paste('sam@example.com, team@example.com');
+
+		await expect(canvas.getByTestId('recipients-chip-sam@example.com')).toBeInTheDocument();
+		await expect(canvas.getByTestId('recipients-chip-team@example.com')).toBeInTheDocument();
+		await expect(search).toHaveValue('');
+
+		await userEvent.keyboard('kim@example.com');
+		await userEvent.tab();
+
+		await expect(await canvas.findByTestId('recipients-chip-kim@example.com')).toBeInTheDocument();
+	},
+	render: () => <RecipientsView />,
+};
+
 /**
  * Every state the trigger can show, and every popup held open at once in one snapshot, with the
  * queries some of them need typed in.

@@ -3,6 +3,7 @@ import { X } from '@signozhq/icons';
 import {
 	type AriaAttributes,
 	type CSSProperties,
+	type FocusEvent,
 	forwardRef,
 	type KeyboardEvent,
 	type ReactElement,
@@ -29,6 +30,7 @@ import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-r
 import type { ComboboxProps, ValidateComboboxProps } from './types.js';
 import { useKnownOptions } from './use-known-options.js';
 import {
+	addTypedValues,
 	buildComboboxEntries,
 	type ComboboxBaseValue,
 	flattenComboboxOptions,
@@ -36,6 +38,7 @@ import {
 	isComboboxMarker,
 	keepLockedValues,
 	lockedValues,
+	splitTypedText,
 } from './utils.js';
 
 type ComboboxChangeDetails = BaseCombobox.Root.ChangeEventDetails;
@@ -54,6 +57,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			placeholder,
 			allowClear = false,
 			allowCreate = false,
+			createOnBlur = false,
+			createSeparators,
 			searchInputProps,
 			loading = false,
 			loadingContent,
@@ -82,7 +87,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 		const field = useFieldContext();
 
-		const { rootRef, popupRef, handleBlur, trackOpenChange } = useControlBlur(onBlur);
+		const canAddTyped = multiple && allowCreate !== false;
+		const addsOnLeave = canAddTyped && createOnBlur;
+		const separators = canAddTyped ? createSeparators : undefined;
+
+		const { rootRef, popupRef, handleBlur, trackOpenChange } = useControlBlur(
+			addsOnLeave ? handleControlBlur : onBlur,
+		);
 
 		const { selectedValues, commit } = useSelectionValue({
 			component: 'Combobox',
@@ -121,9 +132,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		}
 
 		const [query, setQuery] = useState('');
+		// What the user typed and has not turned into a value yet. A ref: a close and the blur after
+		// it can both run before the next render, and the text is added once.
+		const typedTextRef = useRef('');
 		// The last query reported. A close can clear it twice before the next render: here and in Base
 		// UI.
 		const queryRef = useRef('');
+		const ignoresEnterRef = useRef(false);
 		const filter = searchInputProps.filter !== false;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
 
@@ -166,12 +181,75 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		}, [isEmptyByMistake]);
 
 		function changeQuery(next: string): void {
+			typedTextRef.current = next;
 			setQuery(next);
+
+			// A blank query leaves the highlight where it was, or puts it on a selected row.
+			if (next.trim() !== '') {
+				ignoresEnterRef.current = false;
+			}
 
 			if (next !== queryRef.current) {
 				queryRef.current = next;
 				searchInputProps.onChange?.(next);
 			}
+		}
+
+		function addTyped(texts: readonly string[]): void {
+			const nextValues = addTypedValues(selectedValues, texts, items, options);
+
+			if (nextValues.length > selectedValues.length) {
+				commit(nextValues);
+			}
+
+			changeQuery('');
+			// The highlight stays on a row of the list as it was, or lands on a value just added, so
+			// an `Enter` right after would toggle a row the user never moved to.
+			ignoresEnterRef.current = true;
+		}
+
+		function handleInputValueChange(next: string, eventDetails: ComboboxChangeDetails): void {
+			const { event, reason } = eventDetails;
+
+			// A press outside closes the popup first, and the composition it cuts short ends after.
+			if (!open && event.type === 'compositionend') {
+				eventDetails.cancel();
+				return;
+			}
+
+			// Android reports the text of an IME while it is still being composed.
+			const isComposing = 'isComposing' in event && event.isComposing === true;
+
+			if (separators !== undefined && reason === 'input-change' && !isComposing) {
+				const parts = splitTypedText(next, separators);
+
+				if (parts.length > 1) {
+					// Cancelled, Base UI does not highlight the first row for a query that is gone.
+					eventDetails.cancel();
+					addTyped(parts);
+					return;
+				}
+			}
+
+			changeQuery(next);
+		}
+
+		function addTypedOnLeave(): void {
+			if (addsOnLeave && !isInert && typedTextRef.current !== '') {
+				addTyped(splitTypedText(typedTextRef.current, separators ?? []));
+			}
+		}
+
+		// The focus can leave and the popup stay open, as when a press lands in an iframe.
+		function handleControlBlur(event: FocusEvent<HTMLElement>): void {
+			addTypedOnLeave();
+			onBlur?.(event);
+		}
+
+		// Base UI holds the text of an IME back until the composition ends, and the user can leave
+		// before that.
+		function handleSearchInput(text: string): void {
+			typedTextRef.current = text;
 		}
 
 		function handleValueChange(next: unknown, eventDetails: ComboboxChangeDetails): void {
@@ -181,6 +259,16 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			if (isInert || eventDetails.reason === 'escape-key') {
 				eventDetails.cancel();
 				return;
+			}
+
+			// A click also reports `item-press`, with its own event. Only the key is ignored.
+			if (ignoresEnterRef.current && eventDetails.event.type === 'keydown') {
+				eventDetails.cancel();
+				return;
+			}
+
+			if (eventDetails.reason === 'item-press') {
+				ignoresEnterRef.current = false;
 			}
 
 			const marker = Array.isArray(next)
@@ -196,6 +284,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 				if (open) {
 					changeQuery(marker.insertValue);
+					typedTextRef.current = '';
 				}
 
 				return;
@@ -261,6 +350,26 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				return;
 			}
 
+			// With no highlighted row, `Enter` closes the popup.
+			if (
+				!nextOpen &&
+				ignoresEnterRef.current &&
+				eventDetails.reason === 'none' &&
+				eventDetails.event.type === 'keydown'
+			) {
+				eventDetails.cancel();
+				return;
+			}
+
+			if (!nextOpen) {
+				if (eventDetails.reason === 'escape-key') {
+					typedTextRef.current = '';
+				} else {
+					addTypedOnLeave();
+				}
+			}
+
+			ignoresEnterRef.current = false;
 			trackOpenChange(nextOpen, eventDetails.reason);
 			setOpenState(nextOpen);
 		}
@@ -317,13 +426,18 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						}
 					}}
 					inputValue={query}
-					onInputValueChange={changeQuery}
+					onInputValueChange={handleInputValueChange}
 					items={baseItems}
 					filter={null}
 					virtualized={virtualized}
 					autoHighlight
 					modal={false}
 					onItemHighlighted={(_, eventDetails) => {
+						// `none` is Base UI moving the highlight on its own, as after a query change.
+						if (eventDetails.reason !== 'none' && eventDetails.index >= 0) {
+							ignoresEnterRef.current = false;
+						}
+
 						if (virtualized && eventDetails.reason !== 'pointer' && eventDetails.index >= 0) {
 							scrollerRef.current?.scrollToOption(eventDetails.index);
 						}
@@ -388,6 +502,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						contentMaxWidth={contentMaxWidth}
 						contentMaxHeight={contentMaxHeight}
 						searchInputProps={searchInputProps}
+						onSearchInput={handleSearchInput}
 						entries={entries}
 						optionCount={flatOptions.length}
 						virtualized={virtualized}
@@ -398,6 +513,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						loadingContent={loadingContent}
 						noContent={noContent}
 						footerAction={footerAction}
+						onFooterPress={addTypedOnLeave}
 						onFooterAction={() => setOpenState(false)}
 						multiple={multiple}
 						createLabel={typeof allowCreate === 'function' ? allowCreate : undefined}
@@ -447,6 +563,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * group at the top of the list, so it can be unselected. `allowCreate` adds a `Create "<query>"`
  * row that selects the query.
  *
+ * After `createSeparators` or `createOnBlur` empties the search row of an open popup, `Enter` does
+ * nothing until the user moves the highlight, clicks a row or types a new query.
+ *
  * A single trigger shows the selected row's `prefix`, then its `displayValue` when it has one, its
  * label otherwise. The `displayValue` prop replaces all of that, single only. A multiple combobox
  * shows chips, and `maxDisplayedPills` collapses the rest into a `+N` chip with a tooltip.
@@ -459,7 +578,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * last, or next to another one is dropped.
  *
  * `searchInputProps.filter: false` turns the filtering off for rows a server already filtered. The
- * query still reaches `searchInputProps.onChange`, with `''` when the popup closes over one.
+ * query still reaches `searchInputProps.onChange`, with `''` when the popup closes over one or
+ * `createSeparators` turns it into values.
  *
  * A `hint` row writes its `insertValue` into the search row instead of selecting. Hints hide once
  * the query starts with one of them, case and accent insensitive.
@@ -570,6 +690,24 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *   value={tags}
  *   onChange={setTags}
  *   maxDisplayedPills={2}
+ * />
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // Free text: a pasted list is split, and text left in the search row is kept
+ * <Combobox
+ *   multiple
+ *   allowCreate
+ *   createOnBlur
+ *   createSeparators={[',', ' ']}
+ *   aria-label="Recipients"
+ *   placeholder="Add email addresses..."
+ *   searchInputProps={{ placeholder: 'Type or paste addresses' }}
+ *   items={[]}
+ *   noContent="Type an address"
+ *   value={recipients}
+ *   onChange={setRecipients}
  * />
  * ```
  *

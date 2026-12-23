@@ -89,6 +89,22 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 			defaultValue: { summary: 'false' },
 		},
 	},
+	createOnBlur: {
+		control: 'boolean',
+		description:
+			'Adds the text left in the search row as a value when the user leaves the field. `Escape` discards it. Needs `multiple` and `allowCreate`.',
+		table: {
+			category: 'Behavior',
+			type: { summary: 'boolean' },
+			defaultValue: { summary: 'false' },
+		},
+	},
+	createSeparators: {
+		control: 'object',
+		description:
+			"Splits typed or pasted text on any of these strings, such as `[',', ' ']`, and adds every part as a value in one `onChange`. Needs `multiple` and `allowCreate`.",
+		table: { category: 'Behavior', type: { summary: 'readonly string[]' } },
+	},
 	searchInputProps: {
 		control: 'object',
 		description:

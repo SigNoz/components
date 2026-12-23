@@ -12,6 +12,8 @@ import type {
 	ComboboxOptionItemType,
 } from '../types.js';
 
+const SEPARATORS = [',', ' '] as const;
+declare const isOn: boolean;
 const ONE: ComboboxItemType[] = [{ type: 'item', value: 'a', label: 'A' }];
 const ref = createRef<HTMLElement>();
 declare const isNullable: boolean;
@@ -618,5 +620,92 @@ describe('rows', () => {
 		};
 
 		assertType(group);
+	});
+});
+
+describe('createOnBlur and createSeparators', () => {
+	test('are accepted with multiple and allowCreate', () => {
+		assertType(
+			<Combobox
+				multiple
+				allowCreate
+				createOnBlur
+				createSeparators={[',', ' ']}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+		assertType(
+			<Combobox
+				multiple
+				allowCreate={(query) => `Add ${query}`}
+				createOnBlur={isOn}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('accept an allowCreate decided at run time and a readonly list', () => {
+		assertType(
+			<Combobox
+				multiple
+				allowCreate={isOn}
+				createOnBlur
+				createSeparators={SEPARATORS}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('are rejected without multiple', () => {
+		assertType(
+			// @ts-expect-error - a single combobox has no list to add `createOnBlur` text to
+			<Combobox
+				allowCreate
+				createOnBlur
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+		assertType(
+			// @ts-expect-error - a single combobox has no list to add `createSeparators` parts to
+			<Combobox
+				allowCreate
+				createSeparators={[',']}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('are rejected without allowCreate', () => {
+		assertType(
+			// @ts-expect-error - `createOnBlur` creates values, so `allowCreate` has to be on
+			<Combobox
+				multiple
+				createOnBlur
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+		assertType(
+			// @ts-expect-error - `createSeparators` creates values, so `allowCreate` cannot be `false`
+			<Combobox
+				multiple
+				allowCreate={false}
+				createSeparators={[',']}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
 	});
 });
