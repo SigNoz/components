@@ -509,4 +509,38 @@ describe('Combobox hints', () => {
 
 		expect(searchInput()).toHaveValue('status:');
 	});
+
+	it.each(['Tab', 'Escape'])(
+		'clears the text a hint wrote after a pick when %s closes it',
+		async (key) => {
+			const onSearch = vi.fn();
+			render(
+				<Combobox
+					multiple
+					placeholder="Select frameworks..."
+					searchInputProps={{ placeholder: 'Search', onChange: onSearch }}
+					aria-label="Framework"
+					items={[...ITEMS, ...FRAMEWORKS]}
+					testId="cb"
+				/>,
+			);
+			await openCombobox();
+
+			await userEvent.keyboard('vue');
+			await userEvent.click(screen.getByRole('option', { name: 'Vue' }));
+			await userEvent.click(screen.getByTestId('cb-hint-status'));
+			expect(searchInput()).toHaveValue('status:');
+			onSearch.mockClear();
+
+			await userEvent.keyboard(`{${key}}`);
+			await waitFor(() => {
+				expect(screen.queryByRole('listbox')).toBeNull();
+			});
+			await openCombobox();
+
+			expect(searchInput()).toHaveValue('');
+			expect(optionNames()).toContain('React');
+			expect(onSearch.mock.calls).toEqual([['']]);
+		},
+	);
 });

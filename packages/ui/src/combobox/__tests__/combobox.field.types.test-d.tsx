@@ -7,6 +7,8 @@ import { assertType, describe, test } from 'vitest';
 import { ComboboxField } from '../index.js';
 import type { ComboboxFieldProps, ComboboxItemType } from '../types.js';
 
+const SEPARATORS = [',', ' '] as const;
+declare const isOn: boolean;
 const ONE: ComboboxItemType[] = [{ type: 'item', value: 'a', label: 'A' }];
 const triggerRef = createRef<HTMLElement>();
 declare const maybeError: string | undefined;
@@ -397,6 +399,100 @@ describe('combobox rules', () => {
 			<ComboboxField
 				label="Framework"
 				required={false}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+});
+
+describe('createOnBlur and createSeparators', () => {
+	test('are accepted with multiple and allowCreate', () => {
+		assertType(
+			<ComboboxField
+				label="Tags"
+				multiple
+				allowCreate
+				createOnBlur
+				createSeparators={[',', ' ']}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+		assertType(
+			<ComboboxField
+				label="Tags"
+				multiple
+				allowCreate={(query) => `Add ${query}`}
+				createOnBlur={isOn}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('accept an allowCreate decided at run time and a readonly list', () => {
+		assertType(
+			<ComboboxField
+				label="Tags"
+				multiple
+				allowCreate={isOn}
+				createOnBlur
+				createSeparators={SEPARATORS}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('are rejected without multiple', () => {
+		assertType(
+			// @ts-expect-error - a single combobox has no list to add `createOnBlur` text to
+			<ComboboxField
+				label="Tags"
+				allowCreate
+				createOnBlur
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+		assertType(
+			// @ts-expect-error - a single combobox has no list to add `createSeparators` parts to
+			<ComboboxField
+				label="Tags"
+				allowCreate
+				createSeparators={[',']}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('are rejected without allowCreate', () => {
+		assertType(
+			// @ts-expect-error - `createOnBlur` creates values, so `allowCreate` has to be on
+			<ComboboxField
+				label="Tags"
+				multiple
+				createOnBlur
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+		assertType(
+			// @ts-expect-error - `createSeparators` creates values, so `allowCreate` cannot be `false`
+			<ComboboxField
+				label="Tags"
+				multiple
+				allowCreate={false}
+				createSeparators={[',']}
 				placeholder="Pick"
 				searchInputProps={{ placeholder: 'Search' }}
 				items={ONE}

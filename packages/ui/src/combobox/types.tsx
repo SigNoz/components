@@ -248,7 +248,7 @@ export type ComboboxSearchInputProps = {
 	filter?: boolean;
 	/**
 	 * Called with the current query on every keystroke, and with `''` when the popup closes over a
-	 * query.
+	 * query or `createSeparators` turns one into values.
 	 */
 	onChange?: (value: string) => void;
 };
@@ -416,6 +416,10 @@ interface AReadOnlyReasonNeedsAReadOnlyCombobox {
 	'`readOnlyTooltip` only renders while `readOnly` is set, add `readOnly` or drop the tooltip': never;
 }
 
+interface AddingTypedTextNeedsMultipleAndAllowCreate {
+	'`createOnBlur` and `createSeparators` add typed text to a list of values, so they need `multiple` and `allowCreate`': never;
+}
+
 interface TheTestIdPropIsCalledTestId {
 	'`data-testid` is written as the `testId` prop, which lands on the trigger and names every row': never;
 }
@@ -446,6 +450,15 @@ export type ValidateComboboxProps<T> = (T extends { disabled: boolean | undefine
 		? T extends { readOnly: boolean | undefined }
 			? unknown
 			: AReadOnlyReasonNeedsAReadOnlyCombobox
+		: unknown) &
+	(T extends
+		| { createOnBlur: boolean | undefined }
+		| { createSeparators: readonly string[] | undefined }
+		? T extends { multiple: true; allowCreate: infer AllowCreate }
+			? AllowCreate extends false | undefined
+				? AddingTypedTextNeedsMultipleAndAllowCreate
+				: unknown
+			: AddingTypedTextNeedsMultipleAndAllowCreate
 		: unknown) &
 	(T extends { 'data-testid': unknown } ? TheTestIdPropIsCalledTestId : unknown);
 
@@ -483,6 +496,40 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * @default false
 		 */
 		allowCreate?: boolean | ((query: string) => ReactNode);
+		/**
+		 * When true, text left in the search row becomes a value when the user leaves the field: by
+		 * `Tab`, a press outside, a press on the trigger, or the footer action. `Escape` discards it.
+		 *
+		 * @note Requires `multiple` and `allowCreate`.
+		 *
+		 * @note `onChange` runs before `onBlur`, so a form that validates on blur sees the new value.
+		 *
+		 * @note Text that matches the `value` of a row in `items`, ignoring case, selects that row.
+		 * Text that is empty, already selected, the `value` of a disabled row, or the `value` or
+		 * `insertValue` of a hint adds nothing.
+		 *
+		 * @note Only the current `items` are matched. While `loading`, or before a server has answered
+		 * the query, text is added as typed even when a row for it was on its way.
+		 *
+		 * @default false
+		 */
+		createOnBlur?: boolean;
+		/**
+		 * Splits the text typed or pasted into the search row on any of these strings, such as
+		 * `[',', ' ']`, and adds every part as a value. The parts go through one `onChange`, and the
+		 * search row empties.
+		 *
+		 * @note Requires `multiple` and `allowCreate`.
+		 *
+		 * @note The text after the last separator is added too: a pasted `a, b` leaves nothing in the
+		 * search row. A paste without a separator stays there as a query.
+		 *
+		 * @note The parts are trimmed and matched against the rows as in `createOnBlur`.
+		 *
+		 * @note The browser turns each line break of a paste into a space, so a pasted column splits
+		 * only with `' '` among the separators.
+		 */
+		createSeparators?: readonly string[];
 		/**
 		 * The search row at the top of the popup. Required, because the row is always there and
 		 * its `placeholder` is its only name.

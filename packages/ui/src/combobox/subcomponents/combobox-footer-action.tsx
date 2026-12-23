@@ -12,10 +12,12 @@ import type { ComboboxFooterActionType } from '../types.js';
 export function ComboboxFooterAction({
 	action,
 	comboboxTestId,
+	onBeforePress,
 	onPress,
 }: {
 	action: ComboboxFooterActionType;
 	comboboxTestId: string | undefined;
+	onBeforePress: () => void;
 	onPress: () => void;
 }): ReactNode {
 	const testId = action.testId ?? partTestId(comboboxTestId, 'footer-action');
@@ -27,6 +29,7 @@ export function ComboboxFooterAction({
 				data-slot="combobox-footer-action"
 				className={styles['combobox__item']}
 				onClick={() => {
+					onBeforePress();
 					action.onClick();
 					onPress();
 				}}
