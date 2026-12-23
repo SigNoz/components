@@ -108,10 +108,19 @@ describe('props of the field and of the input in one object', () => {
 		assertType(
 			<InputField.Password label="Secret" autoComplete="current-password" ref={inputRef} />,
 		);
-		assertType(<InputField.TextArea label="Notes" rows={4} ref={textAreaRef} />);
+		assertType(<InputField.TextArea label="Notes" rows={4} maxRows={8} ref={textAreaRef} />);
 		assertType(
 			<InputField.Number label="Replica count" min={1} max={10} onChange={noop} ref={inputRef} />,
 		);
+	});
+
+	test('only the textarea member takes maxRows', () => {
+		// @ts-expect-error - the input has one line
+		assertType(<InputField label="Email" maxRows={8} />);
+		// @ts-expect-error - the password member has one line
+		assertType(<InputField.Password label="Secret" maxRows={8} />);
+		// @ts-expect-error - the number member has one line
+		assertType(<InputField.Number label="Replica count" maxRows={8} />);
 	});
 
 	test('a locked input says why', () => {

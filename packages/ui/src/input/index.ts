@@ -97,6 +97,10 @@
  * | `--input-text-transform` | `var(--input-internal-text-transform)` |
  * | `--input-textarea-align-items` | `flex-start` |
  * | `--input-textarea-block-size` | `auto` |
+ * | `--input-textarea-field-box-sizing` | `content-box` |
+ * | `--input-textarea-field-inline-size` | `calc(20ch + 22px)` |
+ * | `--input-textarea-field-max-block-size` | `calc(var(--input-internal-max-rows) * 1lh)` |
+ * | `--input-textarea-field-min-block-size` | `calc(var(--input-internal-rows) * 1lh)` |
  * | `--input-textarea-resize` | `vertical` |
  * | `--input-textarea-status-icon-offset` | `calc((var(--input-line-height, var(--input-inte...` |
  * | `--input-transition-duration` | `150ms` |
