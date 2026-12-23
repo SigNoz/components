@@ -17,6 +17,7 @@ import { TabsTrigger } from './subcomponents/tabs-trigger.js';
 import styles from './tabs.module.scss';
 import { TabsScrollDirection, TabsVariant } from './constants.js';
 import type { TabsProps, ValidateTabsProps } from './types.js';
+import { usePanelFocusReturn } from './use-panel-focus-return.js';
 import { hideHoverSlider, moveHoverSlider } from './utils.js';
 
 const TabsImpl = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
@@ -50,6 +51,8 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 	// so Base UI still moves the selection off a tab that turns disabled or leaves the bar.
 	const [ownKey, setOwnKey] = useState(initialKey);
 	const activeKey = value ?? ownKey;
+
+	const panelFocusProps = usePanelFocusReturn(activeKey, listRef);
 
 	const onValueChange = (next: unknown): void => {
 		if (typeof next !== 'string') {
@@ -195,15 +198,20 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 
 				{items.map((item) => {
 					// An item that navigates has no content of its own and shows the bar's panel instead.
-					// One panel per item rather than one keyed on the active value: Base UI mounts only
-					// the open one, so the router still renders once and every tab keeps an
-					// `aria-controls` that points at something.
-					const panelContent = item.children === undefined ? children : item.children;
+					// One panel per item rather than one keyed on the active value: without `keepMounted`
+					// Base UI mounts only the open one, so the router still renders once and an
+					// `aria-controls` always points at a mounted panel.
+					const hasOwnPanel = item.children !== undefined;
+					const panelContent = hasOwnPanel ? item.children : children;
+					// The bar's `children` never stay mounted, or an `Outlet` would render twice.
+					const isKept = hasOwnPanel && item.keepMounted === true;
 
 					return panelContent === undefined ? null : (
 						<TabsPrimitive.Panel
 							key={item.key}
 							value={item.key}
+							keepMounted={isKept}
+							{...(isKept ? panelFocusProps(item.key) : {})}
 							data-slot="tabs-panel"
 							data-no-content-padding={noTabContentPadding || undefined}
 							className={styles.tabs__content}
@@ -228,8 +236,8 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
  *
  * ### Items
  *
- * Each item is `{ key, label, children }`, plus optional `prefixIcon`/`suffixIcon` and `testId`.
- * `key` is what `value`/`onChange` carry and what associates a tab with its panel.
+ * Each item is `{ key, label, children }`, plus optional `prefixIcon`/`suffixIcon`, `keepMounted`
+ * and `testId`. `key` is what `value`/`onChange` carry and what associates a tab with its panel.
  *
  * `disabled` + `disabledTooltip` block that tab alone. Base UI keeps a disabled tab focusable and
  * hoverable (`aria-disabled`, not the native attribute), so its tooltip stays reachable, the same
@@ -327,7 +335,7 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
  * | `tabs-label` | the measured label, `data-empty-label` while it is the fallback |
  * | `tabs-active-slider` | `variant="primary"` only, tracks the active tab (Base UI `Tabs.Indicator`) |
  * | `tabs-hover-slider` | `variant="primary"` only, tracks the hovered tab |
- * | `tabs-panel` | one per item that has a panel, `data-no-content-padding` while `noTabContentPadding` is set |
+ * | `tabs-panel` | the active tab's panel, and one per item with `keepMounted`, `hidden` while another tab is active. `data-no-content-padding` while `noTabContentPadding` is set |
  *
  * @example
  * ```tsx

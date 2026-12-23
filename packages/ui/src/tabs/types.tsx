@@ -80,10 +80,30 @@ type TabsItemContentType =
 			 * The panel shown while this tab is active.
 			 */
 			children: ReactNode;
+			/**
+			 * Keeps the panel mounted while another tab is active, hidden, so form fields and
+			 * expanded sections in it keep their state. The panel mounts together with the bar,
+			 * before the first visit to its tab, and so does the panel of a `disabled` item. When it
+			 * hides with the focus inside, the focus moves to the newly active tab.
+			 *
+			 * Without it, the panel mounts when the tab becomes active and unmounts when another tab
+			 * does, so its local state resets on the next visit.
+			 *
+			 * @note While hidden, the content keeps rendering and running its effects, and measures as
+			 * zero. Its fields stay in the surrounding form and its native validation, and a portaled
+			 * layer opened from it (`Drawer`, `Dialog`) stays open over the next tab.
+			 *
+			 * @note `autoFocus` does nothing in a panel that mounts hidden, and find in page does not
+			 * reach one, unlike `keepMounted` on `Collapse`.
+			 *
+			 * @default false
+			 */
+			keepMounted?: boolean;
 			render?: never;
 	  }
 	| {
 			children?: never;
+			keepMounted?: never;
 			/**
 			 * Renders this tab as something else, keeping `role="tab"`, the keyboard behaviour and
 			 * every `data-*` the bar stamps.

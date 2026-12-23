@@ -88,6 +88,37 @@ describe('items', () => {
 	});
 });
 
+describe('keepMounted', () => {
+	test('accepts an item that owns a panel, disabled or not', () => {
+		assertType<TabsItemProps>({ key: 'e', label: 'E', children: 'c', keepMounted: true });
+		assertType<TabsItemProps>({ key: 'e', label: 'E', children: 'c', keepMounted: false });
+		assertType<TabsItemProps>({
+			key: 'e',
+			label: 'E',
+			children: 'c',
+			keepMounted: true,
+			disabled: true,
+			disabledTooltip: 'Ask an admin',
+		});
+		assertType(<Tabs {...BASE} items={[{ ...PANEL_ITEM, keepMounted: true }]} />);
+	});
+
+	test('rejects an item that navigates', () => {
+		// @ts-expect-error - a tab that navigates has no panel of its own to keep
+		assertType<TabsItemProps>({ key: 'l', label: 'L', render: <a href="/l" />, keepMounted: true });
+	});
+
+	test('rejects an item that navigates and reaches the bar through a spread', () => {
+		// @ts-expect-error - the panel of a navigating bar belongs to the bar, not to the item
+		assertType(<Tabs {...BASE} value="overview" items={[{ ...NAV_ITEM, keepMounted: true }]} />);
+	});
+
+	test('is not a prop of the bar', () => {
+		// @ts-expect-error - `keepMounted` goes on each item that needs it
+		assertType(<Tabs {...BASE} items={ITEMS} keepMounted />);
+	});
+});
+
 describe('variant', () => {
 	test('accepts every TabsVariant', () => {
 		assertType(<Tabs variant="primary" orientation="horizontal" alignment="start" items={ITEMS} />);
