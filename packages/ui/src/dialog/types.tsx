@@ -60,6 +60,10 @@ interface AControlledDialogNeedsOnClose {
 	'with `open`, only you close the dialog: pass `onClose` and set `open` to `false` in it': never;
 }
 
+interface ABlockingDialogNeverAsksToClose {
+	'a `blocking` dialog never asks to close, so `onClose` never runs: drop it, and set `open` to `false` to close the dialog': never;
+}
+
 interface PayloadChildrenNeedAHandle {
 	'`children` as a function receives the payload of `handle.open(payload)`: pass a `handle`': never;
 }
@@ -77,15 +81,15 @@ interface SubTitleIsDescription {
 }
 
 interface TheCloseButtonIsFixed {
-	'a `Dialog` always renders its close button': never;
+	'the close button of a `Dialog` cannot be changed, and only `blocking` removes it, for a screen the user cannot leave': never;
 }
 
 interface OutsidePressIsAReason {
-	'a press on the backdrop calls `onClose("outside-press")`: ignore that reason to keep the dialog open': never;
+	'a press on the backdrop calls `onClose("outside-press")`: ignore that reason to keep the dialog open, or pass `blocking` when the user cannot leave at all': never;
 }
 
 interface EscIsAReason {
-	'`Esc` calls `onClose("escape-key")`: ignore that reason to keep the dialog open': never;
+	'`Esc` calls `onClose("escape-key")`: ignore that reason to keep the dialog open, or pass `blocking` when the user cannot leave at all': never;
 }
 
 interface TheDialogIsAlwaysModal {
@@ -291,6 +295,22 @@ export type RuledDialogKeys =
 	| 'cancelButtonProps';
 
 /**
+ * Whether `T` passes a literal `blocking`. A `boolean` may be `false`, and `onClose` runs then.
+ */
+type IsAlwaysBlocking<T> = T extends { blocking: true }
+	? boolean extends T['blocking']
+		? false
+		: true
+	: false;
+
+/**
+ * With `open`, `onClose` is required, and with `blocking` it is rejected, since it would never run.
+ */
+type OnCloseRule<T, Payload> = [IsNoHandle<Payload>, IsAlwaysBlocking<T>] extends [true, true]
+	? RuleFor<T, 'onClose', ABlockingDialogNeverAsksToClose>
+	: CloseHandlerRule<T, Payload, 'onClose', AControlledDialogNeedsOnClose, AHandleClosesTheDialog>;
+
+/**
  * Extra constraints layered on top of {@link DialogProps} at the call site. Each rejected prop
  * the old `DialogWrapper` or antd `Modal` took names its replacement.
  *
@@ -299,7 +319,7 @@ export type RuledDialogKeys =
  */
 export type ValidateDialogProps<T, Payload = NoHandle> = ValidateSharedDialogProps<T, Payload> &
 	OnOpenChangeRule<T, Payload, OnOpenChangeIsOnClose, AHandleReportsTheClose> &
-	CloseHandlerRule<T, Payload, 'onClose', AControlledDialogNeedsOnClose, AHandleClosesTheDialog> &
+	OnCloseRule<T, Payload> &
 	RuleFor<T, 'subTitle', SubTitleIsDescription> &
 	RuleFor<T, 'footer', FooterIsFooterSuffix> &
 	RuleFor<T, 'showCloseButton' | 'closable' | 'closeIcon', TheCloseButtonIsFixed> &
@@ -328,8 +348,8 @@ export type DialogOpenProps<Payload> = {
 	 * Opens and closes the dialog from application state instead of `open`.
 	 *
 	 * `handle.open(payload)` shows it and renders `payload` through `children`. `handle.close()`
-	 * dismisses it. A close request from the dialog itself closes it through the handle too, so
-	 * `open` and the close handler are never passed with a handle.
+	 * dismisses it. A close request closes it through the handle too, unless the dialog is
+	 * `blocking`, so `open` and the close handler are never passed with a handle.
 	 *
 	 * @note Create one with `useDialogHandle()`.
 	 */
@@ -357,15 +377,31 @@ export type DialogProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> &
 		 * backdrop (`outside-press`) or the close button (`close-press`). The dialog stays open
 		 * until `open` becomes `false`.
 		 *
-		 * @note Required with `open`, rejected with a `handle`: a dialog on a handle closes itself
-		 * on every request, and `useDialogHandle(onOpenChange)` reports it. A dialog that must
-		 * refuse a close, such as a form with unsaved edits, uses `open`.
+		 * @note Required with `open`, unless the dialog is `blocking`: it would never run, so it is
+		 * rejected. Rejected with a `handle` too, which closes the dialog itself and reports it
+		 * through `useDialogHandle(onOpenChange)`. A dialog that must refuse a close, such as a form
+		 * with unsaved edits, uses `open`.
 		 *
 		 * @note To keep the dialog open for one reason, ignore that reason in the handler, and say
 		 * why in the code. Only a press on the backdrop is an outside press: a press on a toast, on
 		 * a popup opened from the panel or on another modal in `document.body` is not.
 		 */
 		onClose?: (reason: DialogCloseReasonType) => void;
+		/**
+		 * Keeps the user from closing the dialog. The close button is not rendered, and `Esc` and a
+		 * press on the backdrop do nothing. Only your code closes it, through `open` or
+		 * `handle.close()`.
+		 *
+		 * Use it only when the user cannot continue in the app, such as an expired or a suspended
+		 * account. The content must offer the way out, such as a contact or a sign out button: the
+		 * dialog has none of its own. It needs at least one control that takes the focus, or long
+		 * content cannot be scrolled with the keyboard.
+		 *
+		 * @note Not for a form with unsaved edits: use `onClose` and ignore a reason.
+		 *
+		 * @default false
+		 */
+		blocking?: boolean;
 		/**
 		 * The heading, and the accessible name of the panel. Wraps, never truncates.
 		 *
@@ -395,7 +431,7 @@ export type DialogProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> &
 		 * fill first.
 		 *
 		 * @default the panel, so a screen reader reads the title. The first `Tab` goes to the close
-		 * button.
+		 * button, or to the first control of the content when the dialog is `blocking`.
 		 *
 		 * @note Use it instead of `autoFocus` on an element in the body. React runs `autoFocus`
 		 * before the dialog records where the focus was, so on close the focus falls to the page
@@ -426,7 +462,7 @@ export type DialogProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> &
 		 * Shows the dialog while its content is still being fetched. Every slot that has
 		 * something to render shows a skeleton in its place: the title, the `titleIcon`, the
 		 * `description`, the body, the `footerPrefix` and the `footerSuffix`. The close button
-		 * stays, so the user can still leave.
+		 * stays, unless the dialog is `blocking`, so the user can still leave.
 		 *
 		 * The panel gets `aria-busy="true"` and keeps `title` as its accessible name.
 		 *

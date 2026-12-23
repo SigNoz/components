@@ -1,6 +1,13 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { X } from '@signozhq/icons';
-import { forwardRef, type ReactElement, type RefAttributes, useMemo, useRef } from 'react';
+import {
+	forwardRef,
+	type ReactElement,
+	type RefAttributes,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
 import { Button } from '../button/index.js';
 import { DrawerStackReset } from '../drawer/drawer-stack-context.js';
 import { mergeRefs } from '../lib/merge-refs.js';
@@ -9,6 +16,7 @@ import { PopupContainer } from '../lib/popup-container.js';
 import { Skeleton } from '../skeleton/index.js';
 import { hasRenderableContent, partTestId, type RejectedProps } from '../lib/utils.js';
 import styles from './dialog.module.scss';
+import { DialogFocusKeeper } from './subcomponents/dialog-focus-keeper.js';
 import { DialogLayer } from './subcomponents/dialog-layer.js';
 import type { DialogHandle } from './dialog-handle.js';
 import { DialogPayload } from './subcomponents/dialog-payload.js';
@@ -23,7 +31,7 @@ import type {
 } from './types.js';
 import { useCloseHandleOnUnmount } from './use-close-handle-on-unmount.js';
 import { useDialogHandleState } from './use-dialog-handle-state.js';
-import { isDialogCloseReason } from './utils.js';
+import { isDialogCloseReason, keepFocusOnBackdropPress } from './utils.js';
 
 const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(function Dialog(
 	{
@@ -39,6 +47,7 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
 		finalFocus,
 		footerPrefix,
 		footerSuffix,
+		blocking = false,
 		loading = false,
 		loadingContent,
 		width = 'base',
@@ -51,11 +60,21 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
 ) {
 	const popupRef = useRef<HTMLDivElement | null>(null);
 	const mergedRef = useMemo(() => mergeRefs(ref, popupRef), [ref]);
-	// With a handle the handle owns the open state, and the dialog closes itself on a request.
+	// With a handle the handle owns the open state, and a request closes the dialog through it.
 	const handleState = useDialogHandleState(handle);
 	useCloseHandleOnUnmount(handle);
 	const isOpen = handle ? handleState.open : (open ?? false);
 	useReportModalLayer(isOpen);
+
+	// The panel keeps the look it had while it plays its exit. `blocking` that turns off as the dialog
+	// closes would otherwise show the close button as the panel fades.
+	const [blockingWhileOpen, setBlockingWhileOpen] = useState(blocking);
+
+	if (isOpen && blockingWhileOpen !== blocking) {
+		setBlockingWhileOpen(blocking);
+	}
+
+	const isBlocking = isOpen ? blocking : blockingWhileOpen;
 
 	const requestClose = (reason: DialogCloseReasonType): void => {
 		if (handle) {
@@ -69,7 +88,11 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
 		<DialogPrimitive.Root
 			open={isOpen}
 			onOpenChange={(nextOpen, eventDetails) => {
-				if (!nextOpen && isDialogCloseReason(eventDetails.reason)) {
+				if (!nextOpen && isBlocking) {
+					// Without it Base UI takes the request as accepted, and remembers it as what closed the
+					// dialog when it returns the focus.
+					eventDetails.cancel();
+				} else if (!nextOpen && isDialogCloseReason(eventDetails.reason)) {
 					requestClose(eventDetails.reason);
 				}
 			}}
@@ -86,7 +109,10 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
 							data-slot="dialog-backdrop"
 							data-testid={partTestId(testId, 'backdrop')}
 						/>
-						<DialogPrimitive.Viewport className={styles['dialog__viewport']}>
+						<DialogPrimitive.Viewport
+							className={styles['dialog__viewport']}
+							onMouseDown={keepFocusOnBackdropPress}
+						>
 							<DialogPrimitive.Popup
 								ref={mergedRef}
 								// Base UI's default is the first tabbable element of the panel, which is the
@@ -103,8 +129,10 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
 								// After the spread: a `data-*` from the call site may not take the slot the
 								// component is found by, and an `aria-*` may not undo the modal.
 								aria-modal="true"
+								data-blocking={isBlocking || undefined}
 								data-slot="dialog-popup"
 							>
+								<DialogFocusKeeper panelRef={popupRef} />
 								<PopupContainer>
 									<div
 										className={styles['dialog__header']}
@@ -172,22 +200,24 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
 												{description}
 											</DialogPrimitive.Description>
 										) : null}
-										<div className={styles['dialog__close']}>
-											<Button
-												variant="ghost"
-												color="secondary"
-												size="sm"
-												icon
-												aria-label="Close"
-												data-slot="dialog-close"
-												testId={partTestId(testId, 'close')}
-												onClick={() => {
-													requestClose('close-press');
-												}}
-											>
-												<X />
-											</Button>
-										</div>
+										{isBlocking ? null : (
+											<div className={styles['dialog__close']}>
+												<Button
+													variant="ghost"
+													color="secondary"
+													size="sm"
+													icon
+													aria-label="Close"
+													data-slot="dialog-close"
+													testId={partTestId(testId, 'close')}
+													onClick={() => {
+														requestClose('close-press');
+													}}
+												>
+													<X />
+												</Button>
+											</div>
+										)}
 									</div>
 									<div
 										className={styles['dialog__body']}
@@ -263,7 +293,8 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
  * With a `handle` from `useDialogHandle()`, `handle.open(payload)` shows the dialog from anywhere,
  * such as a row action, and `children` may be a function of that payload. The dialog closes
  * itself on every close request, so `open` and `onClose` are not passed. A dialog that must refuse
- * a close, such as a form with unsaved edits, uses `open`.
+ * a close, such as a form with unsaved edits, uses `open`. A `blocking` dialog takes no close
+ * request at all, on either.
  *
  * Either way, a closed dialog unmounts its content and keeps no state. A dialog on a handle that
  * unmounts while open, such as a child closed with its parent, closes its handle.
@@ -273,15 +304,16 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
  * With `loading`, the dialog opens before its content is ready. The title, the `titleIcon`, the
  * `description`, the `footerPrefix` and the `footerSuffix` each show a skeleton when they are
  * passed, and the body shows `loadingContent`, or a default skeleton. `children` renders once
- * `loading` is `false`. The close button stays, and the panel is `aria-busy` and still named by
- * `title`.
+ * `loading` is `false`. The close button stays, unless the dialog is `blocking`, and the panel is
+ * `aria-busy` and still named by `title`.
  *
  * ### Focus and keyboard
  *
  * While open, focus is trapped in the panel, the page under the backdrop does not scroll and
  * everything outside the panel is hidden from assistive technology. Focus starts on the panel, so a
- * screen reader reads the title, and the first `Tab` reaches the close button. On close, focus goes
- * back to the element that had it when `open` became `true`.
+ * screen reader reads the title, and the first `Tab` reaches the close button, or the first control
+ * of the content when the dialog is `blocking`. On close, focus goes back to the element that had it
+ * when `open` became `true`.
  *
  * `Esc` while a popup inside the panel is open (Select, Combobox, Dropdown, Popover) closes only
  * that popup. The dialog adds no `Enter` handler of its own.
@@ -311,6 +343,7 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
  * | `data-open` / `data-closed` | panel, backdrop | present while open / while the exit runs |
  * | `data-nested-dialog-open` | panel | present while a nested dialog is open |
  * | `data-loading` | panel | present while `loading` |
+ * | `data-blocking` | panel | present while `blocking` |
  *
  * | `data-slot` | Rendered |
  * | --- | --- |
@@ -321,7 +354,7 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
  * | `dialog-description` | when `description` renders something |
  * | `dialog-title-skeleton` | while `loading`, the box around the title skeleton |
  * | `dialog-description-skeleton` | while `loading` and `description` renders something, the box around its skeleton |
- * | `dialog-close` | always |
+ * | `dialog-close` | unless `blocking` |
  * | `dialog-body` | always |
  * | `dialog-footer` | when `footerSuffix` renders something |
  * | `dialog-footer-prefix` | when `footerPrefix` and `footerSuffix` both render something |
@@ -380,6 +413,28 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
  *   footerSuffix={…}
  * >
  *   {rule ? <EditAlertForm rule={rule} /> : null}
+ * </Dialog>
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // Covers an app that cannot be used. The way out is in the content
+ * <Dialog
+ *   open={isSuspended}
+ *   blocking
+ *   title="Your account is suspended"
+ *   footerSuffix={
+ *     <>
+ *       <Button variant="outlined" color="secondary" size="md" onClick={signOut}>
+ *         Sign out
+ *       </Button>
+ *       <Button variant="solid" color="primary" size="md" onClick={contactSupport}>
+ *         Contact support
+ *       </Button>
+ *     </>
+ *   }
+ * >
+ *   Contact support to restore access.
  * </Dialog>
  * ```
  *

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -266,6 +266,15 @@ describe('AlertDialog focus trap', () => {
 		await waitFor(() => {
 			expect(confirmButton()).toHaveFocus();
 		});
+	});
+
+	it('keeps the focus on a button after a press on the backdrop', async () => {
+		await renderOpenAlert();
+		act(() => cancelButton().focus());
+
+		await browserUser.click(document.body, { position: { x: 2, y: 2 }, force: true });
+
+		expect(cancelButton()).toHaveFocus();
 	});
 
 	it('never leaves the panel however many times Tab is pressed', async () => {

@@ -1,0 +1,3 @@
+change_type: fix
+component: dialog
+note: "A press on the backdrop of a `Dialog` or an `AlertDialog` that stays open no longer drops the keyboard focus to the page body."

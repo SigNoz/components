@@ -9,9 +9,10 @@ import { DialogHandle } from './dialog-handle.js';
  * action in a table, a menu item, a keyboard shortcut. Declare one dialog, and call `open` with
  * the row it is about. Pass `children` as a function to receive that payload.
  *
- * With a handle the dialog closes itself on `Esc`, a backdrop press and the close button.
- * `handle.close()` closes it from inside, such as a form after its save succeeds. So `open` and
- * `onClose` are never passed with a handle, and a dialog that must refuse a close uses `open`.
+ * With a handle the dialog closes itself on `Esc`, a backdrop press and the close button, unless
+ * it is `blocking`. `handle.close()` closes it from inside, such as a form after its save succeeds.
+ * So `open` and `onClose` are never passed with a handle, and a dialog that must refuse a close
+ * uses `open`.
  *
  * `onOpenChange` reports every open and close, whichever caused it.
  *
