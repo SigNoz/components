@@ -4,6 +4,7 @@ import {
 	ButtonColor,
 	ButtonSize,
 	ButtonVariant,
+	Input,
 	Tabs,
 	TabsAlignment,
 	type TabsAlignmentType,
@@ -15,7 +16,9 @@ import {
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type CSSProperties, Fragment, type MouseEventHandler, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { allModes } from '../.storybook/modes.js';
+import { waitForEffects } from './shared/play.js';
 import styles from './tabs.stories.module.css';
 
 const meta: Meta<typeof Tabs> = {
@@ -37,7 +40,8 @@ const meta: Meta<typeof Tabs> = {
 	argTypes: {
 		items: {
 			control: false,
-			description: 'Array of tab items to render.',
+			description:
+				'Array of tab items to render. `keepMounted` on an item keeps its panel mounted and hidden while another tab is active.',
 			table: { category: 'Content', type: { summary: 'TabsItemProps[]' } },
 		},
 		children: {
@@ -704,4 +708,73 @@ export const Navigation: Story = {
 	parameters: {
 		layout: 'padded',
 	},
+};
+
+/**
+ * Type in both fields, then switch tabs and come back. The item with `keepMounted` still has its
+ * text, the other one starts empty.
+ */
+export const KeepMounted: Story = {
+	parameters: {
+		layout: 'padded',
+		chromatic: { disableSnapshot: true },
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const keptTab = canvas.getByRole('tab', { name: 'Kept' });
+		const unmountedTab = canvas.getByRole('tab', { name: 'Unmounted' });
+		const keptField = canvas.getByLabelText('Kept field');
+		const keptPanel = canvas.getByRole('tabpanel', { name: 'Kept' });
+
+		await waitForEffects();
+
+		const panelTop = keptPanel.getBoundingClientRect().top;
+
+		await userEvent.type(keptField, 'draft');
+		await userEvent.click(unmountedTab);
+
+		await waitFor(() => expect(getComputedStyle(keptPanel).display).toBe('none'));
+		await expect(keptPanel.getClientRects()).toHaveLength(0);
+		await expect(canvas.getAllByRole('tabpanel')).toHaveLength(1);
+
+		const openPanel = canvas.getByRole('tabpanel', { name: 'Unmounted' });
+
+		// The hidden panel comes first in the DOM, so any space it took would push this one down.
+		await expect(openPanel.getBoundingClientRect().top).toBeCloseTo(panelTop, 0);
+
+		// A hidden element refuses focus in the browser, whatever its tabindex.
+		keptField.focus();
+		await expect(keptField).not.toHaveFocus();
+
+		await userEvent.type(canvas.getByLabelText('Unmounted field'), 'draft');
+		await userEvent.click(keptTab);
+
+		await expect(canvas.getByLabelText('Kept field')).toHaveValue('draft');
+		await expect(keptPanel).toBeVisible();
+		await waitFor(() => expect(canvas.queryByLabelText('Unmounted field')).toBeNull());
+
+		await userEvent.click(unmountedTab);
+		await expect(canvas.getByLabelText('Unmounted field')).toHaveValue('');
+		await userEvent.click(keptTab);
+	},
+	render: () => (
+		<Tabs
+			variant="primary"
+			orientation="horizontal"
+			alignment="start"
+			items={[
+				{
+					key: 'kept',
+					label: 'Kept',
+					keepMounted: true,
+					children: <Input aria-label="Kept field" placeholder="Survives a switch" />,
+				},
+				{
+					key: 'unmounted',
+					label: 'Unmounted',
+					children: <Input aria-label="Unmounted field" placeholder="Resets on a switch" />,
+				},
+			]}
+		/>
+	),
 };
