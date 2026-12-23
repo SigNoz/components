@@ -549,7 +549,12 @@ export function addTypedValues(
 			[...options.values()].find((option) => option.value.toLowerCase() === wanted);
 
 		if (row !== undefined) {
-			if (row.disabled !== true && !next.includes(row.value)) {
+			// A custom value stands for the row in any case. Another row, as `US` next to `us`, does not.
+			const isSelected = next.some(
+				(value) => value === row.value || (!options.has(value) && value.toLowerCase() === wanted),
+			);
+
+			if (row.disabled !== true && !isSelected) {
 				next.push(row.value);
 			}
 		} else if (!isKnownValue(items, next, trimmed) && !isHintText(items, trimmed)) {
