@@ -5,8 +5,8 @@ import {
 	type MouseEventHandler,
 	type ReactElement,
 	type RefAttributes,
-	useMemo,
 	useRef,
+	useState,
 } from 'react';
 import { toCssLength } from '../lib/css-length.js';
 import { useOverflowScroll } from '../lib/use-overflow-scroll.js';
@@ -44,19 +44,21 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 	const listRef = useRef<HTMLDivElement>(null);
 	const hoverSliderRef = useRef<HTMLDivElement>(null);
 
-	const onValueChange = useMemo(
-		() =>
-			onChange === undefined
-				? undefined
-				: (next: unknown): void => {
-						if (typeof next !== 'string') {
-							return;
-						}
+	const initialKey = defaultValue ?? items[0]?.key;
 
-						onChange(next);
-					},
-		[onChange],
-	);
+	// A copy of the state Base UI keeps for an uncontrolled bar. It is never passed back as `value`,
+	// so Base UI still moves the selection off a tab that turns disabled or leaves the bar.
+	const [ownKey, setOwnKey] = useState(initialKey);
+	const activeKey = value ?? ownKey;
+
+	const onValueChange = (next: unknown): void => {
+		if (typeof next !== 'string') {
+			return;
+		}
+
+		setOwnKey(next);
+		onChange?.(next);
+	};
 
 	const isPrimary = variant === TabsVariant.Primary;
 
@@ -68,7 +70,7 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 		scrollTowardsStart,
 		scrollTowardsEnd,
 	} = useOverflowScroll({
-		activeKey: value ?? defaultValue ?? items[0]?.key,
+		activeKey,
 		activeItemSelector: '[data-slot="tabs-item"][data-active]',
 	});
 
@@ -88,16 +90,17 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 
 	return (
 		<TabsPrimitive.Root
+			{...props}
+			{...(testId === undefined ? {} : { 'data-testid': testId })}
 			ref={ref}
 			data-slot="tabs"
+			data-orientation={orientation}
 			className={styles.tabs}
 			style={tabsStyle}
 			value={value}
-			defaultValue={defaultValue ?? items[0]?.key}
+			defaultValue={initialKey}
 			onValueChange={onValueChange}
 			orientation={orientation}
-			{...props}
-			{...(testId === undefined ? {} : { 'data-testid': testId })}
 		>
 			<TooltipProviderIfMissing>
 				<div

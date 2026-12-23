@@ -1,0 +1,5 @@
+change_type: fix
+component: tabs
+note: "A partly clipped tab scrolls into view when it is selected in a `Tabs` that keeps its own state, the way it already did with `value`."
+subtext: |
+  A `data-slot` passed to `Tabs` no longer replaces the component's own `data-slot="tabs"`.
