@@ -130,6 +130,30 @@
 			resize: var(--input-textarea-resize, vertical);
 		}
 
+		// `field-sizing: content` ignores the `rows` attribute, so the lines come in as numbers.
+		// `1lh` is the line height the text is drawn with, whatever overrides it.
+		@supports (field-sizing: content) {
+			&[data-auto-grow] .input__field {
+				// `--input-textarea-field-max-block-size` limits nothing without it.
+				field-sizing: content;
+				box-sizing: var(--input-textarea-field-box-sizing, content-box);
+				min-block-size: var(--input-textarea-field-min-block-size, calc(var(--input-internal-rows) * 1lh));
+				max-block-size: var(--input-textarea-field-max-block-size, calc(var(--input-internal-max-rows) * 1lh));
+				// The field fills the frame through `flex`. This is the width a parent sized by its
+				// content sees, where the longest line would widen it. The default is what a browser gives
+				// a native field: 20 average letters, wider than `ch`, and room for a scrollbar.
+				inline-size: var(--input-textarea-field-inline-size, calc(20ch + 22px));
+				// A height set by dragging would stop the growth.
+				resize: var(--input-textarea-resize, none);
+
+				// An empty field would grow to fit its placeholder, past
+				// `--input-textarea-field-min-block-size`.
+				&:placeholder-shown {
+					field-sizing: fixed;
+				}
+			}
+		}
+
 		// Centred on the first line of text rather than on the frame, so it stays put as rows grow.
 		.input__status-icon {
 			margin-block-start: var(--input-textarea-status-icon-offset,

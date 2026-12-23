@@ -278,8 +278,26 @@ type InputTextAreaNativeProps = Pick<
 >;
 
 export type InputTextAreaProps = Omit<InputAppearanceProps, 'prefix' | 'suffix'> &
-	InputTextAreaNativeProps &
-	AriaAttributes &
+	InputTextAreaNativeProps & {
+		/**
+		 * Makes the field grow with its content, from `rows` up to this many lines, then scroll.
+		 * Without it the field stays at `rows` and the user resizes it by hand.
+		 *
+		 * @note The resize handle is off while the field grows by itself.
+		 *
+		 * @note A value below `rows` keeps the field at `rows`. `NaN`, `0` and a negative number are
+		 * the same as leaving the prop out.
+		 *
+		 * @note An empty field is `rows` tall, whatever the length of its `placeholder`.
+		 *
+		 * @note Counts lines of wrapped text: with `wrap="off"` a horizontal scrollbar takes its height
+		 * out of them. A `disabled` field cannot be scrolled, so use `readOnly` for a long text.
+		 *
+		 * @note Needs a browser with CSS `field-sizing`: Chrome and Edge 123, Safari 26.2,
+		 * Firefox 152. An older one keeps the field at `rows`, with the resize handle.
+		 */
+		maxRows?: number;
+	} & AriaAttributes &
 	InputNullableType<InputTextAreaValue>;
 
 export type InputNumberProps = InputAppearanceProps &

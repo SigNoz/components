@@ -16,6 +16,10 @@ exports[`Input type error messages > prints a message that names the constraint 
       Type 'RefObject<HTMLInputElement>' is not assignable to type '(instance: HTMLTextAreaElement | null) => void'.
         Type 'RefObject<HTMLInputElement>' provides no match for the signature '(instance: HTMLTextAreaElement | null): void'.",
   "Input.TextArea > rejects prefix and suffix > adornments belong to a one-line field": "TS2322: Type 'Element' is not assignable to type 'never'.",
+  "Input.TextArea > takes maxRows, and no other member does > \`maxRows\` is a number of lines": "TS2322: Type 'string' is not assignable to type 'number'.",
+  "Input.TextArea > takes maxRows, and no other member does > the input has one line": "TS2322: Type 'number' is not assignable to type 'never'.",
+  "Input.TextArea > takes maxRows, and no other member does > the number member has one line": "TS2322: Type 'number' is not assignable to type 'never'.",
+  "Input.TextArea > takes maxRows, and no other member does > the password member has one line": "TS2322: Type 'number' is not assignable to type 'never'.",
   "disabled and read-only pairing > a forwarded \`boolean | undefined\` still counts as disabled > a disabled control has to say why": "TS2741: Property ''\`disabled\` needs \`disabledTooltip\`, a disabled control has to tell the user why it cannot be used'' is missing in type '{ disabled: boolean | undefined; }' but required in type 'ADisabledInputMustSayWhy'.",
   "disabled and read-only pairing > disabled requires disabledTooltip > a disabled control has to say why": "TS2741: Property ''\`disabled\` needs \`disabledTooltip\`, a disabled control has to tell the user why it cannot be used'' is missing in type '{ disabled: true; }' but required in type 'ADisabledInputMustSayWhy'.",
   "disabled and read-only pairing > disabledTooltip requires disabled > the reason only renders while \`disabled\` is set": "TS2741: Property ''\`disabledTooltip\` only renders while \`disabled\` is set, add \`disabled\` or drop the tooltip'' is missing in type '{ disabledTooltip: string; }' but required in type 'ADisabledReasonNeedsADisabledInput'.",

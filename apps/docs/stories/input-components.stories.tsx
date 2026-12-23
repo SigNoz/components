@@ -1,7 +1,9 @@
-import { Input } from '@signozhq/ui';
+import { Button, Input, InputField } from '@signozhq/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { fn } from 'storybook/test';
+import { type ReactElement, useState } from 'react';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { inputArgTypes, inputParameters } from './shared/input-arg-types.js';
+import styles from './input.stories.module.css';
 
 /**
  * The static members of `Input`, grouped under `Input/Components` in the sidebar. They are
@@ -40,8 +42,8 @@ export const Password: StoryObj<typeof Input.Password> = {
 };
 
 /**
- * `Input.TextArea` grows with its rows and has no `prefix`/`suffix`: adornments belong to a
- * one-line field.
+ * `Input.TextArea` is as tall as its `rows`, or grows with its content up to `maxRows`. It has no
+ * `prefix`/`suffix`: adornments belong to a one-line field.
  */
 export const TextArea: StoryObj<typeof Input.TextArea> = {
 	decorators: [
@@ -67,8 +69,89 @@ export const TextArea: StoryObj<typeof Input.TextArea> = {
 			description: 'The native attribute: how many lines tall the field starts.',
 			table: { category: 'Appearance', type: { summary: 'number' } },
 		},
+		maxRows: {
+			control: 'number',
+			description:
+				'Makes the field grow with its content, from `rows` up to this many lines, then scroll. The resize handle is off while it does. A value below `rows` keeps the field at `rows`. An older browser without CSS `field-sizing` keeps the field at `rows`, with the resize handle.',
+			table: { category: 'Appearance', type: { summary: 'number' } },
+		},
 	},
 	render: (args) => <Input.TextArea {...args} />,
+};
+
+const TWELVE_LINES = Array.from({ length: 12 }, (_, index) => `Line ${index + 1}`).join('\n');
+
+function ControlledTextArea(): ReactElement {
+	const [value, setValue] = useState('');
+
+	return (
+		<div className={styles.stateCell}>
+			<InputField.TextArea
+				label="Controlled"
+				maxRows={5}
+				value={value}
+				onChange={(event) => setValue(event.target.value)}
+				testId="controlled"
+			/>
+			<Button variant="outlined" color="secondary" size="md" onClick={() => setValue(TWELVE_LINES)}>
+				Fill
+			</Button>
+			<Button variant="outlined" color="secondary" size="md" onClick={() => setValue('')}>
+				Clear
+			</Button>
+		</div>
+	);
+}
+
+/**
+ * With `maxRows` the field follows its content as the user types, when a controlled value changes
+ * and when a form resets. The heights it takes are in the `Showcase` story.
+ */
+export const TextAreaMaxRows: StoryObj<typeof Input.TextArea> = {
+	parameters: {
+		controls: { disable: true },
+	},
+	decorators: [
+		(Story) => (
+			<div className="story-container">
+				<Story />
+			</div>
+		),
+	],
+	render: () => (
+		<div className={styles.columnLayout}>
+			<ControlledTextArea />
+			<form className={styles.stateCell}>
+				<InputField.TextArea label="Uncontrolled" maxRows={5} testId="uncontrolled" />
+				<Button type="reset" variant="outlined" color="secondary" size="md">
+					Reset
+				</Button>
+			</form>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const lines = (testId: string) => {
+			const field = canvas.getByTestId(`${testId}-field`);
+			return field.clientHeight / parseFloat(getComputedStyle(field).lineHeight);
+		};
+
+		const controlled = canvas.getByRole('textbox', { name: 'Controlled' });
+		await userEvent.type(controlled, 'one{Enter}two{Enter}three{Enter}four');
+		await expect(lines('controlled')).toBe(4);
+		await userEvent.type(controlled, '{Backspace>6/}');
+		await expect(lines('controlled')).toBe(3);
+		await userEvent.click(canvas.getByRole('button', { name: 'Fill' }));
+		await expect(lines('controlled')).toBe(5);
+		await userEvent.click(canvas.getByRole('button', { name: 'Clear' }));
+		await expect(lines('controlled')).toBe(2);
+
+		const uncontrolled = canvas.getByRole('textbox', { name: 'Uncontrolled' });
+		await userEvent.type(uncontrolled, 'one{Enter}two{Enter}three{Enter}four');
+		await expect(lines('uncontrolled')).toBe(4);
+		await userEvent.click(canvas.getByRole('button', { name: 'Reset' }));
+		await expect(lines('uncontrolled')).toBe(2);
+	},
 };
 
 /**
