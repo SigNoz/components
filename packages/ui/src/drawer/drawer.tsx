@@ -358,9 +358,9 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
  *
  * `--drawer-viewport-page-inset-top` and `--drawer-viewport-page-inset-bottom` set the same spaces
  * as `pageInset` from the CSS of the app, for every drawer under the element they are set on. Each
- * one beats the prop, and the `DrawerProvider` default, for its edge. They reach a `task` too, which
- * the `DrawerProvider` default does not. `--drawer-viewport-inset` replaces all four edges, so while
- * it is set, none of them apply.
+ * one beats the prop, and the `DrawerProvider` default, for its edge. `disablePageInsetOnTask`
+ * does not turn them off for a `task`. `--drawer-viewport-inset` replaces all four edges, so while it
+ * is set, none of them apply.
  *
  * ### Nested drawers
  *

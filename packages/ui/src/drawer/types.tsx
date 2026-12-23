@@ -54,18 +54,24 @@ export type DrawerPageInsetType = {
 
 export type DrawerProviderProps = {
 	/**
-	 * The `pageInset` of every `inspector` below that sets none of its own.
-	 *
-	 * @note A `task` does not take it: its backdrop covers the chrome of the page. Set `pageInset` on
-	 * the `task` itself to keep it clear.
-	 *
-	 * @note A nested drawer takes the `pageInset` of the outermost one, whatever its own `type`, so a
-	 * `task` nested in an `inspector` lines up with it.
+	 * The `pageInset` of every drawer below that sets none of its own.
 	 *
 	 * @note A drawer in a `container`, its own or the one of the dialog it opens from, does not take
 	 * it: the container shows only part of the document, where the chrome of the page may not be.
 	 */
 	pageInset?: DrawerPageInsetType;
+	/**
+	 * Keeps the `pageInset` of this provider from the `task` drawers below. The backdrop of a `task`
+	 * covers the chrome of the page, so its panel can reach the edge of the window with its usual gap.
+	 *
+	 * @note A `pageInset` set on the `task` itself still applies.
+	 *
+	 * @note A nested drawer follows the outermost one, whatever its own `type`: a `task` in an
+	 * `inspector` keeps the inset, and an `inspector` in a `task` has none.
+	 *
+	 * @default false
+	 */
+	disablePageInsetOnTask?: boolean;
 	/**
 	 * The tree holding the drawers.
 	 */
@@ -693,8 +699,9 @@ export type DrawerProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> &
 		 *
 		 * @note A nested drawer takes the `pageInset` of this one, so its own does not apply.
 		 *
-		 * @note An `inspector` defaults to the one of the `DrawerProvider` above, a `task` to none. Set
-		 * here, it replaces that one at both edges, so `{ bottom: 0 }` drops its `top` too.
+		 * @note Defaults to the one of the `DrawerProvider` above, which can leave out the `task`
+		 * drawers with `disablePageInsetOnTask`. Set here, it replaces that one at both edges, so
+		 * `{ bottom: 0 }` drops its `top` too.
 		 */
 		pageInset?: DrawerPageInsetType;
 		/**

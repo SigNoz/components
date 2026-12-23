@@ -1,5 +1,0 @@
-change_type: fix
-component: drawer
-note: The `pageInset` of a `DrawerProvider` now applies to `inspector` drawers only, so a `task` reaches the bottom of the window with its usual 16px gap.
-subtext: To keep a `task` clear of the chrome of the page, set `pageInset` on it.
-prs: []

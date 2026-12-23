@@ -1,0 +1,5 @@
+change_type: feature
+component: drawer
+note: "`DrawerProvider` takes `disablePageInsetOnTask`, which lets a `task` reach the edge of the window with its usual 16px gap while an `inspector` keeps the `pageInset`."
+subtext: Off by default, so nothing changes until you set it. A `pageInset` set on the `task` itself still applies.
+prs: []

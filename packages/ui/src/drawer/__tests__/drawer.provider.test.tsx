@@ -33,9 +33,23 @@ function distances(testId = 'drawer'): { top: number; bottom: number } {
 }
 
 describe('DrawerProvider', () => {
-	it('gives its page inset to an inspector that sets none', async () => {
+	it.each<DrawerTypeType>(['task', 'inspector'])(
+		'gives its page inset to a %s that sets none',
+		async (type) => {
+			render(
+				<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
+					<DrawerHarness defaultOpen type={type} />
+				</DrawerProvider>,
+			);
+			await waitForSettled();
+
+			expect(distances()).toEqual({ top: GAP + TOP, bottom: GAP + BOTTOM });
+		},
+	);
+
+	it('gives its page inset to an inspector under disablePageInsetOnTask', async () => {
 		render(
-			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
+			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }} disablePageInsetOnTask>
 				<DrawerHarness defaultOpen type="inspector" />
 			</DrawerProvider>,
 		);
@@ -44,9 +58,23 @@ describe('DrawerProvider', () => {
 		expect(distances()).toEqual({ top: GAP + TOP, bottom: GAP + BOTTOM });
 	});
 
-	it('leaves a task at its own gap, unless the task sets an inset', async () => {
+	it('moves an open task when disablePageInsetOnTask changes', async () => {
+		const tree = (disabled: boolean) => (
+			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }} disablePageInsetOnTask={disabled}>
+				<DrawerHarness defaultOpen type="task" />
+			</DrawerProvider>
+		);
+		const { rerender } = render(tree(true));
+		await waitForSettled();
+		expect(distances()).toEqual({ top: GAP, bottom: GAP });
+
+		rerender(tree(false));
+		expect(distances()).toEqual({ top: GAP + TOP, bottom: GAP + BOTTOM });
+	});
+
+	it('lets a task set its own inset under disablePageInsetOnTask', async () => {
 		const tree = (pageInset?: { bottom: number }) => (
-			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
+			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }} disablePageInsetOnTask>
 				<DrawerHarness defaultOpen type="task" pageInset={pageInset} />
 			</DrawerProvider>
 		);
@@ -62,10 +90,10 @@ describe('DrawerProvider', () => {
 		{ outer: 'inspector', inner: 'task', top: GAP + TOP, bottom: GAP + BOTTOM },
 		{ outer: 'task', inner: 'inspector', top: GAP, bottom: GAP },
 	])(
-		'lines up a nested $inner with the $outer it opens from',
+		'lines up a nested $inner with the $outer it opens from under disablePageInsetOnTask',
 		async ({ outer, inner, top, bottom }) => {
 			render(
-				<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
+				<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }} disablePageInsetOnTask>
 					<DrawerHarness defaultOpen type={outer} testId="outer">
 						<DrawerHarness defaultOpen type={inner} testId="inner" />
 					</DrawerHarness>

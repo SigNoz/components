@@ -12,10 +12,20 @@ const meta: Meta<typeof DrawerProvider> = {
 		pageInset: {
 			control: 'object',
 			description:
-				'The `pageInset` of every `inspector` below that sets none of its own. A `task` does not take it, since its backdrop covers the chrome of the page, and neither does a drawer with a `container`. A nested drawer follows the outer one, whatever its own `type`.',
+				'The `pageInset` of every drawer below that sets none of its own. A drawer with a `container` does not take it.',
 			table: {
 				category: 'Appearance',
 				type: { summary: '{ top?: number | string; bottom?: number | string }' },
+			},
+		},
+		disablePageInsetOnTask: {
+			control: 'boolean',
+			description:
+				'Keeps the `pageInset` of this provider from the `task` drawers below, so they reach the edge of the window with their usual gap. A `pageInset` set on the `task` itself still applies. A nested drawer follows the outer one, whatever its own `type`.',
+			table: {
+				category: 'Appearance',
+				type: { summary: 'boolean' },
+				defaultValue: { summary: 'false' },
 			},
 		},
 		children: {
@@ -126,9 +136,7 @@ function App(): ReactElement {
 }
 
 /**
- * The app is wrapped once, and neither drawer sets a `pageInset`. The `inspector` ends 16px above the
- * strip, which stays usable. The `task` covers the strip with its backdrop, so it ends 16px above the
- * bottom of the window.
+ * The app is wrapped once, and neither drawer sets a `pageInset`. Both end 16px above the strip.
  */
 export const Default: Story = {
 	args: {
@@ -147,11 +155,37 @@ export const Default: Story = {
 
 		await userEvent.click(canvas.getByRole('button', { name: 'Edit member' }));
 		await waitFor(() => expect(getNode('provider-member')).toBeVisible());
-		await expect(gapAboveWindowEdge('provider-member')).toBe(16);
+		await expect(gapAboveStrip('provider-member')).toBe(16);
 
 		await userEvent.click(getNode('provider-member-close'));
 		await userEvent.click(await canvas.findByRole('button', { name: 'Open pod' }));
 		await waitFor(() => expect(getNode('provider-pod')).toBeVisible());
+	},
+};
+
+/**
+ * With `disablePageInsetOnTask`, the `inspector` still ends 16px above the strip, which stays usable.
+ * The `task` covers the strip with its backdrop, so it ends 16px above the bottom of the window.
+ */
+export const DisablePageInsetOnTask: Story = {
+	args: {
+		pageInset: { bottom: 'var(--story-strip-height, 0px)' },
+		disablePageInsetOnTask: true,
+	},
+	render: (args) => (
+		<DrawerProvider {...args}>
+			<App />
+		</DrawerProvider>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitForEffects();
+		await waitFor(() => expect(getNode('provider-pod')).toBeVisible());
+		await expect(gapAboveStrip('provider-pod')).toBe(16);
+
+		await userEvent.click(canvas.getByRole('button', { name: 'Edit member' }));
+		await waitFor(() => expect(getNode('provider-member')).toBeVisible());
+		await expect(gapAboveWindowEdge('provider-member')).toBe(16);
 	},
 };
 
@@ -221,13 +255,14 @@ function AppWithNestedDrawers(): ReactElement {
 }
 
 /**
- * A nested drawer follows the outer one, whatever its own `type`, so the two panels line up. The
- * `task` opened from the pod stays above the strip with it, and the `inspector` opened from the
- * member reaches the bottom of the window with it.
+ * Under `disablePageInsetOnTask` a nested drawer still follows the outer one, whatever its own
+ * `type`, so the two panels line up. The `task` opened from the pod stays above the strip with it,
+ * and the `inspector` opened from the member reaches the bottom of the window with it.
  */
 export const NestedDrawers: Story = {
 	args: {
 		pageInset: { bottom: 'var(--story-strip-height, 0px)' },
+		disablePageInsetOnTask: true,
 	},
 	render: (args) => (
 		<DrawerProvider {...args}>
@@ -255,44 +290,5 @@ export const NestedDrawers: Story = {
 		for (const testId of ['nested-member', 'nested-activity']) {
 			await waitFor(() => expect(gapAboveWindowEdge(testId)).toBe(16));
 		}
-	},
-};
-
-/**
- * A `task` that sets `pageInset` itself ends above the strip, though it takes none from the provider.
- */
-export const TaskWithItsOwnInset: Story = {
-	args: {
-		pageInset: { bottom: 'var(--story-strip-height, 0px)' },
-	},
-	render: function Render(args) {
-		const [open, setOpen] = useState(true);
-
-		return (
-			<DrawerProvider {...args}>
-				<div className={styles.page}>
-					<Button variant="solid" color="primary" size="md" onClick={() => setOpen(true)}>
-						Edit member
-					</Button>
-				</div>
-				<BottomStrip />
-				<Drawer
-					type="task"
-					stack="overlay"
-					open={open}
-					onClose={() => setOpen(false)}
-					title="Edit member"
-					testId="own-inset-member"
-					pageInset={{ bottom: 'var(--story-strip-height, 0px)' }}
-				>
-					<Input aria-label="Name" defaultValue="Jane Doe" />
-				</Drawer>
-			</DrawerProvider>
-		);
-	},
-	play: async () => {
-		await waitForEffects();
-		await waitFor(() => expect(getNode('own-inset-member')).toBeVisible());
-		await waitFor(() => expect(gapAboveStrip('own-inset-member')).toBe(16));
 	},
 };
