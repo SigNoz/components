@@ -17,7 +17,7 @@ import {
 	type TooltipContentStackEntry,
 } from '../tooltip/tooltip-content-stack-context.js';
 import styles from './button.module.scss';
-import { ButtonTextOverflow, ButtonVariant } from './constants.js';
+import { ButtonAlign, ButtonTextOverflow, ButtonVariant } from './constants.js';
 import type { ButtonProps, ButtonStyleProps, ValidateButtonProps } from './types.js';
 import { useIsLabelTruncated } from '../lib/useIsLabelTruncated.js';
 import { toCssLength } from '../lib/css-length';
@@ -96,6 +96,7 @@ const ButtonImpl = forwardRef<HTMLButtonElement, ButtonProps & ButtonStyleProps>
 		width,
 		maxWidth,
 		textOverflow = ButtonTextOverflow.Ellipsis,
+		align = ButtonAlign.Center,
 		style,
 		...props
 	},
@@ -179,6 +180,8 @@ const ButtonImpl = forwardRef<HTMLButtonElement, ButtonProps & ButtonStyleProps>
 			onDoubleClick={onDoubleClickImpl}
 			style={buttonStyle}
 			{...props}
+			// After the spread: `data-align` sets the layout, so a caller's own value must not reach it.
+			data-align={icon === true ? undefined : align}
 			{...(testId === undefined ? {} : { 'data-testid': testId })}
 		>
 			{variant === ButtonVariant.Dashed && <ButtonDashedBorder />}
@@ -287,6 +290,7 @@ const PublicButton = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
  * | `data-variant`, `data-color`, `data-size` | mirrors the prop |
  * | `data-icon` | `"true"` in icon mode, else `"false"` |
  * | `data-text-overflow` | mirrors `textOverflow`, `ellipsis` by default |
+ * | `data-align` | mirrors `align`, `center` by default. Absent in icon mode. A `data-align` you pass is ignored |
  * | `data-truncated` | present only while the label does not fit |
  * | `data-no-loading-effect` | `"true"` only for a ghost button with `noLoadingEffect` |
  *
