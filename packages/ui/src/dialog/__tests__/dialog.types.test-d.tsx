@@ -8,6 +8,7 @@
  */
 import { createRef, type ReactNode } from 'react';
 import { assertType, describe, expectTypeOf, test } from 'vitest';
+import { AlertDialog } from '../../alert-dialog/index.js';
 import { PopupHandle } from '../../lib/popup-handle.js';
 import { Dialog } from '../dialog.js';
 import { DialogHandle } from '../dialog-handle.js';
@@ -182,6 +183,104 @@ describe('Dialog required props', () => {
 	});
 });
 
+describe('Dialog blocking', () => {
+	const maybe: boolean = Math.random() > 0.5;
+	const alertProps = {
+		open: true,
+		title: 'T',
+		color: 'danger',
+		confirmText: 'Delete',
+		onConfirm: noop,
+		onCancel: noop,
+	} as const;
+
+	test('accepts blocking with open and no onClose, or with a handle', () => {
+		assertType(
+			<Dialog open blocking title="T">
+				Body
+			</Dialog>,
+		);
+		assertType(
+			<Dialog handle={plainHandle} blocking title="T">
+				Body
+			</Dialog>,
+		);
+		assertType(
+			<Dialog handle={rowHandle} blocking={maybe} title="T">
+				{(row) => row.name}
+			</Dialog>,
+		);
+	});
+
+	test('accepts an onClose with a blocking that may be false', () => {
+		assertType(
+			<Dialog open blocking={maybe} onClose={noop} title="T">
+				Body
+			</Dialog>,
+		);
+		assertType(
+			<Dialog open blocking={false} onClose={(reason) => reason} title="T">
+				Body
+			</Dialog>,
+		);
+	});
+
+	test('rejects an onClose with blocking', () => {
+		assertType(
+			// @ts-expect-error - a blocking dialog never calls `onClose`
+			<Dialog open blocking onClose={noop} title="T">
+				Body
+			</Dialog>,
+		);
+		assertType(
+			// @ts-expect-error - an unannotated `onClose` with `blocking` never runs either
+			<Dialog open blocking onClose={(reason) => reason} title="T">
+				Body
+			</Dialog>,
+		);
+		assertType(
+			// @ts-expect-error - with a handle, `onClose` is rejected as it is without `blocking`
+			<Dialog handle={plainHandle} blocking onClose={noop} title="T">
+				Body
+			</Dialog>,
+		);
+	});
+
+	test('requires onClose with a blocking that may be false', () => {
+		assertType(
+			// @ts-expect-error - `blocking` may be `false`, and `onClose` closes the dialog then
+			<Dialog open blocking={maybe} title="T">
+				Body
+			</Dialog>,
+		);
+		assertType(
+			// @ts-expect-error - `blocking={false}` is a dialog the user closes
+			<Dialog open blocking={false} title="T">
+				Body
+			</Dialog>,
+		);
+	});
+
+	test('rejects blocking with neither open nor a handle', () => {
+		assertType(
+			// @ts-expect-error - `blocking` does not show the dialog: pass `open` or a `handle`
+			<Dialog blocking title="T">
+				Body
+			</Dialog>,
+		);
+	});
+
+	test('is not a prop of AlertDialog', () => {
+		assertType(<AlertDialog {...alertProps}>Body</AlertDialog>);
+		assertType(
+			// @ts-expect-error - an alert is always answered, no `blocking`
+			<AlertDialog {...alertProps} blocking>
+				Body
+			</AlertDialog>,
+		);
+	});
+});
+
 describe('Dialog value types', () => {
 	test('rejects a width that is not a name', () => {
 		assertType(
@@ -307,13 +406,13 @@ describe('Dialog rejected props', () => {
 			</Dialog>,
 		);
 		assertType(
-			// @ts-expect-error - the close button is always there, no `showCloseButton`
+			// @ts-expect-error - only `blocking` removes the close button, no `showCloseButton`
 			<Dialog open onClose={noop} title="T" showCloseButton={false}>
 				Body
 			</Dialog>,
 		);
 		assertType(
-			// @ts-expect-error - the close button is always there, no `closable`
+			// @ts-expect-error - only `blocking` removes the close button, no `closable`
 			<Dialog open onClose={noop} title="T" closable={false}>
 				Body
 			</Dialog>,

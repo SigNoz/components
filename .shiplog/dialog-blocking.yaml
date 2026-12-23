@@ -1,0 +1,6 @@
+change_type: feature
+component: dialog
+note: "`Dialog` takes `blocking`, for a screen that covers the app because the user cannot continue in it, such as an expired or suspended account."
+subtext: |
+  A blocking dialog has no close button, and `Esc` and a press on the backdrop do nothing. Only your code closes it, with `open` or `handle.close()`, so it takes no `onClose`.
+  Put the way out in its content, such as a contact or sign out button. For a form with unsaved edits, keep using `onClose` and ignore a reason.

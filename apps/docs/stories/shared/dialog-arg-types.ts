@@ -21,7 +21,7 @@ export const dialogArgTypes: Meta<typeof Dialog>['argTypes'] = {
 	handle: {
 		control: false,
 		description:
-			'A handle from `useDialogHandle()`, for showing the dialog from application state instead of `open`: `handle.open(payload)` shows it from anywhere, such as a row action, and `handle.close()` dismisses it. The dialog closes itself on every close request, so `onClose` is never passed with a handle, and `useDialogHandle(onOpenChange)` reports each close. A dialog that must refuse a close uses `open`. Never passed with `open`.',
+			'A handle from `useDialogHandle()`, for showing the dialog from application state instead of `open`: `handle.open(payload)` shows it from anywhere, such as a row action, and `handle.close()` dismisses it. The dialog closes itself on every close request, unless it is `blocking`, so `onClose` is never passed with a handle, and `useDialogHandle(onOpenChange)` reports each close. A dialog that must refuse some closes uses `open`. Never passed with `open`.',
 		table: { category: 'State', type: { summary: 'DialogHandle<Payload>' } },
 	},
 	container: {
@@ -62,7 +62,7 @@ export const dialogArgTypes: Meta<typeof Dialog>['argTypes'] = {
 	onClose: {
 		control: false,
 		description:
-			'Called when the user asks to close the dialog, with the reason: `escape-key`, `outside-press` or `close-press`. The dialog stays open until `open` becomes `false`. Required with `open`, and never passed with a `handle`: a dialog on a handle closes itself on every request, and `useDialogHandle(onOpenChange)` reports it. To keep the dialog open for one reason, such as unsaved edits, use `open`, ignore that reason here and say why in the code.',
+			'Called when the user asks to close the dialog, with the reason: `escape-key`, `outside-press` or `close-press`. The dialog stays open until `open` becomes `false`. Required with `open`, unless the dialog is `blocking`, and never passed with a `handle`, which closes the dialog itself and reports it through `useDialogHandle(onOpenChange)`. To keep the dialog open for one reason, such as unsaved edits, use `open`, ignore that reason here and say why in the code.',
 		table: {
 			category: 'Events',
 			type: {
@@ -108,10 +108,16 @@ export const dialogArgTypes: Meta<typeof Dialog>['argTypes'] = {
 			'Rendered at the start of the footer, apart from the actions: one destructive button, or one line of hint text. Rendered only with a `footerSuffix` that renders something. Below 640px it goes under the stacked buttons.',
 		table: { category: 'Content', type: { summary: 'ReactNode' } },
 	},
+	blocking: {
+		control: 'boolean',
+		description:
+			'Keeps the user from closing the dialog: no close button, and `Esc` and a press on the backdrop do nothing. Only your code closes it, through `open` or `handle.close()`, so `onClose` is not passed. Use it only when the user cannot continue in the app, and put the way out in the content, such as a contact or a sign out button. For a form with unsaved edits, use `onClose` and ignore a reason.',
+		table: { category: 'State', type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+	},
 	loading: {
 		control: 'boolean',
 		description:
-			'Shows the dialog while its content is still being fetched. The title, `titleIcon`, `description`, `footerPrefix` and `footerSuffix` each show a skeleton when they are passed, and the body shows `loadingContent`. `children` is not rendered, or called with the payload, until `loading` is `false`. The close button stays, and the panel is `aria-busy` and still named by `title`.',
+			'Shows the dialog while its content is still being fetched. The title, `titleIcon`, `description`, `footerPrefix` and `footerSuffix` each show a skeleton when they are passed, and the body shows `loadingContent`. `children` is not rendered, or called with the payload, until `loading` is `false`. The close button stays, unless the dialog is `blocking`, and the panel is `aria-busy` and still named by `title`.',
 		table: { category: 'State', type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
 	},
 	loadingContent: {
