@@ -1,0 +1,8 @@
+change_type: feature
+component: tabs
+note: "`keepMounted` on a `Tabs` item keeps its panel mounted and hidden while another tab is active, so form fields and expanded sections in it keep their state."
+subtext: |
+  It is off by default, and each item sets its own: `{ key: 'editor', label: 'Editor', keepMounted: true, children: <Editor /> }`.
+  A kept panel mounts together with the bar, before the first visit to its tab.
+  When a kept panel hides with the focus inside, the focus moves to the newly active tab.
+  An item with `render` has no panel of its own, so `keepMounted` there is a type error.

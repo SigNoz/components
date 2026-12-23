@@ -99,6 +99,25 @@ hover or keyboard focus.
 />
 ```
 
+## Keeping a panel mounted
+
+Only the active tab's panel is in the page, so text typed in a panel is lost when the user switches
+tabs. Set `keepMounted` on an item to keep its panel mounted and hidden instead:
+
+```tsx
+<Tabs
+	variant="primary"
+	orientation="horizontal"
+	alignment="start"
+	items={[
+		{ key: 'editor', label: 'Editor', keepMounted: true, children: <QueryEditor /> },
+		{ key: 'history', label: 'History', children: <QueryHistory /> },
+	]}
+/>
+```
+
+The kept panel mounts together with the bar, before the first visit to its tab.
+
 ## Tab bar extra content
 
 `tabBarStartContent` and `tabBarEndContent` render beside the tab list. Start is the left edge,
