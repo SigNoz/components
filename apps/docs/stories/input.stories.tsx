@@ -723,8 +723,9 @@ export const Showcase: Story = {
 		}
 		await expect(getComputedStyle(canvas.getByTestId('md-fixed-field')).resize).toBe('vertical');
 		await expect(getComputedStyle(canvas.getByTestId('md-full-field')).resize).toBe('none');
-		// The native width depends on the font, so it is matched closely and not to the pixel.
-		await expect(Math.abs(width('fit-grow') - width('fit-fixed'))).toBeLessThan(10);
+		// The native width depends on the font and on the scrollbars of the system. A field as wide as
+		// its text would be many times wider.
+		await expect(width('fit-grow')).toBeLessThan(width('fit-fixed') * 1.5);
 	},
 };
 
