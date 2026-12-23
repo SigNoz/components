@@ -287,15 +287,27 @@ not inherit from the strip. If the strip shows on some pages only, set the varia
 Without it, the `0px` fallback puts the panel back at its usual 16px.
 
 The backdrop of a `task` still covers the whole window, so the chrome is dimmed and takes no press.
-For a `task` that should reach the edge of the window, set `pageInset={{ bottom: 0 }}` on it. The
-Page Inset story shows both types.
+There is nothing left to keep clear of, so a `task` can reach the edge of the window instead. Set
+`disablePageInsetOnTask` on the provider, and every `task` ends 16px from the edge while an
+`inspector` stays above the strip:
 
-A nested drawer takes the `pageInset` of the outer one, so the panels line up. The Page Inset In An
-App story shows two nested drawers and a toast above one strip.
+```tsx
+<DrawerProvider pageInset={PAGE_INSET} disablePageInsetOnTask>
+	<App />
+</DrawerProvider>
+```
+
+A `pageInset` set on a `task` itself still applies. The Page Inset story shows both types.
+
+A nested drawer takes the `pageInset` of the outer one, whatever its own `type`, so the panels line
+up. Under `disablePageInsetOnTask`, a `task` nested in an `inspector` ends above the strip, and an
+`inspector` nested in a `task` ends 16px from the edge of the window. The Nested Drawers story of
+`DrawerProvider` shows both. The Page Inset In An App story shows two nested drawers and a toast
+above one strip.
 
 The same spaces are custom properties, set from the CSS of the app:
 `--drawer-viewport-page-inset-top` and `--drawer-viewport-page-inset-bottom`. Each one beats the
-prop and the provider for its edge.
+prop and the provider for its edge, and `disablePageInsetOnTask` does not turn them off.
 
 ## Loading
 

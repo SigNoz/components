@@ -47,10 +47,69 @@ describe('DrawerProvider', () => {
 		},
 	);
 
+	it('gives its page inset to an inspector under disablePageInsetOnTask', async () => {
+		render(
+			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }} disablePageInsetOnTask>
+				<DrawerHarness defaultOpen type="inspector" />
+			</DrawerProvider>,
+		);
+		await waitForSettled();
+
+		expect(distances()).toEqual({ top: GAP + TOP, bottom: GAP + BOTTOM });
+	});
+
+	it('moves an open task when disablePageInsetOnTask changes', async () => {
+		const tree = (disabled: boolean) => (
+			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }} disablePageInsetOnTask={disabled}>
+				<DrawerHarness defaultOpen type="task" />
+			</DrawerProvider>
+		);
+		const { rerender } = render(tree(true));
+		await waitForSettled();
+		expect(distances()).toEqual({ top: GAP, bottom: GAP });
+
+		rerender(tree(false));
+		expect(distances()).toEqual({ top: GAP + TOP, bottom: GAP + BOTTOM });
+	});
+
+	it('lets a task set its own inset under disablePageInsetOnTask', async () => {
+		const tree = (pageInset?: { bottom: number }) => (
+			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }} disablePageInsetOnTask>
+				<DrawerHarness defaultOpen type="task" pageInset={pageInset} />
+			</DrawerProvider>
+		);
+		const { rerender } = render(tree());
+		await waitForSettled();
+		expect(distances()).toEqual({ top: GAP, bottom: GAP });
+
+		rerender(tree({ bottom: 8 }));
+		expect(distances()).toEqual({ top: GAP, bottom: GAP + 8 });
+	});
+
+	it.each<{ outer: DrawerTypeType; inner: DrawerTypeType; top: number; bottom: number }>([
+		{ outer: 'inspector', inner: 'task', top: GAP + TOP, bottom: GAP + BOTTOM },
+		{ outer: 'task', inner: 'inspector', top: GAP, bottom: GAP },
+	])(
+		'lines up a nested $inner with the $outer it opens from under disablePageInsetOnTask',
+		async ({ outer, inner, top, bottom }) => {
+			render(
+				<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }} disablePageInsetOnTask>
+					<DrawerHarness defaultOpen type={outer} testId="outer">
+						<DrawerHarness defaultOpen type={inner} testId="inner" />
+					</DrawerHarness>
+				</DrawerProvider>,
+			);
+			await waitForSettled();
+
+			expect(distances('outer')).toEqual({ top, bottom });
+			expect(distances('inner')).toEqual({ top, bottom });
+		},
+	);
+
 	it('lets the pageInset of a drawer replace its own at both edges', async () => {
 		render(
 			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
-				<DrawerHarness defaultOpen pageInset={{ bottom: 8 }} />
+				<DrawerHarness defaultOpen type="inspector" pageInset={{ bottom: 8 }} />
 			</DrawerProvider>,
 		);
 		await waitForSettled();
@@ -62,7 +121,7 @@ describe('DrawerProvider', () => {
 		document.body.style.setProperty('--drawer-viewport-page-inset-bottom', '5px');
 		render(
 			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
-				<DrawerHarness defaultOpen />
+				<DrawerHarness defaultOpen type="inspector" />
 			</DrawerProvider>,
 		);
 		await waitForSettled();
@@ -74,7 +133,7 @@ describe('DrawerProvider', () => {
 		render(
 			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
 				<DrawerProvider pageInset={{ bottom: 8 }}>
-					<DrawerHarness defaultOpen />
+					<DrawerHarness defaultOpen type="inspector" />
 				</DrawerProvider>
 			</DrawerProvider>,
 		);
@@ -86,7 +145,7 @@ describe('DrawerProvider', () => {
 	it('moves an open drawer when its page inset changes', async () => {
 		const tree = (bottom: number) => (
 			<DrawerProvider pageInset={{ bottom }}>
-				<DrawerHarness defaultOpen />
+				<DrawerHarness defaultOpen type="inspector" />
 			</DrawerProvider>
 		);
 		const { rerender } = render(tree(BOTTOM));
@@ -102,7 +161,7 @@ describe('DrawerProvider', () => {
 		document.body.append(host);
 		const tree = (pageInset?: { bottom: number }) => (
 			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
-				<DrawerHarness defaultOpen container={host} pageInset={pageInset} />
+				<DrawerHarness defaultOpen type="inspector" container={host} pageInset={pageInset} />
 			</DrawerProvider>
 		);
 		const { rerender, unmount } = render(tree());

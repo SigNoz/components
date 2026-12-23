@@ -225,7 +225,7 @@ export const drawerArgTypes: Meta<typeof Drawer>['argTypes'] = {
 	pageInset: {
 		control: false,
 		description:
-			'The space the fixed chrome of the page, such as a header or a bottom strip, takes at the top and the bottom edge of the window. The panel keeps its gap beyond it, so it never covers that chrome. A number is written as `px` and a string is a CSS length, so a height the page publishes needs no measuring: `var(--bottom-strip-height, 0px)`. The backdrop of a `task` still covers the whole window. A nested drawer takes the `pageInset` of this one. Defaults to the one of the `DrawerProvider` above.',
+			'The space the fixed chrome of the page, such as a header or a bottom strip, takes at the top and the bottom edge of the window. The panel keeps its gap beyond it, so it never covers that chrome. A number is written as `px` and a string is a CSS length, so a height the page publishes needs no measuring: `var(--bottom-strip-height, 0px)`. The backdrop of a `task` still covers the whole window. A nested drawer takes the `pageInset` of this one. Defaults to the one of the `DrawerProvider` above, which can leave out the `task` drawers with `disablePageInsetOnTask`.',
 		table: {
 			category: 'Appearance',
 			type: { summary: '{ top?: number | string; bottom?: number | string }' },

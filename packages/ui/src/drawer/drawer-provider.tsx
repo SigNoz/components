@@ -3,7 +3,7 @@ import { DrawerPageInsetContext } from './drawer-page-inset-context.js';
 import type { DrawerProviderProps } from './types.js';
 
 /**
- * Sets defaults for every `Drawer` under it, so an app sets them once near its root. A prop on a
+ * Sets defaults for the `Drawer`s under it, so an app sets them once near its root. A prop on a
  * drawer beats them, and so does a `DrawerProvider` closer to it.
  *
  * Without one, a drawer renders with its own props alone.
@@ -16,8 +16,16 @@ import type { DrawerProviderProps } from './types.js';
  * </DrawerProvider>
  * ```
  */
-export function DrawerProvider({ pageInset, children }: DrawerProviderProps): ReactElement {
+export function DrawerProvider({
+	pageInset,
+	disablePageInsetOnTask = false,
+	children,
+}: DrawerProviderProps): ReactElement {
 	return (
-		<DrawerPageInsetContext.Provider value={pageInset}>{children}</DrawerPageInsetContext.Provider>
+		<DrawerPageInsetContext.Provider
+			value={{ inspector: pageInset, task: disablePageInsetOnTask ? undefined : pageInset }}
+		>
+			{children}
+		</DrawerPageInsetContext.Provider>
 	);
 }

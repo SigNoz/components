@@ -61,6 +61,18 @@ export type DrawerProviderProps = {
 	 */
 	pageInset?: DrawerPageInsetType;
 	/**
+	 * Keeps the `pageInset` of this provider from the `task` drawers below. The backdrop of a `task`
+	 * covers the chrome of the page, so its panel can reach the edge of the window with its usual gap.
+	 *
+	 * @note A `pageInset` set on the `task` itself still applies.
+	 *
+	 * @note A nested drawer follows the outermost one, whatever its own `type`: a `task` in an
+	 * `inspector` keeps the inset, and an `inspector` in a `task` has none.
+	 *
+	 * @default false
+	 */
+	disablePageInsetOnTask?: boolean;
+	/**
 	 * The tree holding the drawers.
 	 */
 	children?: ReactNode;
@@ -687,8 +699,9 @@ export type DrawerProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> &
 		 *
 		 * @note A nested drawer takes the `pageInset` of this one, so its own does not apply.
 		 *
-		 * @note Defaults to the one of the `DrawerProvider` above. Set here, it replaces that one at
-		 * both edges, so `{ bottom: 0 }` drops its `top` too.
+		 * @note Defaults to the one of the `DrawerProvider` above, which can leave out the `task`
+		 * drawers with `disablePageInsetOnTask`. Set here, it replaces that one at both edges, so
+		 * `{ bottom: 0 }` drops its `top` too.
 		 */
 		pageInset?: DrawerPageInsetType;
 		/**

@@ -94,7 +94,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 	// that leaves the page usable, rather than a viewport that takes the pointer with no backdrop.
 	const resolvedType = type === 'task' ? 'task' : 'inspector';
 	const isTask = resolvedType === 'task';
-	const defaultPageInset = useDefaultPageInset(container);
+	const defaultPageInset = useDefaultPageInset(resolvedType, container);
 
 	const requestClose = (reason: DrawerCloseReasonType): CloseAnswer => {
 		if (handle) {
@@ -358,8 +358,9 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
  *
  * `--drawer-viewport-page-inset-top` and `--drawer-viewport-page-inset-bottom` set the same spaces
  * as `pageInset` from the CSS of the app, for every drawer under the element they are set on. Each
- * one beats the prop, and the `DrawerProvider` default, for its edge. `--drawer-viewport-inset`
- * replaces all four edges, so while it is set, none of them apply.
+ * one beats the prop, and the `DrawerProvider` default, for its edge. `disablePageInsetOnTask`
+ * does not turn them off for a `task`. `--drawer-viewport-inset` replaces all four edges, so while it
+ * is set, none of them apply.
  *
  * ### Nested drawers
  *

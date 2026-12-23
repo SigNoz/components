@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { DialogContainerContext } from '../dialog/dialog-container-context.js';
 import { DrawerPageInsetContext } from './drawer-page-inset-context.js';
-import type { DrawerPageInsetType, DrawerProps } from './types.js';
+import type { DrawerPageInsetType, DrawerProps, DrawerTypeType } from './types.js';
 
 /**
  * The `pageInset` a drawer takes from the `DrawerProvider` above when it sets none.
@@ -13,9 +13,10 @@ import type { DrawerPageInsetType, DrawerProps } from './types.js';
  * @access private
  */
 export function useDefaultPageInset(
+	type: DrawerTypeType,
 	container: DrawerProps['container'],
 ): DrawerPageInsetType | undefined {
-	const providedPageInset = useContext(DrawerPageInsetContext);
+	const providedPageInset = useContext(DrawerPageInsetContext)[type];
 	const isInContainer = useContext(DialogContainerContext) || container !== undefined;
 
 	return isInContainer ? undefined : providedPageInset;

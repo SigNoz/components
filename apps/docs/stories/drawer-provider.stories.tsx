@@ -18,6 +18,16 @@ const meta: Meta<typeof DrawerProvider> = {
 				type: { summary: '{ top?: number | string; bottom?: number | string }' },
 			},
 		},
+		disablePageInsetOnTask: {
+			control: 'boolean',
+			description:
+				'Keeps the `pageInset` of this provider from the `task` drawers below, so they reach the edge of the window with their usual gap. A `pageInset` set on the `task` itself still applies. A nested drawer follows the outer one, whatever its own `type`.',
+			table: {
+				category: 'Appearance',
+				type: { summary: 'boolean' },
+				defaultValue: { summary: 'false' },
+			},
+		},
 		children: {
 			control: false,
 			description: 'The tree holding the drawers.',
@@ -49,6 +59,10 @@ function gapAboveStrip(testId: string): number {
 		getNode('app-strip').getBoundingClientRect().top -
 			getNode(testId).getBoundingClientRect().bottom,
 	);
+}
+
+function gapAboveWindowEdge(testId: string): number {
+	return Math.round(window.innerHeight - getNode(testId).getBoundingClientRect().bottom);
 }
 
 function BottomStrip(): ReactElement {
@@ -146,5 +160,135 @@ export const Default: Story = {
 		await userEvent.click(getNode('provider-member-close'));
 		await userEvent.click(await canvas.findByRole('button', { name: 'Open pod' }));
 		await waitFor(() => expect(getNode('provider-pod')).toBeVisible());
+	},
+};
+
+/**
+ * With `disablePageInsetOnTask`, the `inspector` still ends 16px above the strip, which stays usable.
+ * The `task` covers the strip with its backdrop, so it ends 16px above the bottom of the window.
+ */
+export const DisablePageInsetOnTask: Story = {
+	args: {
+		pageInset: { bottom: 'var(--story-strip-height, 0px)' },
+		disablePageInsetOnTask: true,
+	},
+	render: (args) => (
+		<DrawerProvider {...args}>
+			<App />
+		</DrawerProvider>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitForEffects();
+		await waitFor(() => expect(getNode('provider-pod')).toBeVisible());
+		await expect(gapAboveStrip('provider-pod')).toBe(16);
+
+		await userEvent.click(canvas.getByRole('button', { name: 'Edit member' }));
+		await waitFor(() => expect(getNode('provider-member')).toBeVisible());
+		await expect(gapAboveWindowEdge('provider-member')).toBe(16);
+	},
+};
+
+function AppWithNestedDrawers(): ReactElement {
+	const [outer, setOuter] = useState<'pod' | 'member' | null>('pod');
+	const [nestedOpen, setNestedOpen] = useState(false);
+	const closeOuter = (): void => setOuter(null);
+	const closeNested = (): void => setNestedOpen(false);
+
+	return (
+		<>
+			<div className={styles.page}>
+				<Button variant="solid" color="primary" size="md" onClick={() => setOuter('pod')}>
+					Open pod
+				</Button>
+				<Button variant="outlined" color="secondary" size="md" onClick={() => setOuter('member')}>
+					Edit member
+				</Button>
+			</div>
+			<BottomStrip />
+			<Drawer
+				type="inspector"
+				stack="overlay"
+				open={outer === 'pod'}
+				onClose={closeOuter}
+				title="payments-checkout"
+				testId="nested-pod"
+			>
+				<Button variant="outlined" color="secondary" size="md" onClick={() => setNestedOpen(true)}>
+					Edit labels
+				</Button>
+				<Drawer
+					type="task"
+					stack="overlay"
+					open={outer === 'pod' && nestedOpen}
+					onClose={closeNested}
+					title="Edit labels"
+					testId="nested-labels"
+				>
+					<Input aria-label="Team" defaultValue="payments" />
+				</Drawer>
+			</Drawer>
+			<Drawer
+				type="task"
+				stack="overlay"
+				open={outer === 'member'}
+				onClose={closeOuter}
+				title="Edit member"
+				testId="nested-member"
+			>
+				<Button variant="outlined" color="secondary" size="md" onClick={() => setNestedOpen(true)}>
+					View activity
+				</Button>
+				<Drawer
+					type="inspector"
+					stack="overlay"
+					open={outer === 'member' && nestedOpen}
+					onClose={closeNested}
+					title="Activity"
+					testId="nested-activity"
+				>
+					Signed in 5 minutes ago.
+				</Drawer>
+			</Drawer>
+		</>
+	);
+}
+
+/**
+ * Under `disablePageInsetOnTask` a nested drawer still follows the outer one, whatever its own
+ * `type`, so the two panels line up. The `task` opened from the pod stays above the strip with it,
+ * and the `inspector` opened from the member reaches the bottom of the window with it.
+ */
+export const NestedDrawers: Story = {
+	args: {
+		pageInset: { bottom: 'var(--story-strip-height, 0px)' },
+		disablePageInsetOnTask: true,
+	},
+	render: (args) => (
+		<DrawerProvider {...args}>
+			<AppWithNestedDrawers />
+		</DrawerProvider>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await waitForEffects();
+		await waitFor(() => expect(getNode('nested-pod')).toBeVisible());
+		await userEvent.click(
+			within(getNode('nested-pod')).getByRole('button', { name: 'Edit labels' }),
+		);
+		for (const testId of ['nested-pod', 'nested-labels']) {
+			await waitFor(() => expect(gapAboveStrip(testId)).toBe(16));
+		}
+
+		await userEvent.click(getNode('nested-labels-close'));
+		await userEvent.click(getNode('nested-pod-close'));
+		await userEvent.click(await canvas.findByRole('button', { name: 'Edit member' }));
+		await waitFor(() => expect(getNode('nested-member')).toBeVisible());
+		await userEvent.click(
+			within(getNode('nested-member')).getByRole('button', { name: 'View activity' }),
+		);
+		for (const testId of ['nested-member', 'nested-activity']) {
+			await waitFor(() => expect(gapAboveWindowEdge(testId)).toBe(16));
+		}
 	},
 };
