@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -330,6 +330,18 @@ describe('Dialog focus trap', () => {
 		}
 
 		expect(names).toEqual(['Close', 'Name', 'Delete view', 'Cancel', 'Save']);
+	});
+
+	it('keeps the focus where it was on a press on the backdrop that does not close it', async () => {
+		const onClose = vi.fn();
+		await renderOpenDialog({ closes: false, onClose });
+		const field = screen.getByRole('textbox', { name: 'Name' });
+		act(() => field.focus());
+
+		await browserUser.click(document.body, { position: { x: 2, y: 2 }, force: true });
+
+		expect(onClose).toHaveBeenCalledExactlyOnceWith('outside-press');
+		expect(field).toHaveFocus();
 	});
 
 	it('never leaves the panel however many times Tab is pressed', async () => {

@@ -23,7 +23,7 @@ import type {
 } from './types.js';
 import { useCloseHandleOnUnmount } from './use-close-handle-on-unmount.js';
 import { useDialogHandleState } from './use-dialog-handle-state.js';
-import { isDialogCloseReason } from './utils.js';
+import { isDialogCloseReason, keepFocusOnBackdropPress } from './utils.js';
 
 const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(function Dialog(
 	{
@@ -86,7 +86,10 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
 							data-slot="dialog-backdrop"
 							data-testid={partTestId(testId, 'backdrop')}
 						/>
-						<DialogPrimitive.Viewport className={styles['dialog__viewport']}>
+						<DialogPrimitive.Viewport
+							className={styles['dialog__viewport']}
+							onMouseDown={keepFocusOnBackdropPress}
+						>
 							<DialogPrimitive.Popup
 								ref={mergedRef}
 								// Base UI's default is the first tabbable element of the panel, which is the
