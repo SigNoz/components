@@ -39,6 +39,7 @@ export type ComboboxPopupProps = {
 	contentMaxWidth: ComboboxProps['contentMaxWidth'];
 	contentMaxHeight: ComboboxProps['contentMaxHeight'];
 	searchInputProps: ComboboxSearchInputProps;
+	onSearchInput: (text: string) => void;
 	entries: readonly ComboboxEntry[];
 	optionCount: number;
 	virtualized: boolean;
@@ -49,6 +50,10 @@ export type ComboboxPopupProps = {
 	loadingContent: ReactNode;
 	noContent: ReactNode;
 	footerAction: ComboboxFooterActionType | undefined;
+	/**
+	 * Runs before the footer action's own `onClick`, so that `onClick` can still change the value.
+	 */
+	onFooterPress: () => void;
 	onFooterAction: () => void;
 	multiple: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
@@ -70,6 +75,7 @@ export function ComboboxPopup({
 	contentMaxWidth,
 	contentMaxHeight,
 	searchInputProps,
+	onSearchInput,
 	entries,
 	optionCount,
 	virtualized,
@@ -80,6 +86,7 @@ export function ComboboxPopup({
 	loadingContent,
 	noContent,
 	footerAction,
+	onFooterPress,
 	onFooterAction,
 	multiple,
 	createLabel,
@@ -123,7 +130,11 @@ export function ComboboxPopup({
 					style={popupStyle}
 					onBlur={onBlur}
 				>
-					<ComboboxSearch searchInputProps={searchInputProps} comboboxTestId={testId} />
+					<ComboboxSearch
+						searchInputProps={searchInputProps}
+						onInput={onSearchInput}
+						comboboxTestId={testId}
+					/>
 					<div
 						ref={viewportRef}
 						data-slot="combobox-viewport"
@@ -173,6 +184,7 @@ export function ComboboxPopup({
 						<ComboboxFooterAction
 							action={footerAction}
 							comboboxTestId={testId}
+							onBeforePress={onFooterPress}
 							onPress={onFooterAction}
 						/>
 					)}

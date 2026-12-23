@@ -348,6 +348,22 @@ function isKnownValue(
 }
 
 /**
+ * Whether a text is what a hint writes into the search row, with nothing typed after it.
+ */
+function isHintText(items: readonly ComboboxItemType[], text: string): boolean {
+	const wanted = text.toLowerCase();
+	let found = false;
+
+	forEachRow(items, (row) => {
+		if (row.type === ComboboxItemKind.Hint && row.insertValue.trim().toLowerCase() === wanted) {
+			found = true;
+		}
+	});
+
+	return found;
+}
+
+/**
  * The rows the list renders for this query, in order: the create row, the selected values `items`
  * does not have (the rows a server-side query left out, then custom values), then `items`
  * filtered.
@@ -485,4 +501,61 @@ export function flattenComboboxRows(entries: readonly ComboboxEntry[]): Combobox
 	}
 
 	return rows;
+}
+
+/**
+ * The parts of a text between separators, untrimmed. A text without a separator is one part.
+ *
+ * @access private
+ */
+export function splitTypedText(text: string, separators: readonly string[]): string[] {
+	let parts = [text];
+
+	for (const separator of separators) {
+		// An empty string would split between every character.
+		if (separator !== '') {
+			parts = parts.flatMap((part) => part.split(separator));
+		}
+	}
+
+	return parts;
+}
+
+/**
+ * The selected values plus each typed text the user could have added from the list: the value of
+ * the row it names, or the text itself when the create row would have offered it. Every other text
+ * is dropped, and so is the bare text of a hint.
+ *
+ * @access private
+ */
+export function addTypedValues(
+	selectedValues: readonly string[],
+	texts: readonly string[],
+	items: readonly ComboboxItemType[],
+	options: ReadonlyMap<string, ComboboxOptionItemType>,
+): string[] {
+	const next = [...selectedValues];
+
+	for (const text of texts) {
+		const trimmed = text.trim();
+
+		if (trimmed === '') {
+			continue;
+		}
+
+		const wanted = trimmed.toLowerCase();
+		const row =
+			options.get(trimmed) ??
+			[...options.values()].find((option) => option.value.toLowerCase() === wanted);
+
+		if (row !== undefined) {
+			if (row.disabled !== true && !next.includes(row.value)) {
+				next.push(row.value);
+			}
+		} else if (!isKnownValue(items, next, trimmed) && !isHintText(items, trimmed)) {
+			next.push(trimmed);
+		}
+	}
+
+	return next;
 }

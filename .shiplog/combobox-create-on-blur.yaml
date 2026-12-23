@@ -1,0 +1,7 @@
+change_type: feature
+component: combobox
+note: "`Combobox` takes `createOnBlur` and `createSeparators`, so free text such as a list of email addresses is not lost and does not become one long value."
+subtext: |
+  `createOnBlur` adds the text left in the search row when the user leaves the field. `Escape` discards it.
+  `createSeparators={[',', ' ']}` splits typed or pasted text on any of these strings and adds every part in one `onChange`.
+  Both need `multiple` and `allowCreate`. Empty parts, duplicates and the values of disabled rows are dropped.
