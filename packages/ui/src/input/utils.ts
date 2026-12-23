@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { hasTooltipContent } from '../tooltip/tooltip-content-stack-context.js';
 
 /**
@@ -51,4 +51,36 @@ export function getReasonTooltip({
 		reason: hasReadOnlyTooltip ? readOnlyTooltip : hasDisabledTooltip ? disabledTooltip : null,
 		hasReasonAnchor: disabledTooltip != null || readOnlyTooltip != null,
 	};
+}
+
+// What browsers draw for a `<textarea>` with a missing or invalid `rows` attribute.
+const NATIVE_ROWS = 2;
+
+/**
+ * The limits of a text area that grows with its content, in lines, for the stylesheet to turn into
+ * lengths. `undefined` when `maxRows` is missing or not a number of rows, and the field keeps its
+ * fixed height.
+ *
+ * @access private
+ */
+export function getAutoGrowStyle({
+	rows,
+	maxRows,
+}: {
+	rows: number | undefined;
+	maxRows: number | undefined;
+}): CSSProperties | undefined {
+	if (maxRows === undefined || !(maxRows > 0)) {
+		return undefined;
+	}
+
+	return {
+		// The browser writes a dragged height inline, where it would stop the growth. React sets this
+		// once, when the style first appears, so a height dragged later on is kept.
+		height: 'auto',
+		// The attribute is an integer, so the browser draws `rows={2.5}` as 2.
+		'--input-internal-rows':
+			rows !== undefined && Number.isFinite(rows) && rows >= 1 ? Math.floor(rows) : NATIVE_ROWS,
+		'--input-internal-max-rows': maxRows,
+	} as CSSProperties;
 }

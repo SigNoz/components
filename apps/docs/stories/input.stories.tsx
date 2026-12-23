@@ -1,7 +1,14 @@
 import { Search } from '@signozhq/icons';
-import { Input, type InputProps, Typography } from '@signozhq/ui';
+import { Input, type InputProps, InputSize, Typography } from '@signozhq/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type CSSProperties, Fragment, type ReactElement, type ReactNode, useState } from 'react';
+import {
+	type ComponentProps,
+	type CSSProperties,
+	Fragment,
+	type ReactElement,
+	type ReactNode,
+	useState,
+} from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { allModes } from '../.storybook/modes.js';
 import { inputArgTypes, inputParameters } from './shared/input-arg-types.js';
@@ -90,6 +97,39 @@ const APPEARANCES: Appearance[] = [
 ];
 
 const LONG_VALUE = 'Springfield Heights Observatory, 1842 West Canary Lane';
+
+const SIZES = Object.values(InputSize);
+const LONG_PLACEHOLDER = 'Describe what happened, who saw it and what you tried. '.repeat(8);
+const TWELVE_LINES = Array.from({ length: 12 }, (_, index) => `Line ${index + 1}`).join('\n');
+
+type TextAreaCase = {
+	id: string;
+	label: string;
+	props: Pick<
+		ComponentProps<typeof Input.TextArea>,
+		'defaultValue' | 'maxRows' | 'placeholder' | 'rows' | 'status'
+	>;
+};
+
+const TEXTAREA_CASES: TextAreaCase[] = [
+	{ id: 'fixed', label: 'without maxRows', props: {} },
+	{
+		id: 'empty',
+		label: 'empty, long placeholder',
+		props: { maxRows: 5, placeholder: LONG_PLACEHOLDER },
+	},
+	{
+		id: 'grown',
+		label: 'grown',
+		props: { maxRows: 5, status: 'danger', defaultValue: 'Line 1\nLine 2\nLine 3' },
+	},
+	{ id: 'full', label: 'at the maximum', props: { maxRows: 5, defaultValue: TWELVE_LINES } },
+	{
+		id: 'below',
+		label: 'maxRows below rows',
+		props: { rows: 3, maxRows: 1, defaultValue: TWELVE_LINES },
+	},
+];
 
 function matrixStyle(columns: number): CSSProperties {
 	return { '--matrix-columns': columns } as CSSProperties;
@@ -620,8 +660,72 @@ export const Showcase: Story = {
 					</Row>
 				</div>
 			</Section>
+
+			<Section
+				title="Text area that grows"
+				description="With maxRows the field starts at rows, grows with its content up to maxRows lines, then scrolls. An empty field stays at rows whatever the length of its placeholder, and a maxRows below rows keeps it at rows. In a parent sized by its content, the dashed outline, it is as wide as a field without maxRows."
+			>
+				<div
+					className={`${styles.matrix} ${styles.marginTopMedium}`}
+					style={matrixStyle(SIZES.length)}
+				>
+					<MatrixHeader columns={SIZES} />
+					{TEXTAREA_CASES.map(({ id, label, props }) => (
+						<Row key={id} label={label}>
+							{SIZES.map((size) => (
+								<Field key={size}>
+									<Input.TextArea
+										{...props}
+										size={size}
+										aria-label={`${label} ${size}`}
+										testId={`${size}-${id}`}
+									/>
+								</Field>
+							))}
+						</Row>
+					))}
+				</div>
+				<div className={`${styles.rows} ${styles.marginTopMedium}`}>
+					<Row label="content-sized, without maxRows">
+						<div className={`${styles.bounded} ${styles.fitContent}`}>
+							<Input.TextArea aria-label="Content-sized fixed" testId="fit-fixed" />
+						</div>
+					</Row>
+					<Row label="content-sized, maxRows">
+						<div className={`${styles.bounded} ${styles.fitContent}`}>
+							<Input.TextArea
+								maxRows={3}
+								defaultValue={LONG_PLACEHOLDER}
+								aria-label="Content-sized maxRows"
+								testId="fit-grow"
+							/>
+						</div>
+					</Row>
+				</div>
+			</Section>
 		</div>
 	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const height = (testId: string) => canvas.getByTestId(testId).getBoundingClientRect().height;
+		const width = (testId: string) => canvas.getByTestId(`${testId}-field`).offsetWidth;
+		const lines = (testId: string) => {
+			const field = canvas.getByTestId(`${testId}-field`);
+			return field.clientHeight / parseFloat(getComputedStyle(field).lineHeight);
+		};
+
+		for (const size of SIZES) {
+			await expect(height(`${size}-empty`)).toBe(height(`${size}-fixed`));
+			await expect(lines(`${size}-grown`)).toBe(3);
+			await expect(lines(`${size}-full`)).toBe(5);
+			await expect(lines(`${size}-below`)).toBe(3);
+			await expect(width(`${size}-full`)).toBe(width(`${size}-fixed`));
+		}
+		await expect(getComputedStyle(canvas.getByTestId('md-fixed-field')).resize).toBe('vertical');
+		await expect(getComputedStyle(canvas.getByTestId('md-full-field')).resize).toBe('none');
+		// The native width depends on the font, so it is matched closely and not to the pixel.
+		await expect(Math.abs(width('fit-grow') - width('fit-fixed'))).toBeLessThan(10);
+	},
 };
 
 function ControlledInput(): ReactElement {

@@ -44,3 +44,7 @@
   outline: 1px dashed var(--l3-foreground, #666);
   padding: 0.75rem;
 }
+
+.fitContent {
+  width: max-content;
+}
