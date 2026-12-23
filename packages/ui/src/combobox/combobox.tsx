@@ -121,6 +121,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		}
 
 		const [query, setQuery] = useState('');
+		// The last query reported. A close can clear it twice before the next render: here and in Base
+		// UI.
+		const queryRef = useRef('');
 		const filter = searchInputProps.filter !== false;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
 
@@ -165,7 +168,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		function changeQuery(next: string): void {
 			setQuery(next);
 
-			if (next !== query) {
+			if (next !== queryRef.current) {
+				queryRef.current = next;
 				searchInputProps.onChange?.(next);
 			}
 		}
@@ -305,6 +309,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					onValueChange={handleValueChange}
 					open={open}
 					onOpenChange={handleOpenChange}
+					onOpenChangeComplete={(isOpen) => {
+						// Base UI skips its own clear when the last thing it did to the query was to clear it
+						// after a pick, and it does not know about the text a hint wrote since.
+						if (!isOpen) {
+							changeQuery('');
+						}
+					}}
 					inputValue={query}
 					onInputValueChange={changeQuery}
 					items={baseItems}
