@@ -277,6 +277,23 @@ describe('Tabs rendering', () => {
 		expect(root).toHaveAttribute('data-analytics', 'views-tabs');
 	});
 
+	it('keeps its own data attributes whatever the caller passes', () => {
+		render(
+			<Tabs
+				variant="primary"
+				orientation="horizontal"
+				alignment="start"
+				items={ITEMS}
+				testId="bar"
+				data-slot="custom"
+				data-orientation="vertical"
+			/>,
+		);
+
+		expect(screen.getByTestId('bar')).toHaveAttribute('data-slot', 'tabs');
+		expect(screen.getByTestId('bar')).toHaveAttribute('data-orientation', 'horizontal');
+	});
+
 	it('drops className and style that get past the types', () => {
 		render(
 			<Tabs

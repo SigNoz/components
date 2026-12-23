@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -267,6 +267,34 @@ describe('Tabs overflow', () => {
 
 			expect(tab.right).toBeLessThanOrEqual(port.right + 1);
 			expect(tab.left).toBeGreaterThanOrEqual(port.left - 1);
+		});
+	});
+
+	it('scrolls a partly clipped tab into view when an uncontrolled bar selects it', async () => {
+		renderInFrame(
+			<Tabs variant="primary" orientation="horizontal" alignment="start" items={MANY_ITEMS} />,
+			{ size: 320 },
+		);
+
+		await waitFor(() => {
+			expect(scrollButton('end')).not.toBeNull();
+		});
+
+		const portRight = viewport().getBoundingClientRect().right;
+		const clipped = required(
+			screen
+				.getAllByRole('tab')
+				.find((candidate) => candidate.getBoundingClientRect().right > portRight + 1),
+		);
+
+		// A DOM click, because `userEvent.click` calls `focus()` and that scrolls the tab by itself.
+		act(() => clipped.click());
+
+		expect(clipped).toHaveAttribute('aria-selected', 'true');
+		await waitFor(() => {
+			expect(clipped.getBoundingClientRect().right).toBeLessThanOrEqual(
+				viewport().getBoundingClientRect().right + 1,
+			);
 		});
 	});
 
