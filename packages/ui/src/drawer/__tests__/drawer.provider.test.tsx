@@ -33,24 +33,55 @@ function distances(testId = 'drawer'): { top: number; bottom: number } {
 }
 
 describe('DrawerProvider', () => {
-	it.each<DrawerTypeType>(['task', 'inspector'])(
-		'gives its page inset to a %s that sets none',
-		async (type) => {
+	it('gives its page inset to an inspector that sets none', async () => {
+		render(
+			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
+				<DrawerHarness defaultOpen type="inspector" />
+			</DrawerProvider>,
+		);
+		await waitForSettled();
+
+		expect(distances()).toEqual({ top: GAP + TOP, bottom: GAP + BOTTOM });
+	});
+
+	it('leaves a task at its own gap, unless the task sets an inset', async () => {
+		const tree = (pageInset?: { bottom: number }) => (
+			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
+				<DrawerHarness defaultOpen type="task" pageInset={pageInset} />
+			</DrawerProvider>
+		);
+		const { rerender } = render(tree());
+		await waitForSettled();
+		expect(distances()).toEqual({ top: GAP, bottom: GAP });
+
+		rerender(tree({ bottom: 8 }));
+		expect(distances()).toEqual({ top: GAP, bottom: GAP + 8 });
+	});
+
+	it.each<{ outer: DrawerTypeType; inner: DrawerTypeType; top: number; bottom: number }>([
+		{ outer: 'inspector', inner: 'task', top: GAP + TOP, bottom: GAP + BOTTOM },
+		{ outer: 'task', inner: 'inspector', top: GAP, bottom: GAP },
+	])(
+		'lines up a nested $inner with the $outer it opens from',
+		async ({ outer, inner, top, bottom }) => {
 			render(
 				<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
-					<DrawerHarness defaultOpen type={type} />
+					<DrawerHarness defaultOpen type={outer} testId="outer">
+						<DrawerHarness defaultOpen type={inner} testId="inner" />
+					</DrawerHarness>
 				</DrawerProvider>,
 			);
 			await waitForSettled();
 
-			expect(distances()).toEqual({ top: GAP + TOP, bottom: GAP + BOTTOM });
+			expect(distances('outer')).toEqual({ top, bottom });
+			expect(distances('inner')).toEqual({ top, bottom });
 		},
 	);
 
 	it('lets the pageInset of a drawer replace its own at both edges', async () => {
 		render(
 			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
-				<DrawerHarness defaultOpen pageInset={{ bottom: 8 }} />
+				<DrawerHarness defaultOpen type="inspector" pageInset={{ bottom: 8 }} />
 			</DrawerProvider>,
 		);
 		await waitForSettled();
@@ -62,7 +93,7 @@ describe('DrawerProvider', () => {
 		document.body.style.setProperty('--drawer-viewport-page-inset-bottom', '5px');
 		render(
 			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
-				<DrawerHarness defaultOpen />
+				<DrawerHarness defaultOpen type="inspector" />
 			</DrawerProvider>,
 		);
 		await waitForSettled();
@@ -74,7 +105,7 @@ describe('DrawerProvider', () => {
 		render(
 			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
 				<DrawerProvider pageInset={{ bottom: 8 }}>
-					<DrawerHarness defaultOpen />
+					<DrawerHarness defaultOpen type="inspector" />
 				</DrawerProvider>
 			</DrawerProvider>,
 		);
@@ -86,7 +117,7 @@ describe('DrawerProvider', () => {
 	it('moves an open drawer when its page inset changes', async () => {
 		const tree = (bottom: number) => (
 			<DrawerProvider pageInset={{ bottom }}>
-				<DrawerHarness defaultOpen />
+				<DrawerHarness defaultOpen type="inspector" />
 			</DrawerProvider>
 		);
 		const { rerender } = render(tree(BOTTOM));
@@ -102,7 +133,7 @@ describe('DrawerProvider', () => {
 		document.body.append(host);
 		const tree = (pageInset?: { bottom: number }) => (
 			<DrawerProvider pageInset={{ top: TOP, bottom: BOTTOM }}>
-				<DrawerHarness defaultOpen container={host} pageInset={pageInset} />
+				<DrawerHarness defaultOpen type="inspector" container={host} pageInset={pageInset} />
 			</DrawerProvider>
 		);
 		const { rerender, unmount } = render(tree());

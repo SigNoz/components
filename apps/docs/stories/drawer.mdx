@@ -246,8 +246,8 @@ body {
 ```
 
 Set `pageInset` once for the whole app: wrap the app in a `DrawerProvider`, next to its other
-providers, and every drawer inside takes it. `Toaster` is mounted once, so it takes the same value as
-a prop:
+providers, and every `inspector` inside takes it. A `task` does not: its backdrop covers the chrome,
+so there is nothing to keep clear of. `Toaster` is mounted once, so it takes the same value as a prop:
 
 ```tsx
 import { DrawerProvider, Toaster } from '@signozhq/ui';
@@ -263,7 +263,7 @@ createRoot(document.getElementById('root')).render(
 );
 ```
 
-A drawer anywhere in `App` then needs nothing:
+An `inspector` anywhere in `App` then needs nothing:
 
 ```tsx
 <Drawer
@@ -278,7 +278,7 @@ A drawer anywhere in `App` then needs nothing:
 ```
 
 `pageInset` on one drawer replaces the provider's, at both edges. `pageInset={{ bottom: 0 }}` lets
-that drawer reach over the strip. A drawer in a `container`, its own or the one of the dialog it opens
+an `inspector` reach over the strip. A drawer in a `container`, its own or the one of the dialog it opens
 from, does not take the provider's, since the container shows only part of the document and the chrome
 may not be there.
 
@@ -286,16 +286,19 @@ Set the variable on `body`, not on the strip: the drawer and the toasts render i
 not inherit from the strip. If the strip shows on some pages only, set the variable only on those.
 Without it, the `0px` fallback puts the panel back at its usual 16px.
 
-The backdrop of a `task` still covers the whole window, so the chrome is dimmed and takes no press.
-For a `task` that should reach the edge of the window, set `pageInset={{ bottom: 0 }}` on it. The
-Page Inset story shows both types.
+The backdrop of a `task` covers the whole window, so the chrome is dimmed and takes no press. Under a
+provider the panel of a `task` ends 16px from the edge of the window. To keep it above the strip, set
+`pageInset` on the `task` itself, as the Page Inset story does.
 
-A nested drawer takes the `pageInset` of the outer one, so the panels line up. The Page Inset In An
-App story shows two nested drawers and a toast above one strip.
+A nested drawer takes the `pageInset` of the outer one, whatever its own `type`, so the panels line
+up. Under a provider, a `task` nested in an `inspector` ends above the strip, and an `inspector`
+nested in a `task` ends 16px from the edge of the window. The Nested Drawers story of
+`DrawerProvider` shows both. The Page Inset In An App story shows two nested drawers and a toast
+above one strip.
 
 The same spaces are custom properties, set from the CSS of the app:
 `--drawer-viewport-page-inset-top` and `--drawer-viewport-page-inset-bottom`. Each one beats the
-prop and the provider for its edge.
+prop and the provider for its edge, for both types.
 
 ## Loading
 
