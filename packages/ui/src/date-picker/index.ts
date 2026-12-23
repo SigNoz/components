@@ -189,6 +189,7 @@ export type {
 	DatePickerComponentType,
 	DatePickerFieldProps,
 	DatePickerProps,
+	DatePickerTimeType,
 	DatePickerTimezoneOptionType,
 	DatePickerTimezoneType,
 	ValidateDatePickerProps,
