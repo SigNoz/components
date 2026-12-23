@@ -156,6 +156,13 @@ describe('unknown props', () => {
 			<AlertStrip.Button width={120}>Refresh</AlertStrip.Button>,
 		);
 	});
+
+	test('rejects align, the button sizes to its label', () => {
+		assertType(
+			// @ts-expect-error - `align` is not a prop
+			<AlertStrip.Button align="start">Refresh</AlertStrip.Button>,
+		);
+	});
 });
 
 describe('remaining props', () => {

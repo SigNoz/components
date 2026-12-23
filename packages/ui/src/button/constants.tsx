@@ -26,3 +26,8 @@ export const ButtonTextOverflow = {
 	Hidden: 'hidden',
 	Ellipsis: 'ellipsis',
 } as const;
+
+export const ButtonAlign = {
+	Start: 'start',
+	Center: 'center',
+} as const;

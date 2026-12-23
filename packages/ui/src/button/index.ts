@@ -176,6 +176,7 @@
  * | `--button-success-link-hover` | `-` |
  * | `--button-success-link-hover-color` | `var(--button-success-link-hover)` |
  * | `--button-success-solid-foreground` | `var(--button-success-label)` |
+ * | `--button-text-align` | `center` |
  * | `--button-text-spacing` | `var(--button-internal-letter-spacing)` |
  * | `--button-text-transform` | `var(--button-internal-text-transform)` |
  * | `--button-transition` | `background-color 150ms ease, color 150ms ease, ...` |
@@ -235,8 +236,15 @@
 // #endregion css-tokens
 
 export { Button } from './button.js';
-export { ButtonTextOverflow, ButtonColor, ButtonSize, ButtonVariant } from './constants.js';
+export {
+	ButtonAlign,
+	ButtonTextOverflow,
+	ButtonColor,
+	ButtonSize,
+	ButtonVariant,
+} from './constants.js';
 export type {
+	AlignType,
 	ButtonBaseProps,
 	ButtonProps,
 	ColoredVariantProps,

@@ -1,5 +1,6 @@
 import {
 	type Button,
+	ButtonAlign,
 	ButtonColor,
 	ButtonTextOverflow,
 	ButtonVariant,
@@ -113,7 +114,7 @@ export const buttonArgTypes: Meta<typeof Button>['argTypes'] = {
 	icon: {
 		control: 'boolean',
 		description:
-			'Renders the button square, optimized for a single icon. The children are the icon, so `prefix` and `suffix` are not allowed and `aria-label` is required.',
+			'Renders the button square, optimized for a single icon. The children are the icon, always centred, so `prefix`, `suffix` and `align` are not allowed and `aria-label` is required.',
 		table: { category: 'Appearance', type: { summary: 'true' } },
 	},
 	textOverflow: {
@@ -125,6 +126,17 @@ export const buttonArgTypes: Meta<typeof Button>['argTypes'] = {
 			category: 'Appearance',
 			type: { summary: 'TextOverflowType' },
 			defaultValue: { summary: 'ellipsis' },
+		},
+	},
+	align: {
+		control: 'select',
+		options: Object.values(ButtonAlign),
+		description:
+			'Where the content sits when the button is wider than it. `start` follows the writing direction. `prefix`, label and `suffix` move as one group. Not allowed in `icon` mode.',
+		table: {
+			category: 'Appearance',
+			type: { summary: 'AlignType' },
+			defaultValue: { summary: 'center' },
 		},
 	},
 	width: {

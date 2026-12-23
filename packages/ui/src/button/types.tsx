@@ -1,4 +1,10 @@
-import type { ButtonColor, ButtonSize, ButtonTextOverflow, ButtonVariant } from './constants.js';
+import type {
+	ButtonAlign,
+	ButtonColor,
+	ButtonSize,
+	ButtonTextOverflow,
+	ButtonVariant,
+} from './constants.js';
 import type {
 	AriaAttributes,
 	ButtonHTMLAttributes,
@@ -11,6 +17,7 @@ export type SizeType = (typeof ButtonSize)[keyof typeof ButtonSize];
 export type VariantType = (typeof ButtonVariant)[keyof typeof ButtonVariant];
 export type ColorType = (typeof ButtonColor)[keyof typeof ButtonColor];
 export type TextOverflowType = (typeof ButtonTextOverflow)[keyof typeof ButtonTextOverflow];
+export type AlignType = (typeof ButtonAlign)[keyof typeof ButtonAlign];
 
 /**
  * The variants that carry a colour of their own.
@@ -131,6 +138,10 @@ interface ADisabledReasonNeedsADisabledButton {
 	'`disabledTooltip` only renders while `disabled` is set, add `disabled` or drop the tooltip': never;
 }
 
+interface AnIconButtonAlwaysCentresItsIcon {
+	'`align` does nothing with `icon`, an icon button always centres its icon, drop `align`': never;
+}
+
 /**
  * Extra constraints layered on top of {@link ButtonProps} at the call site.
  *
@@ -139,7 +150,8 @@ interface ADisabledReasonNeedsADisabledButton {
  *
  * The pairing rules look at which props the call site writes, not at their values: `disabled`
  * typed `boolean | undefined` is still `disabled`, and `disabledTooltip={undefined}` is the
- * explicit opt-out for a call site that has no reason to give.
+ * explicit opt-out for a call site that has no reason to give. An optional `align` that a wrapper
+ * spreads onto an icon button is not written, so it passes.
  *
  * @note A wrapper that forwards the whole `ButtonProps` union is not checked: `T` is then the union
  * itself, every branch of the conditional is taken at once, and `unknown` from the passing branches
@@ -155,6 +167,7 @@ export type ValidateButtonProps<T> = (T extends { disabled: boolean | undefined 
 			? unknown
 			: ADisabledReasonNeedsADisabledButton
 		: unknown) &
+	(T extends { icon: true; align: unknown } ? AnIconButtonAlwaysCentresItsIcon : unknown) &
 	(T extends { 'data-testid': unknown } ? TheTestIdPropIsCalledTestId : unknown);
 
 /**
@@ -188,7 +201,8 @@ export interface IconButtonProps {
 	/**
 	 * Define this button should be rendered optimized for an icon
 	 *
-	 * @note In icon mode the children are the icon, so `prefix` and `suffix` are not allowed.
+	 * @note In icon mode the children are the icon, always centred, so `prefix`, `suffix` and `align`
+	 * are not allowed.
 	 */
 	icon: true;
 	/**
@@ -266,6 +280,18 @@ export interface ButtonBaseProps
 	 * @default ellipsis
 	 */
 	textOverflow?: TextOverflowType;
+	/**
+	 * Where the content sits when the button is wider than it. `start` follows the writing
+	 * direction, so it is the right edge in a right-to-left page.
+	 *
+	 * @note `prefix`, label and `suffix` move as one group. `suffix` stays next to the label.
+	 *
+	 * @note Not allowed with `icon`, which always centres its icon and ignores a value that arrives
+	 * through a spread.
+	 *
+	 * @default center
+	 */
+	align?: AlignType;
 	/**
 	 * When `true`, cross-fades a spinner over the `prefix` slot and stops the button from
 	 * responding to clicks and keyboard activation. The label and `suffix` stay visible.

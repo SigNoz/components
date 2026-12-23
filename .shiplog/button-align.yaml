@@ -1,0 +1,7 @@
+change_type: feature
+component: button
+note: "`Button` takes `align`, `start` or `center`, to choose where the content sits when the button is wider than it. The default is `center`, as before."
+subtext: |
+  Use `align="start"` for a button that fills a row or lines up with a list below it. It follows the writing direction, and the suffix stays next to the label.
+  It replaces an override of `--button-justify-content`, which still works and wins over the prop.
+  An `icon` button always centres its icon, so writing `align` there is a type error. `ButtonAlign` and the `AlignType` type are exported.

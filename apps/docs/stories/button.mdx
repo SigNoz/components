@@ -87,6 +87,18 @@ import { ChevronRight, Ellipsis, Plus } from '@signozhq/icons';
 </Button>
 ```
 
+## Alignment
+
+A button that is wider than its content centres it. `align="start"` puts the prefix, label and suffix
+at the start edge instead, for a button that fills a row or lines up with a list below it. An `icon`
+button always centres its icon, so it does not take the prop.
+
+```tsx
+<Button variant="ghost" color="secondary" size="md" width="100%" align="start" prefix={<Plus />}>
+	New dashboard
+</Button>
+```
+
 ## Loading
 
 `loading` stops the button from responding to clicks and keyboard activation, and cross-fades a
