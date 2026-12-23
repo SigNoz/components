@@ -88,7 +88,7 @@
  * | `--dialog-header-flex-shrink` | `0` |
  * | `--dialog-header-gap` | `var(--spacing-3)` |
  * | `--dialog-header-padding-block` | `var(--spacing-8)` |
- * | `--dialog-header-padding-inline-end` | `calc(var(--dialog-header-padding-inline-start, ...` |
+ * | `--dialog-header-padding-inline-end` | `var(--dialog-internal-header-padding-inline-end)` |
  * | `--dialog-header-padding-inline-start` | `var(--spacing-8)` |
  * | `--dialog-header-position` | `relative` |
  * | `--dialog-heading-align-items` | `center` |

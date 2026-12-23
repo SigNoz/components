@@ -591,6 +591,60 @@ interface ServiceAccountKey {
 	lastObservedAt: string;
 }
 
+function SuspendedAccount({ blocking }: { blocking: boolean }): ReactElement {
+	const [open, setOpen] = useState(true);
+
+	return (
+		<div className={styles.page}>
+			<Button variant="outlined" color="secondary" size="md" onClick={() => setOpen(true)}>
+				Suspend account
+			</Button>
+			<Dialog
+				open={open}
+				blocking={blocking}
+				onClose={() => setOpen(false)}
+				title="Your account is suspended"
+				titleIcon={<LockKeyhole />}
+				description="Your data is safe, and collection is paused."
+				testId="suspended"
+				footerSuffix={
+					<>
+						<Button variant="outlined" color="secondary" size="md" onClick={() => setOpen(false)}>
+							Sign out
+						</Button>
+						<Button variant="solid" color="primary" size="md">
+							Contact support
+						</Button>
+					</>
+				}
+			>
+				Contact support to restore access for everyone on the account.
+			</Dialog>
+		</div>
+	);
+}
+
+/**
+ * `blocking` covers an app that cannot be used. There is no close button, and `Esc` and a press on
+ * the backdrop do nothing, so the footer has the way out. Turn `blocking` off in the controls to
+ * get the close button back.
+ */
+export const Blocking: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: false, modes: allModes },
+		controls: { include: ['blocking'] },
+	},
+	args: { blocking: true },
+	render: (args) => <SuspendedAccount blocking={args.blocking ?? false} />,
+	play: async () => {
+		await waitForEffects();
+		await waitFor(() => expect(getNode('suspended')).toBeVisible());
+		await userEvent.keyboard('{Escape}');
+		await expect(getNode('suspended')).toHaveAttribute('data-open');
+		await expect(document.querySelector('[data-slot="dialog-close"]')).toBeNull();
+	},
+};
+
 const CHECKOUT_KEY: ServiceAccountKey = {
 	id: '0193f2c4-7d1e-7a35-b8c6-2f4e9a1d5b70',
 	name: 'Checkout service',
