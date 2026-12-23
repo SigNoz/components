@@ -292,6 +292,26 @@ describe('Combobox createOnBlur', () => {
 		expect(onChange.mock.calls).toEqual(expected === undefined ? [] : [[expected]]);
 	});
 
+	it.each([
+		['adds nothing over a custom value', ['REACT'], 'react', undefined],
+		['adds a row over another row', ['US'], 'us', ['US', 'us']],
+	])('%s that differs only in case', async (_name, initial, text, expected) => {
+		const items: ComboboxItemType[] = [
+			...ROWS,
+			{ type: 'item', value: 'US', label: 'United States' },
+			{ type: 'item', value: 'us', label: 'Microseconds' },
+		];
+		const onChange = vi.fn();
+		render(<Harness createOnBlur items={items} initial={initial} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard(text);
+		await userEvent.tab();
+		await waitForClosed();
+
+		expect(onChange.mock.calls).toEqual(expected === undefined ? [] : [[expected]]);
+	});
+
 	it('does not add the text a hint wrote, until the user types after it', async () => {
 		const onChange = vi.fn();
 		render(<Harness createOnBlur onChange={onChange} />);
