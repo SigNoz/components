@@ -6,7 +6,7 @@ import type { ReactCompilerOptions } from '@vitejs/plugin-react';
  *
  * `target: '18'` makes the compiler emit imports from `react-compiler-runtime`
  * instead of `react/compiler-runtime`, which only exists on React 19+. This
- * package pins its React peer range to 18, so 18 is the only valid target.
+ * package still supports React 18, so 18 is the only valid target.
  */
 export const reactCompilerOptions: ReactCompilerOptions = {
 	target: '18',

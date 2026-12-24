@@ -1,5 +1,5 @@
 import { Select as BaseSelect } from '@base-ui/react/select';
-import type { CSSProperties, FocusEvent, ReactNode, RefObject } from 'react';
+import type { CSSProperties, FocusEvent, ReactNode, MutableRefObject } from 'react';
 import { toCssLength } from '../../lib/css-length.js';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
@@ -15,7 +15,7 @@ import { SelectRows } from './select-rows.js';
  * @access private
  */
 export type SelectPopupProps = {
-	popupRef: RefObject<HTMLDivElement>;
+	popupRef: MutableRefObject<HTMLDivElement | null>;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
 	trigger: Element | null;
 	accessibleName: string | undefined;

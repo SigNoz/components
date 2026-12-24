@@ -53,10 +53,20 @@ jobs:
     uses: signoz/primus.workflows/.github/workflows/js-type-check.yaml@main
     secrets: inherit
     with: *primus-inputs
-  test:
+  test-react:
+    name: test (react ${{ matrix.react }})
     # Needs no secrets, so it runs on pull_request for every PR and skips the labeled rerun.
     if: github.event_name != 'pull_request_target'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The lowest version the peer range of @signozhq/ui accepts.
+          - react: "18"
+            override: 18.2.0
+          # The version in pnpm-lock.yaml.
+          - react: "19"
     # Both suites run in Chromium. Keep the tag in sync with playwright in pnpm-lock.yaml.
     container:
       image: mcr.microsoft.com/playwright:v1.61.0-noble
@@ -107,10 +117,47 @@ jobs:
         with:
           node-version: "24"
           cache: pnpm
+      - name: override-react
+        if: matrix.override
+        env:
+          REACT_VERSION: ${{ matrix.override }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const version = process.env.REACT_VERSION;
+            Object.assign(pkg.pnpm.overrides, { react: version, "react-dom": version });
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, "\t") + "\n");
+          '
       - name: install
-        run: pnpm install --frozen-lockfile
+        # An override changes the lockfile, so only the run without one can freeze it.
+        run: pnpm install ${{ matrix.override && '--no-frozen-lockfile' || '--frozen-lockfile' }}
+      - name: check-react-version
+        # Without this, an override that stops working would test the same React twice.
+        env:
+          REACT_MAJOR: ${{ matrix.react }}
+        run: |
+          for dir in packages/ui apps/docs; do
+            (cd "$dir" && node -e '
+              for (const name of ["react", "react-dom"]) {
+                const { version } = require(name);
+                console.log(process.cwd(), name, version);
+                if (version.split(".")[0] !== process.env.REACT_MAJOR) process.exit(1);
+              }
+            ')
+          done
       - name: test
         run: pnpm test
+  test:
+    # The ruleset on main requires a check named `test`, and a matrix job reports one per version.
+    needs: test-react
+    if: always() && github.event_name != 'pull_request_target'
+    runs-on: ubuntu-latest
+    steps:
+      - name: every-react-version-passed
+        env:
+          RESULT: ${{ needs.test-react.result }}
+        run: test "$RESULT" = success
   build:
     # Needs no secrets, so it runs on pull_request for every PR and skips the labeled rerun.
     if: github.event_name != 'pull_request_target'

@@ -11,7 +11,7 @@ type Row = { label: string };
  * One declared popover serving several rows, the shape a hover card over a table takes: the
  * handle says which row to show and where, and `children` renders that row.
  */
-function RowList({ openOn = 'click' }: { openOn?: 'click' | 'hover' }): JSX.Element {
+function RowList({ openOn = 'click' }: { openOn?: 'click' | 'hover' }): React.JSX.Element {
 	const card = usePopoverHandle<Row>();
 	const rows = ['alpha', 'beta', 'gamma'];
 
@@ -84,7 +84,7 @@ describe('Popover handle', () => {
 	});
 
 	it('positions against a DOMRect', async () => {
-		function AtARect(): JSX.Element {
+		function AtARect(): React.JSX.Element {
 			const handle = usePopoverHandle();
 
 			return (
@@ -109,7 +109,7 @@ describe('Popover handle', () => {
 	});
 
 	it('positions against an element that is not a trigger', async () => {
-		function AtAnElement(): JSX.Element {
+		function AtAnElement(): React.JSX.Element {
 			const handle = usePopoverHandle();
 			const row = useRef<HTMLDivElement>(null);
 
@@ -137,7 +137,7 @@ describe('Popover handle', () => {
 	it('reports every open and close, whichever caused it', async () => {
 		const changes: boolean[] = [];
 
-		function Reported(): JSX.Element {
+		function Reported(): React.JSX.Element {
 			const handle = usePopoverHandle((open) => changes.push(open));
 
 			return (
@@ -176,7 +176,7 @@ describe('Popover handle', () => {
 	});
 
 	it('closes a trigger-opened popover, for a form that just saved', async () => {
-		function SaveForm(): JSX.Element {
+		function SaveForm(): React.JSX.Element {
 			const handle = usePopoverHandle();
 
 			return (

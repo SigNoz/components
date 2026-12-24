@@ -110,7 +110,7 @@ describe('RadioGroup value rule', () => {
 		const user = userEvent.setup();
 		const logged = spyOnConsole();
 
-		function Controlled(): JSX.Element {
+		function Controlled(): React.JSX.Element {
 			const [value, setValue] = useState<string | undefined>(undefined);
 
 			return (

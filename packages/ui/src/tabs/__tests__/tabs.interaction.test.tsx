@@ -25,7 +25,7 @@ function getActivePanel(): Element | null {
 	return document.querySelector('[data-slot="tabs-panel"]:not([inert])');
 }
 
-function ControlledTabs({ onChange }: { onChange: (key: string) => void }): JSX.Element {
+function ControlledTabs({ onChange }: { onChange: (key: string) => void }): React.JSX.Element {
 	const [value, setValue] = useState('overview');
 
 	return (

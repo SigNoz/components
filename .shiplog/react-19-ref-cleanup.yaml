@@ -1,0 +1,4 @@
+change_type: fix
+component: ui
+note: On React 19, a callback ref that returns a cleanup function gets that cleanup run when the element goes away.
+prs: []

@@ -11,10 +11,10 @@ exports[`Input type error messages > prints a message that names the constraint 
   "Input.Password > enforces the pairing rules too > a disabled control has to say why": "TS2741: Property ''\`disabled\` needs \`disabledTooltip\`, a disabled control has to tell the user why it cannot be used'' is missing in type '{ disabled: true; }' but required in type 'ADisabledInputMustSayWhy'.",
   "Input.Password > rejects suffix, the toggle owns the slot > the toggle owns the suffix slot": "TS2322: Type 'Element' is not assignable to type 'never'.",
   "Input.Password > rejects type, the toggle owns it > the visibility toggle is what switches \`password\` and \`text\`": "TS2322: Type 'string' is not assignable to type 'never'.",
-  "Input.TextArea > rejects an input ref > the control is a textarea": "TS2322: Type 'RefObject<HTMLInputElement>' is not assignable to type 'RefObject<HTMLInputElement> & (LegacyRef<HTMLTextAreaElement> | undefined)'.
-    Type 'RefObject<HTMLInputElement>' is not assignable to type 'RefObject<HTMLInputElement> & ((instance: HTMLTextAreaElement | null) => void)'.
-      Type 'RefObject<HTMLInputElement>' is not assignable to type '(instance: HTMLTextAreaElement | null) => void'.
-        Type 'RefObject<HTMLInputElement>' provides no match for the signature '(instance: HTMLTextAreaElement | null): void'.",
+  "Input.TextArea > rejects an input ref > the control is a textarea": "TS2322: Type 'RefObject<HTMLInputElement | null>' is not assignable to type 'RefObject<HTMLInputElement | null> & (Ref<HTMLTextAreaElement> | undefined)'.
+    Type 'RefObject<HTMLInputElement | null>' is not assignable to type 'RefObject<HTMLInputElement | null> & ((instance: HTMLTextAreaElement | null) => void | (() => VoidOrUndefinedOnly))'.
+      Type 'RefObject<HTMLInputElement | null>' is not assignable to type '(instance: HTMLTextAreaElement | null) => void | (() => VoidOrUndefinedOnly)'.
+        Type 'RefObject<HTMLInputElement | null>' provides no match for the signature '(instance: HTMLTextAreaElement | null): void | (() => VoidOrUndefinedOnly)'.",
   "Input.TextArea > rejects prefix and suffix > adornments belong to a one-line field": "TS2322: Type 'Element' is not assignable to type 'never'.",
   "disabled and read-only pairing > a forwarded \`boolean | undefined\` still counts as disabled > a disabled control has to say why": "TS2741: Property ''\`disabled\` needs \`disabledTooltip\`, a disabled control has to tell the user why it cannot be used'' is missing in type '{ disabled: boolean | undefined; }' but required in type 'ADisabledInputMustSayWhy'.",
   "disabled and read-only pairing > disabled requires disabledTooltip > a disabled control has to say why": "TS2741: Property ''\`disabled\` needs \`disabledTooltip\`, a disabled control has to tell the user why it cannot be used'' is missing in type '{ disabled: true; }' but required in type 'ADisabledInputMustSayWhy'.",
@@ -28,9 +28,9 @@ exports[`Input type error messages > prints a message that names the constraint 
   "nullable > Input.Number takes nullable too, and keeps its number value > \`nullable\` only takes \`true\`": "TS2322: Type 'false' is not assignable to type 'true'.",
   "nullable > Input.Number takes nullable too, and keeps its number value > \`nullable\` only takes \`true\`, a \`boolean\` is not accepted": "TS2322: Type 'boolean' is not assignable to type 'true'.",
   "nullable > Input.Number takes nullable too, and keeps its number value > the value is a number, \`null\` while empty": "TS2322: Type 'string' is not assignable to type 'number'.",
-  "nullable > onChange stays the native event > the change event is native, it cannot report \`null\`": "TS2322: Type '(value: string | null) => void' is not assignable to type 'ChangeEventHandler<HTMLInputElement>'.
+  "nullable > onChange stays the native event > the change event is native, it cannot report \`null\`": "TS2322: Type '(value: string | null) => void' is not assignable to type 'ChangeEventHandler<HTMLInputElement, HTMLInputElement>'.
     Types of parameters 'value' and 'event' are incompatible.
-      Type 'ChangeEvent<HTMLInputElement>' is not assignable to type 'string'.",
+      Type 'ChangeEvent<HTMLInputElement, HTMLInputElement>' is not assignable to type 'string'.",
   "nullable > rejects a nullable decided at run time > \`nullable\` only takes \`true\`, a \`boolean\` is not accepted": "TS2322: Type 'boolean' is not assignable to type 'true'.",
   "nullable > rejects a nullable decided at run time > \`nullable\` only takes \`true\`, also without a \`null\` value": "TS2322: Type 'boolean' is not assignable to type 'true'.",
   "nullable > rejects a nullable decided at run time > \`nullable\` only takes \`true\`, on Input.Password too": "TS2322: Type 'boolean' is not assignable to type 'true'.",

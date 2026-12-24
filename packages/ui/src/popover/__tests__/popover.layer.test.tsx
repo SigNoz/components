@@ -44,7 +44,7 @@ describe('Popover layer', () => {
 
 	// There is no trigger to read, so the layer has to come from where the popup is being shown.
 	it('reads the layer from the element a handle shows it at', async () => {
-		function Menu(): JSX.Element {
+		function Menu(): React.JSX.Element {
 			const menu = usePopoverHandle();
 
 			return (
@@ -69,7 +69,7 @@ describe('Popover layer', () => {
 	});
 
 	it('reads the layer from the point a handle shows it at', async () => {
-		function Chart(): JSX.Element {
+		function Chart(): React.JSX.Element {
 			const menu = usePopoverHandle();
 
 			return (
@@ -98,7 +98,7 @@ describe('Popover layer', () => {
 
 	// A shared popup moves between the triggers of its handle without remounting, so it can slide.
 	it('reads the layer again when a shared popup moves to a trigger in another layer', async () => {
-		function Shared(): JSX.Element {
+		function Shared(): React.JSX.Element {
 			const card = usePopoverHandle<string>();
 
 			return (

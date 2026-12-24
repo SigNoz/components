@@ -124,7 +124,9 @@ export const BreadcrumbItemContent = forwardRef<HTMLElement, BreadcrumbItemConte
 		};
 		const handleClick = onClick ?? item.onClick;
 		const isLink = kind === BreadcrumbItemKind.Link;
-		const linkElement = item.render ?? createElement('a');
+		const linkElement = (item.render ?? createElement('a')) as ReactElement<
+			Record<string, unknown>
+		>;
 
 		// The props of the `render` element win over the ones of the content, so `href` and `target`
 		// go on the element itself, where the ones it leaves `undefined` take the ones of the crumb.
@@ -143,10 +145,10 @@ export const BreadcrumbItemContent = forwardRef<HTMLElement, BreadcrumbItemConte
 			props: { ...contentProps, ...(handleClick === undefined ? {} : { onClick: handleClick }) },
 		});
 
-		let element: ReactElement;
+		let element: ReactElement<{ id?: string }>;
 
 		if (link !== null) {
-			element = link;
+			element = link as ReactElement<{ id?: string }>;
 		} else if (kind === BreadcrumbItemKind.Button || kind === BreadcrumbItemKind.Menu) {
 			element = (
 				<button

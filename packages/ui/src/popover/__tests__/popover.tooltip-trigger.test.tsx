@@ -37,7 +37,7 @@ describe('Popover with a tooltipped trigger', () => {
 	});
 
 	it('opens from a handle the tooltipped button drives', async () => {
-		function Export(): JSX.Element {
+		function Export(): React.JSX.Element {
 			const menu = usePopoverHandle();
 
 			return (

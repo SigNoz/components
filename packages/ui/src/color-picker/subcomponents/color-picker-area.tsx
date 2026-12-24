@@ -3,7 +3,7 @@ import {
 	type KeyboardEvent,
 	type PointerEvent,
 	type ReactElement,
-	type RefObject,
+	type MutableRefObject,
 	useRef,
 	useState,
 } from 'react';
@@ -26,7 +26,7 @@ export type ColorPickerAreaProps = {
 	hsva: ColorPickerHsva;
 	hex: string | undefined;
 	isReadOnly: boolean;
-	saturationRef: RefObject<HTMLInputElement>;
+	saturationRef: MutableRefObject<HTMLInputElement | null>;
 	onChange: (hsva: ColorPickerHsva) => void;
 	onDragStart: () => boolean;
 	onDragMove: (change: Partial<ColorPickerHsva>) => void;

@@ -11,5 +11,5 @@ export function slot(root: ParentNode, name: string): HTMLElement | null {
  * renders of the same tree compare equal.
  */
 export function withoutGeneratedIds(html: string): string {
-	return html.replace(/:r[0-9a-z]+:/g, ':id:');
+	return html.replace(/(?::r[0-9a-z]+:|_r_[0-9a-z]+_)/g, ':id:');
 }

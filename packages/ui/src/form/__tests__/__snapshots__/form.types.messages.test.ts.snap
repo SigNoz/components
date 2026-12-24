@@ -20,10 +20,10 @@ exports[`Form type error messages > prints a message that names the constraint t
   "rejected props > the form never posts natively > \`method\` is for a page that reloads on submit, the submit goes through onSubmit": "TS2322: Type 'string' is not assignable to type 'never'.",
   "rejected props > the form never posts natively > \`target\` is for a page that reloads on submit, the submit goes through onSubmit": "TS2322: Type 'string' is not assignable to type 'never'.",
   "rejected props > the layout is one of the two > the label always sits above the control, there is no horizontal layout": "TS2322: Type '"horizontal"' is not assignable to type 'FormLayoutType | undefined'.",
-  "rejected props > the ref points at the form > the root is a form element, not a div": "TS2322: Type 'RefObject<HTMLDivElement>' is not assignable to type 'RefObject<HTMLDivElement> & (LegacyRef<HTMLFormElement> | undefined)'.
-    Type 'RefObject<HTMLDivElement>' is not assignable to type 'RefObject<HTMLDivElement> & ((instance: HTMLFormElement | null) => void)'.
-      Type 'RefObject<HTMLDivElement>' is not assignable to type '(instance: HTMLFormElement | null) => void'.
-        Type 'RefObject<HTMLDivElement>' provides no match for the signature '(instance: HTMLFormElement | null): void'.",
+  "rejected props > the ref points at the form > the root is a form element, not a div": "TS2322: Type 'RefObject<HTMLDivElement | null>' is not assignable to type 'RefObject<HTMLDivElement | null> & (Ref<HTMLFormElement> | undefined)'.
+    Type 'RefObject<HTMLDivElement | null>' is not assignable to type 'RefObject<HTMLDivElement | null> & ((instance: HTMLFormElement | null) => void | (() => VoidOrUndefinedOnly))'.
+      Type 'RefObject<HTMLDivElement | null>' is not assignable to type '(instance: HTMLFormElement | null) => void | (() => VoidOrUndefinedOnly)'.
+        Type 'RefObject<HTMLDivElement | null>' provides no match for the signature '(instance: HTMLFormElement | null): void | (() => VoidOrUndefinedOnly)'.",
   "submit and children > onReset takes the form event > the reset callback gets the form event, not the values": "TS2322: Type '(values: { email: string; }) => string' is not assignable to type '(event: FormEvent<HTMLFormElement>) => void'.
     Types of parameters 'values' and 'event' are incompatible.
       Property 'email' is missing in type 'FormEvent<HTMLFormElement>' but required in type '{ email: string; }'.",
