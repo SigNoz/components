@@ -96,6 +96,7 @@ describe('AlertStrip forwardRef', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
 
 		expect(ref).toHaveBeenCalledTimes(2);
-		expect(ref).toHaveBeenLastCalledWith(null);
+		// React 19 development builds pass extra `undefined` arguments on detach.
+		expect(ref.mock.lastCall?.[0]).toBeNull();
 	});
 });

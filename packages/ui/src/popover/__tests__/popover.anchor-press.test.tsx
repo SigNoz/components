@@ -9,7 +9,7 @@ import { usePopoverHandle } from '../use-popover-handle.js';
  * press on it as a press outside. For the field a typeahead belongs to that is the surface the
  * popup is for, and dismissing there would close it on the very press that opened it.
  */
-function Suggestions({ onOpenChange }: { onOpenChange?: () => void } = {}): JSX.Element {
+function Suggestions({ onOpenChange }: { onOpenChange?: () => void } = {}): React.JSX.Element {
 	const suggestions = usePopoverHandle();
 
 	return (

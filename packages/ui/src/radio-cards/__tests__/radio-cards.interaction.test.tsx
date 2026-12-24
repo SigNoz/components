@@ -250,7 +250,7 @@ describe('RadioCards interaction', () => {
 	it('follows a controlled value, and clears with null', async () => {
 		const user = userEvent.setup();
 
-		function Controlled(): JSX.Element {
+		function Controlled(): React.JSX.Element {
 			const [value, setValue] = useState<string | null>('logs');
 
 			return (
@@ -420,7 +420,7 @@ describe('RadioCards allowClear', () => {
 	it('hands null to a controlled group', async () => {
 		const user = userEvent.setup();
 
-		function Controlled(): JSX.Element {
+		function Controlled(): React.JSX.Element {
 			const [value, setValue] = useState<string | null>('metrics');
 
 			return (
@@ -861,7 +861,7 @@ describe('RadioCards.Multiple interaction', () => {
 	it('follows a controlled value', async () => {
 		const user = userEvent.setup();
 
-		function Controlled(): JSX.Element {
+		function Controlled(): React.JSX.Element {
 			const [value, setValue] = useState<string[]>(['traces']);
 
 			return (
@@ -884,7 +884,7 @@ describe('RadioCards.Multiple interaction', () => {
 		const user = userEvent.setup();
 		const items: RadioCardsItemType[] = [...ITEMS, { label: 'None', value: '' }];
 
-		function Group(): JSX.Element {
+		function Group(): React.JSX.Element {
 			const [value, setValue] = useState<string[]>([]);
 
 			return isControlled ? (

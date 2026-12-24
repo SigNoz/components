@@ -130,7 +130,7 @@ describe('ToggleGroup single nullable', () => {
 		const logged = spyOnConsole();
 		const reported: Array<string | null> = [];
 
-		function Controlled(): JSX.Element {
+		function Controlled(): React.JSX.Element {
 			const [value, setValue] = useState<string | null>(null);
 
 			return (
@@ -399,7 +399,7 @@ describe('ToggleGroup multiple nullable', () => {
 		const logged = spyOnConsole();
 		const reported: string[][] = [];
 
-		function Controlled(): JSX.Element {
+		function Controlled(): React.JSX.Element {
 			const [value, setValue] = useState<string[] | null>(null);
 
 			return (

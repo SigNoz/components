@@ -18,7 +18,7 @@ function rects(): DOMRect[] {
 	return screen.getAllByRole('radio').map((card) => card.getBoundingClientRect());
 }
 
-function renderIn(width: number, element: JSX.Element): void {
+function renderIn(width: number, element: React.JSX.Element): void {
 	render(<div style={{ width }}>{element}</div>);
 }
 

@@ -8,7 +8,7 @@ import { Select } from '../select.js';
 import { FRAMEWORKS } from './select.test-utils.js';
 
 function withoutIds(html: string): string {
-	return html.replace(/(base-ui-)?:r[0-9a-z]+:/g, ':id:');
+	return html.replace(/(base-ui-)?(?::r[0-9a-z]+:|_r_[0-9a-z]+_)/g, ':id:');
 }
 
 describe('SelectField', () => {
@@ -363,7 +363,7 @@ describe('SelectField', () => {
 	it('picks a row and reports a string, controlled and uncontrolled', async () => {
 		const onChange = vi.fn();
 
-		function Controlled(): JSX.Element {
+		function Controlled(): React.JSX.Element {
 			const [value, setValue] = useState<string | undefined>(undefined);
 
 			return (

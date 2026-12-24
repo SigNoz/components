@@ -3,8 +3,8 @@
 exports[`Drawer type error messages > prints a message that names the constraint that failed 1`] = `
 {
   "Drawer container > rejects a container that is not an element or a ref > \`container\` takes the element, not a selector": "TS2322: Type 'string' is not assignable to type 'HTMLElement | ShadowRoot | RefObject<HTMLElement | ShadowRoot | null> | null | undefined'.",
-  "Drawer controlled trail > rejects a step with no title > a step of \`trail\` names its own \`title\`": "TS2322: Type '{ icon: JSX.Element; }' is not assignable to type 'DrawerTrailStepType'.
-    Property 'title' is missing in type '{ icon: JSX.Element; }' but required in type '{ title: ReactNode; }'.",
+  "Drawer controlled trail > rejects a step with no title > a step of \`trail\` names its own \`title\`": "TS2322: Type '{ icon: React.JSX.Element; }' is not assignable to type 'DrawerTrailStepType'.
+    Property 'title' is missing in type '{ icon: React.JSX.Element; }' but required in type '{ title: ReactNode; }'.",
   "Drawer controlled trail > rejects a trail with no onTrailSelect > a press on an earlier step of \`trail\` asks you to show it": "TS2741: Property ''a press on an earlier step of \`trail\` asks you to show it: pass \`onTrailSelect(index, reason)\` and render that step'' is missing in type '{ children: string; type: "inspector"; stack: "breadcrumb"; trail: { title: string; }[]; open: true; onClose: () => void; title: string; }' but required in type 'ATrailNeedsOnTrailSelect'.",
   "Drawer controlled trail > rejects onTrailSelect with no trail > \`onTrailSelect\` reports a press on a step of \`trail\`": "TS2741: Property ''\`onTrailSelect\` reports a press on a step of \`trail\`: pass the \`trail\`, or drop it'' is missing in type '{ children: string; type: "inspector"; stack: "breadcrumb"; onTrailSelect: () => void; open: true; onClose: () => void; title: string; }' but required in type 'OnTrailSelectNeedsATrail'.",
   "Drawer handle > rejects a handle that is not a DialogHandle > a PopupHandle shows a popover, not a drawer": "TS2741: Property 'open' is missing in type 'PopupHandle<Row>' but required in type 'DialogHandle<NoHandle>'.",

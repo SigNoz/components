@@ -35,8 +35,7 @@ afterEach(() => {
 
 describe('Breadcrumb collapsed crumbs on React 19', () => {
 	it('pass `inert` as `true`, since React 19 reads the empty string as `false`', () => {
-		// The installed React DOM is 18, which drops a boolean `inert` with a warning. Only the props
-		// the crumbs hand over are asserted, so the warning is not.
+		// React DOM 18 drops a boolean `inert` with a warning, so only the props are asserted.
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 
 		render(<Breadcrumb items={TRAIL} maxVisible={3} />);
