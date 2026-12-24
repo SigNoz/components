@@ -1,4 +1,4 @@
-import { type FocusEvent, type RefObject, useEffect, useRef } from 'react';
+import { type FocusEvent, type MutableRefObject, useEffect, useRef } from 'react';
 import { containsNode } from './focus-leave.js';
 
 /**
@@ -37,8 +37,8 @@ import { containsNode } from './focus-leave.js';
 export function useControlBlur<Root extends HTMLElement = HTMLDivElement>(
 	onBlur: ((event: FocusEvent<HTMLElement>) => void) | undefined,
 ): {
-	rootRef: RefObject<Root | null>;
-	popupRef: RefObject<HTMLDivElement | null>;
+	rootRef: MutableRefObject<Root | null>;
+	popupRef: MutableRefObject<HTMLDivElement | null>;
 	handleBlur: (event: FocusEvent<HTMLElement>) => void;
 	handleFocus: () => void;
 	trackOpenChange: (open: boolean, reason: string) => void;

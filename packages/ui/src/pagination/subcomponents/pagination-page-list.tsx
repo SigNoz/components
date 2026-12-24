@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode, MutableRefObject } from 'react';
 import { partTestId } from '../../lib/utils.js';
 import styles from '../pagination.module.scss';
 import { getPageSlots } from '../utils.js';
@@ -17,8 +17,8 @@ export type PaginationPageListProps = {
 	disabled: boolean;
 	disabledTooltip: ReactNode;
 	testId: string | undefined;
-	previousRef: RefObject<HTMLButtonElement | null>;
-	nextRef: RefObject<HTMLButtonElement | null>;
+	previousRef: MutableRefObject<HTMLButtonElement | null>;
+	nextRef: MutableRefObject<HTMLButtonElement | null>;
 	registerPage: (page: number, node: HTMLElement | null) => void;
 	onSelectPage: (page: number) => void;
 	onPrevious: () => void;

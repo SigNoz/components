@@ -1,4 +1,4 @@
-import { type RefObject, useRef } from 'react';
+import { type MutableRefObject, useRef } from 'react';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import type { PaginationVariant } from './types.js';
 
@@ -8,7 +8,7 @@ import type { PaginationVariant } from './types.js';
 export type PaginationFocusTarget = 'page' | 'previous' | 'next';
 
 type UsePaginationFocusOptions = {
-	root: RefObject<HTMLElement | null>;
+	root: MutableRefObject<HTMLElement | null>;
 	variant: PaginationVariant;
 	page: number;
 	hasPrevious: boolean;
@@ -20,8 +20,8 @@ type UsePaginationFocusOptions = {
  * @access private
  */
 export type PaginationFocus = {
-	previousRef: RefObject<HTMLButtonElement | null>;
-	nextRef: RefObject<HTMLButtonElement | null>;
+	previousRef: MutableRefObject<HTMLButtonElement | null>;
+	nextRef: MutableRefObject<HTMLButtonElement | null>;
 	registerPage: (page: number, node: HTMLElement | null) => void;
 	follow: (target: PaginationFocusTarget, to: number) => void;
 };
