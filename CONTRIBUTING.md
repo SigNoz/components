@@ -39,6 +39,10 @@ Chromatic uploads) and the story tests import the built `dist`, which the `vite 
 | `pnpm -F @signozhq/ui tokens:check` | Fail if the token tables are stale | Same check as `lint-staged` and CI |
 | `pnpm clean` | Remove every `node_modules` and `dist` | |
 
+CI runs both test suites on React 18.2.0 and on React 19. The repo installs React 19. To reproduce a
+React 18 failure, add `"react": "18.2.0"` and `"react-dom": "18.2.0"` to `pnpm.overrides` in the root
+`package.json`, run `pnpm install` and `pnpm test`, and do not commit that change.
+
 ### CSS Modules keyframe edge case
 
 CSS Modules hashes `@keyframes` names locally (e.g., `spin` becomes `spin_abc123`). However, keyframe names inside `var()` fallbacks are treated as raw strings and not hashed:
