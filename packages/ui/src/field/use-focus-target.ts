@@ -1,5 +1,5 @@
 import { type Ref, type RefCallback, useCallback, useRef } from 'react';
-import { setRef } from '../lib/merge-refs.js';
+import { attachRef } from '../lib/merge-refs.js';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 
 /**
@@ -20,18 +20,26 @@ export function useFocusTarget<T>(ref: Ref<T> | null): RefCallback<HTMLElement> 
 	const nodeRef = useRef<T | null>(null);
 	const activeRef = useRef<Ref<T> | null>(null);
 
+	const detachRef = useRef<(() => void) | undefined>(undefined);
+
 	useIsomorphicLayoutEffect(() => {
 		activeRef.current = ref;
-		setRef(ref, nodeRef.current);
+
+		if (ref !== null && nodeRef.current !== null) {
+			detachRef.current = attachRef(ref, nodeRef.current);
+		}
 
 		return () => {
 			activeRef.current = null;
-			setRef(ref, null);
+			detachRef.current?.();
+			detachRef.current = undefined;
 		};
 	}, [ref]);
 
 	return useCallback((node: HTMLElement | null) => {
 		nodeRef.current = node as T | null;
-		setRef(activeRef.current, node as T | null);
+		detachRef.current?.();
+		detachRef.current =
+			node === null ? undefined : attachRef(activeRef.current, node as unknown as T);
 	}, []);
 }

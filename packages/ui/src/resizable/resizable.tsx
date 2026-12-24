@@ -1,7 +1,7 @@
 import { Fragment, forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { Group, type GroupImperativeHandle, type Layout } from 'react-resizable-panels';
 import { isBlankText } from '../lib/blank-text.js';
-import { setRef } from '../lib/merge-refs.js';
+import { attachRef } from '../lib/merge-refs.js';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import { partTestId, type RejectedProps } from '../lib/utils.js';
 import styles from './resizable.module.scss';
@@ -180,11 +180,9 @@ export const Resizable = forwardRef<HTMLDivElement, ResizableProps>(function Res
 	// The library wraps `elementRef` in a callback that never changes, so React would never hand a
 	// new `ref` the node, or an old one `null`.
 	useIsomorphicLayoutEffect(() => {
-		setRef(ref, rootRef.current);
-
-		return () => {
-			setRef(ref, null);
-		};
+		if (rootRef.current !== null) {
+			return attachRef(ref, rootRef.current);
+		}
 	}, [ref]);
 
 	// The library throws on two panels with the same id.
