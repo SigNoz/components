@@ -3,7 +3,7 @@ import { joinIdRefs } from '../../lib/utils.js';
 import {
 	hasTooltipContent,
 	TooltipContentStackProvider,
-	useTooltipContentStackEntries,
+	useHasTooltipContentStackEntries,
 } from '../tooltip-content-stack-context.js';
 import { TooltipTriggerProvider, useIsInsideTooltipTrigger } from '../tooltip-trigger-context.js';
 import { useTooltipLazyOpen } from '../use-tooltip-lazy-open.js';
@@ -78,8 +78,8 @@ function TooltipLazyAnchorParts({
 	openOnFocus = false,
 	children,
 }: TooltipLazyAnchorProps): React.ReactNode {
-	const entries = useTooltipContentStackEntries();
-	const hasContent = hasTooltipContent(content) || entries.length > 0;
+	const hasStackedEntries = useHasTooltipContentStackEntries();
+	const hasContent = hasTooltipContent(content) || hasStackedEntries;
 	const generatedId = React.useId();
 	const contentId = contentProps?.id ?? generatedId;
 	const tooltip = useTooltipLazyOpen(hasContent);
