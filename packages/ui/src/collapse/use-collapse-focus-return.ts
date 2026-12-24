@@ -12,8 +12,8 @@ import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.j
  * @access private
  */
 export function useCollapseFocusReturn(open: boolean): {
-	triggerRef: RefObject<HTMLButtonElement>;
-	panelRef: RefObject<HTMLDivElement>;
+	triggerRef: RefObject<HTMLButtonElement | null>;
+	panelRef: RefObject<HTMLDivElement | null>;
 	panelFocusProps: {
 		onFocus: () => void;
 		onBlur: (event: FocusEvent<HTMLDivElement>) => void;

@@ -8,7 +8,7 @@ import type { PaginationVariant } from './types.js';
 export type PaginationFocusTarget = 'page' | 'previous' | 'next';
 
 type UsePaginationFocusOptions = {
-	root: RefObject<HTMLElement>;
+	root: RefObject<HTMLElement | null>;
 	variant: PaginationVariant;
 	page: number;
 	hasPrevious: boolean;
@@ -20,8 +20,8 @@ type UsePaginationFocusOptions = {
  * @access private
  */
 export type PaginationFocus = {
-	previousRef: RefObject<HTMLButtonElement>;
-	nextRef: RefObject<HTMLButtonElement>;
+	previousRef: RefObject<HTMLButtonElement | null>;
+	nextRef: RefObject<HTMLButtonElement | null>;
 	registerPage: (page: number, node: HTMLElement | null) => void;
 	follow: (target: PaginationFocusTarget, to: number) => void;
 };

@@ -37,8 +37,8 @@ import { containsNode } from './focus-leave.js';
 export function useControlBlur<Root extends HTMLElement = HTMLDivElement>(
 	onBlur: ((event: FocusEvent<HTMLElement>) => void) | undefined,
 ): {
-	rootRef: RefObject<Root>;
-	popupRef: RefObject<HTMLDivElement>;
+	rootRef: RefObject<Root | null>;
+	popupRef: RefObject<HTMLDivElement | null>;
 	handleBlur: (event: FocusEvent<HTMLElement>) => void;
 	handleFocus: () => void;
 	trackOpenChange: (open: boolean, reason: string) => void;

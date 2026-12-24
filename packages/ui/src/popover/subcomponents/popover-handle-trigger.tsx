@@ -54,7 +54,7 @@ export function PopoverHandleTrigger<Payload>({
 	const generatedId = useId();
 	// The id Base UI tracks the trigger by. The element's own id would replace it, since the props
 	// of the `render` element win.
-	const id = children.props.id ?? generatedId;
+	const id = (children as ReactElement<{ id?: string }>).props.id ?? generatedId;
 	const focus = usePopoverPreviewFocus(handle, id, delay);
 	const [element, setElement] = useState<HTMLElement | null>(null);
 

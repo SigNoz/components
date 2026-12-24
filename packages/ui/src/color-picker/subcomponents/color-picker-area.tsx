@@ -26,7 +26,7 @@ export type ColorPickerAreaProps = {
 	hsva: ColorPickerHsva;
 	hex: string | undefined;
 	isReadOnly: boolean;
-	saturationRef: RefObject<HTMLInputElement>;
+	saturationRef: RefObject<HTMLInputElement | null>;
 	onChange: (hsva: ColorPickerHsva) => void;
 	onDragStart: () => boolean;
 	onDragMove: (change: Partial<ColorPickerHsva>) => void;

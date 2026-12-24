@@ -13,8 +13,8 @@ export type PaginationCompactControlsProps = {
 	disabled: boolean;
 	disabledTooltip: ReactNode;
 	testId: string | undefined;
-	previousRef: RefObject<HTMLButtonElement>;
-	nextRef: RefObject<HTMLButtonElement>;
+	previousRef: RefObject<HTMLButtonElement | null>;
+	nextRef: RefObject<HTMLButtonElement | null>;
 	onPrevious: () => void;
 	onNext: () => void;
 };

@@ -20,7 +20,7 @@ export type PaginationArrowProps = {
 	blocked: boolean;
 	disabledTooltip: ReactNode;
 	testId: string | undefined;
-	buttonRef: RefObject<HTMLButtonElement>;
+	buttonRef: RefObject<HTMLButtonElement | null>;
 	onPress: () => void;
 };
 

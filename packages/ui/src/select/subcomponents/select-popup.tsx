@@ -15,7 +15,7 @@ import { SelectRows } from './select-rows.js';
  * @access private
  */
 export type SelectPopupProps = {
-	popupRef: RefObject<HTMLDivElement>;
+	popupRef: RefObject<HTMLDivElement | null>;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
 	trigger: Element | null;
 	accessibleName: string | undefined;

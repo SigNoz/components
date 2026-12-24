@@ -31,7 +31,7 @@ import { type ComboboxVirtualScroller, ComboboxVirtualRows } from './combobox-vi
  * @access private
  */
 export type ComboboxPopupProps = {
-	popupRef: RefObject<HTMLDivElement>;
+	popupRef: RefObject<HTMLDivElement | null>;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
 	trigger: Element | null;
 	accessibleName: string | undefined;

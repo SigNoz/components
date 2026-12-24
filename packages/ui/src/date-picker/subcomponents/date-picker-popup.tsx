@@ -26,7 +26,7 @@ const CALENDAR_COMPONENTS = { DayButton: DatePickerDayButton };
  */
 export type DatePickerPopupProps = {
 	trigger: Element | null;
-	popupRef: RefObject<HTMLDivElement>;
+	popupRef: RefObject<HTMLDivElement | null>;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
 	onFocus: () => void;
 	container: DatePickerImplProps['container'];

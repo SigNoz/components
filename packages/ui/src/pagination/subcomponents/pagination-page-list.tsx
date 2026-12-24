@@ -17,8 +17,8 @@ export type PaginationPageListProps = {
 	disabled: boolean;
 	disabledTooltip: ReactNode;
 	testId: string | undefined;
-	previousRef: RefObject<HTMLButtonElement>;
-	nextRef: RefObject<HTMLButtonElement>;
+	previousRef: RefObject<HTMLButtonElement | null>;
+	nextRef: RefObject<HTMLButtonElement | null>;
 	registerPage: (page: number, node: HTMLElement | null) => void;
 	onSelectPage: (page: number) => void;
 	onPrevious: () => void;

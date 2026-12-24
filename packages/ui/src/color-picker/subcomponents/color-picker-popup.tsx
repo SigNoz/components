@@ -32,7 +32,7 @@ import { ColorPickerStrip } from './color-picker-strip.js';
  * @access private
  */
 export type ColorPickerPopupProps = {
-	popupRef: RefObject<HTMLDivElement>;
+	popupRef: RefObject<HTMLDivElement | null>;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
 	popupId: string;
 	triggerId: string;
