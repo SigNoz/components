@@ -28,7 +28,7 @@ exports[`Breadcrumb type error messages > prints a message that names the constr
   "items written inline > require a title > a crumb without a title has nothing to draw": "TS2741: Property 'title' is missing in type '{ href: string; }' but required in type 'BreadcrumbItemType'.",
   "preview > is not a field of an entry of a menu > an entry of a menu has no card": "TS2353: Object literal may only specify known properties, and 'preview' does not exist in type 'BreadcrumbDropdownItem'.",
   "preview > is not a prop of the trail > \`preview\` belongs to a crumb in \`items\`": "TS2322: Type 'Element' is not assignable to type 'never'.",
-  "render > rejects a function, the element is the crumb itself > \`render\` is an element, not a function that draws one": "TS2322: Type '() => React.JSX.Element' is not assignable to type 'ReactElement<unknown, string | JSXElementConstructor<any>>'.",
+  "render > rejects a function, the element is the crumb itself > \`render\` is an element, not a function that draws one": "TS2322: Type '() => JSX.Element' is not assignable to type 'ReactElement<unknown, string | JSXElementConstructor<any>>'.",
   "render > rejects a target that is not text > \`target\` is a string": "TS2322: Type 'boolean' is not assignable to type 'string'.",
   "render > rejects text, which is not an element > \`render\` is an element, not text": "TS2322: Type 'string' is not assignable to type 'ReactElement<unknown, string | JSXElementConstructor<any>>'.",
   "root props > rejects a maxVisible that is not a number > \`maxVisible\` counts crumbs": "TS2322: Type 'string' is not assignable to type 'number'.",
