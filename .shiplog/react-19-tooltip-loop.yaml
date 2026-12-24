@@ -1,4 +1,4 @@
 change_type: fix
-component: tooltip
+component: ui
 note: A `Tooltip` around a component that shows a tooltip of its own no longer renders forever on React 19.
 prs: []
