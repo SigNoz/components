@@ -66,6 +66,7 @@ const TooltipAnchorParts = React.forwardRef<HTMLButtonElement, TooltipAnchorProp
 		const hasStackedEntries = useHasTooltipContentStackEntries();
 		const hasContent = hasTooltipContent(content) || (!stacked && hasStackedEntries);
 		const [trigger, setTrigger] = React.useState<HTMLButtonElement | null>(null);
+		// Kept for identity: React detaches and attaches a ref that changes, and that sets `trigger`.
 		const triggerRef = React.useMemo(() => mergeRefs<HTMLButtonElement>(setTrigger, ref), [ref]);
 
 		return (

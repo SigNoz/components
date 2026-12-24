@@ -69,10 +69,6 @@ export function attachRef<T>(ref: Ref<T> | undefined, node: T): () => void {
 	);
 }
 
-// React 18 keeps the ref of an element next to its props, React 19 inside them. Probing both
-// flags it as accessed: React 18 warns on `props.ref`, React 19 on `element.ref`. So pick the
-// one the running version owns instead.
-
 /**
  * The `ref` an element was created with, for a component that clones the element with a ref of
  * its own: `cloneElement` replaces that ref, so the two have to be merged first.
@@ -80,6 +76,9 @@ export function attachRef<T>(ref: Ref<T> | undefined, node: T): () => void {
  * @access private
  */
 export function getElementRef<T>(element: ReactElement): Ref<T> | undefined {
+	// React 18 keeps the ref of an element next to its props, React 19 inside them. Probing both
+	// flags it as accessed: React 18 warns on `props.ref`, React 19 on `element.ref`. So pick the
+	// one the running version owns instead.
 	if (ReactMajor >= 19) {
 		return (element.props as { ref?: Ref<T> }).ref;
 	}
