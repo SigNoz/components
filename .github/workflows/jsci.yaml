@@ -14,40 +14,32 @@ permissions:
   contents: read
 
 jobs:
-  fmt:
-    # Primus needs PRIMUS_APP_ID and PRIMUS_PRIVATE_KEY. pull_request gives Dependabot PRs only
-    # the Dependabot secrets, so both keys are also stored there. Forks get no secrets at all:
-    # a maintainer copies the fork's branch to this repo and opens a PR from it to run these checks.
-    if: &primus-gate github.event_name == 'push' || ! github.event.pull_request.head.repo.fork
-    permissions:
-      contents: read
-      id-token: write
-    uses: signoz/primus.workflows/.github/workflows/js-fmt.yaml@main
-    secrets: inherit
-    with: &primus-inputs
-      PRIMUS_REF: main
-      NODE_VERSION: "24"
-      JS_SRC: .
-      JS_PKG_MANAGER: pnpm
-      # Same as devEngines.packageManager in package.json. Primus runs setup-node before
-      # pnpm, and setup-node fails to find pnpm when package.json has a packageManager field.
-      PNPM_VERSION: 10.30.3
-  lint:
-    if: *primus-gate
-    permissions:
-      contents: read
-      id-token: write
-    uses: signoz/primus.workflows/.github/workflows/js-lint.yaml@main
-    secrets: inherit
-    with: *primus-inputs
-  type-check:
-    if: *primus-gate
-    permissions:
-      contents: read
-      id-token: write
-    uses: signoz/primus.workflows/.github/workflows/js-type-check.yaml@main
-    secrets: inherit
-    with: *primus-inputs
+  check:
+    # Runs the package.json scripts directly instead of the primus workflows, which mint an
+    # org-wide app token only to fetch a Makefile. Needs no secrets, so Dependabot and fork
+    # PRs run it too. The name keeps the required check names: fmt / js, lint / js, type-check / js.
+    name: ${{ matrix.task }} / js
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [fmt, lint, type-check]
+    steps:
+      - name: self-checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install-pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - name: node-install
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          cache: pnpm
+      - name: install
+        run: pnpm install --frozen-lockfile
+      - name: run
+        run: pnpm ${{ matrix.task }}
   test:
     runs-on: ubuntu-latest
     # Both suites run in Chromium. Keep the tag in sync with playwright in pnpm-lock.yaml.
