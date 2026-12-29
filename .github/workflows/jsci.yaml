@@ -15,9 +15,6 @@ permissions:
 
 jobs:
   check:
-    # Runs the package.json scripts directly instead of the primus workflows, which mint an
-    # org-wide app token only to fetch a Makefile. Needs no secrets, so Dependabot and fork
-    # PRs run it too. The name keeps the required check names: fmt / js, lint / js, type-check / js.
     name: ${{ matrix.task }} / js
     runs-on: ubuntu-latest
     strategy:
