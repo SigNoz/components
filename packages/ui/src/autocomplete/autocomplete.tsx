@@ -1,9 +1,9 @@
 import { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
 import {
-	forwardRef,
 	type KeyboardEvent,
 	type ReactElement,
 	type RefAttributes,
+	forwardRef,
 	useRef,
 	useState,
 } from 'react';
@@ -136,7 +136,7 @@ const AutocompleteImpl = forwardRef<
 	const open = (forcedOpen || openState) && hasContent && !isInert;
 	const isRowHighlightedRef = useRef(false);
 	// The row the user moved to, not the first one `autoHighlight` marks.
-	const reachedRowRef = useRef<string>();
+	const reachedRowRef = useRef<string | undefined>(undefined);
 	const highlightsFirstRow = autoHighlight && isTyping && text.trim() !== '';
 
 	// Base UI has no way to drop a highlight, and keeps some that `Enter` must not pick. It drops the

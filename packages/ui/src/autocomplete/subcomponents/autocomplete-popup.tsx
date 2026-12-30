@@ -1,5 +1,5 @@
 import { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
-import type { CSSProperties, FocusEvent, ReactNode, RefObject } from 'react';
+import type { CSSProperties, FocusEvent, MutableRefObject, ReactNode } from 'react';
 import { toCssLength } from '../../lib/css-length.js';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
@@ -16,8 +16,8 @@ import { AutocompleteRows } from './autocomplete-rows.js';
  * @access private
  */
 export type AutocompletePopupProps = {
-	popupRef: RefObject<HTMLDivElement>;
-	frameRef: RefObject<HTMLDivElement>;
+	popupRef: MutableRefObject<HTMLDivElement | null>;
+	frameRef: MutableRefObject<HTMLDivElement | null>;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
 	accessibleName: string | undefined;
 	labelledBy: string | undefined;
@@ -140,7 +140,7 @@ function AutocompletePositioner({
 	frameRef,
 	children,
 }: {
-	frameRef: RefObject<HTMLDivElement>;
+	frameRef: MutableRefObject<HTMLDivElement | null>;
 	children: ReactNode;
 }): ReactNode {
 	const layerStyle = useLayerZIndex(frameRef, 'var(--autocomplete-z-index, 50)');

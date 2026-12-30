@@ -34,7 +34,7 @@ export function useCommittedText(
 	/**
 	 * The text the user wrote or picked, until the parent answers it.
 	 */
-	const requestedRef = useRef<string>();
+	const requestedRef = useRef<string | undefined>(undefined);
 	const commitsRequestedRef = useRef(false);
 
 	function edit(next: string, change: () => void): void {
