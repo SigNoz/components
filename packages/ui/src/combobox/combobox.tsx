@@ -652,6 +652,17 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			setOpenState(false);
 		}
 
+		// Base UI keeps the popup mounted while closed, with its scroll offset. From that offset the next
+		// open would bring the highlighted row in with the least movement, and leave a heading above it
+		// out. Called while the popup is laid out: a hidden element ignores the write.
+		function scrollToStart(): void {
+			const viewport = popupRef.current?.querySelector('[data-slot="combobox-viewport"]');
+
+			if (viewport) {
+				viewport.scrollTop = 0;
+			}
+		}
+
 		function handleOpenChange(nextOpen: boolean, eventDetails: ComboboxChangeDetails): void {
 			if (nextOpen && isInert) {
 				eventDetails.cancel();
@@ -673,6 +684,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			trackOpenChange(nextOpen, eventDetails.reason);
 
 			if (nextOpen) {
+				// The exit animation of the last close may still run.
+				scrollToStart();
 				setKeptValues(NO_VALUES);
 				setRowToHighlight(null);
 				setOpenState(true);
@@ -744,6 +757,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						// after a pick, and it does not know about the text a hint wrote since.
 						if (!isOpen) {
 							changeQuery('');
+							scrollToStart();
 							setHeldOrder(NO_HELD_ORDER);
 							setKeptValues(NO_VALUES);
 						}
