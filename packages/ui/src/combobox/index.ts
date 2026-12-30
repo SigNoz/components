@@ -156,6 +156,8 @@
  * | `--combobox-item-gap` | `var(--spacing-2)` |
  * | `--combobox-item-highlighted-background-color` | `var(--combobox-item-background-hover)` |
  * | `--combobox-item-highlighted-color` | `var(--combobox-item-label-hover)` |
+ * | `--combobox-item-highlighted-forced-colors-outline` | `2px solid Highlight` |
+ * | `--combobox-item-highlighted-forced-colors-outline-offset` | `-2px` |
  * | `--combobox-item-highlighted-icon-color` | `var(--combobox-item-icon-hover)` |
  * | `--combobox-item-icon` | `-` |
  * | `--combobox-item-icon-color` | `var(--combobox-item-icon)` |

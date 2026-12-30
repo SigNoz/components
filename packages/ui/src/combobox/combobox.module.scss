@@ -658,6 +658,13 @@
   .combobox__trigger:not(:focus-visible) {
     outline-style: none;
   }
+
+  // They also drop the fill that marks the highlighted row. The outline is drawn inside the row,
+  // since the viewport clips what goes past it. A disabled row gets it too: the arrow keys stop there.
+  .combobox__item[data-highlighted] {
+    outline: var(--combobox-item-highlighted-forced-colors-outline, 2px solid Highlight);
+    outline-offset: var(--combobox-item-highlighted-forced-colors-outline-offset, -2px);
+  }
 }
 
 .combobox__group {
