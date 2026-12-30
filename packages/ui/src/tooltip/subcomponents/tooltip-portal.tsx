@@ -1,7 +1,7 @@
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import type * as React from 'react';
 import { usePopupContainer } from '../../lib/popup-container.js';
-import { popupEventBoundary } from '../../lib/popup-event-boundary.js';
+import { usePopupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { useTooltipConfig } from '../tooltip-config-context.js';
 
 /**
@@ -14,6 +14,7 @@ export type TooltipPortalProps = React.ComponentPropsWithoutRef<typeof TooltipPr
  */
 export function TooltipPortal({ container, ...props }: TooltipPortalProps): React.ReactNode {
 	const config = useTooltipConfig();
+	const eventBoundary = usePopupEventBoundary();
 	const popupContainer = usePopupContainer();
 	// The dialog around the tooltip, if any, comes last: its container is a default, the other
 	// two are asked for.
@@ -21,7 +22,7 @@ export function TooltipPortal({ container, ...props }: TooltipPortalProps): Reac
 
 	return (
 		<TooltipPrimitive.Portal
-			{...popupEventBoundary}
+			{...eventBoundary}
 			container={container === undefined ? inherited : container}
 			{...props}
 		/>

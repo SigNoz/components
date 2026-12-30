@@ -153,6 +153,10 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 		requestClose,
 	});
 	const isModal = layerType === 'task';
+	// Base UI stops the arrow keys, `Home` and `End` at every popup. An inspector leaves the page
+	// usable, so its shortcuts get them, and so does a modal with only inspectors open over it. Any
+	// other modal keeps its own keys and those of its popups. A drawer nested in it decides for itself.
+	const keepsPageKeys = isModal && !coveredByInspector;
 	useReportModalLayer(isOpen && isModal);
 
 	return (
@@ -175,6 +179,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 					className={styles['drawer__layer']}
 					slot="drawer-layer"
 					zIndex="var(--drawer-z-index, 50)"
+					keepsPageKeys={keepsPageKeys ? 'popups' : 'none'}
 				>
 					{isTask && !inTrail ? (
 						<DrawerPrimitive.Backdrop
@@ -207,11 +212,7 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 							// may not undo the modal.
 							style={stackStyle}
 							aria-modal={isModal ? 'true' : undefined}
-							// Base UI stops the arrow keys, `Home` and `End` at every popup. An inspector leaves the
-							// page usable, so its shortcuts get them, and so does a modal with only inspectors open
-							// over it. Any other modal keeps its own keys. Those of a drawer nested in it never get
-							// here: `popupEventBoundary` ends them at that drawer, which already decided.
-							onKeyDown={isModal && !coveredByInspector ? undefined : letPageKeysThrough}
+							onKeyDown={keepsPageKeys ? undefined : letPageKeysThrough}
 							data-testid={testId}
 							data-type={resolvedType}
 							data-width={width}

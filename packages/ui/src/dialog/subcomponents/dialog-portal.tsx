@@ -1,6 +1,6 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { createContext, type ReactNode, useContext, useRef } from 'react';
-import { popupEventBoundary } from '../../lib/popup-event-boundary.js';
+import { useDialogEventBoundary } from '../../lib/popup-event-boundary.js';
 import { DialogContainerContext } from '../dialog-container-context.js';
 import type { DialogProps } from '../types.js';
 
@@ -35,6 +35,7 @@ export function DialogPortal({
 	container: DialogProps['container'];
 	children: ReactNode;
 }): ReactNode {
+	const eventBoundary = useDialogEventBoundary();
 	const parentPortalNode = useContext(DialogPortalNodeContext);
 	const isParentInContainer = useContext(DialogContainerContext);
 	const portalNode = useRef<HTMLDivElement | null>(null);
@@ -43,7 +44,7 @@ export function DialogPortal({
 		<DialogContainerContext.Provider value={isParentInContainer || container !== undefined}>
 			<DialogPortalNodeContext.Provider value={portalNode}>
 				<DialogPrimitive.Portal
-					{...popupEventBoundary}
+					{...eventBoundary}
 					ref={portalNode}
 					container={container === undefined ? parentPortalNode : container}
 				>

@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { toCssLength } from '../lib/css-length.js';
 import { useReportModalLayer } from '../lib/modal-layer.js';
-import { popupEventBoundary } from '../lib/popup-event-boundary.js';
+import { useDialogEventBoundary } from '../lib/popup-event-boundary.js';
 import type { RejectedProps } from '../lib/utils.js';
 import styles from './command.module.scss';
 import { CommandLayer } from './subcomponents/command-layer.js';
@@ -33,6 +33,7 @@ const CommandImpl = forwardRef<HTMLDivElement, CommandProps & RejectedProps>(
 			...popupProps
 		} = props;
 
+		const eventBoundary = useDialogEventBoundary();
 		const inputRef = useRef<HTMLInputElement>(null);
 		useReportModalLayer(open);
 
@@ -53,7 +54,7 @@ const CommandImpl = forwardRef<HTMLDivElement, CommandProps & RejectedProps>(
 					onOpenChange(nextOpen);
 				}}
 			>
-				<Dialog.Portal {...popupEventBoundary}>
+				<Dialog.Portal {...eventBoundary}>
 					<CommandLayer>
 						<Dialog.Backdrop
 							// With a backdrop mounted, Base UI reports only a press on the backdrop as outside,

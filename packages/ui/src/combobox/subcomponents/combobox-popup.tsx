@@ -9,7 +9,7 @@ import {
 import { toCssLength } from '../../lib/css-length.js';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
-import { popupEventBoundary } from '../../lib/popup-event-boundary.js';
+import { usePopupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { useScrollEdges } from '../../lib/use-scroll-edges.js';
 import { partTestId } from '../../lib/utils.js';
 import { Spinner } from '../../spinner/spinner.js';
@@ -86,6 +86,7 @@ export function ComboboxPopup({
 	createLabel,
 	testId,
 }: ComboboxPopupProps): ReactNode {
+	const eventBoundary = usePopupEventBoundary();
 	const popupContainer = usePopupContainer();
 	// `viewportElement` is state, not a ref: the virtualizer reads its scroll element in a layout
 	// effect, which runs before React attaches the ref of the viewport around it.
@@ -114,7 +115,7 @@ export function ComboboxPopup({
 
 	return (
 		<BaseCombobox.Portal
-			{...popupEventBoundary}
+			{...eventBoundary}
 			container={container === undefined ? popupContainer : container}
 		>
 			<ComboboxPositioner trigger={trigger}>
@@ -196,11 +197,12 @@ function ComboboxPositioner({
 	trigger: Element | null;
 	children: ReactNode;
 }): ReactNode {
+	const eventBoundary = usePopupEventBoundary();
 	const layerStyle = useLayerZIndex(trigger, 'var(--combobox-z-index, 50)');
 
 	return (
 		<BaseCombobox.Positioner
-			{...popupEventBoundary}
+			{...eventBoundary}
 			side="bottom"
 			align="start"
 			sideOffset={COMBOBOX_SIDE_OFFSET}

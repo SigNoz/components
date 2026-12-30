@@ -1,21 +1,38 @@
 import type { KeyboardEvent, SyntheticEvent } from 'react';
+import { usePageKeysKept } from './page-keys-keeper.js';
 import { PAGE_KEYS } from './page-keys.js';
 
 function stopInReact(event: SyntheticEvent): void {
 	event.isPropagationStopped = () => true;
 }
 
-function stopKeyInReact(event: KeyboardEvent): void {
+function stopKeyInModal(event: KeyboardEvent): void {
 	// A modal keeps these keys from the page with a React handler on its panel, which no longer sees
-	// the ones from a popup inside it.
-	if (PAGE_KEYS.has(event.key) && event.currentTarget.closest('[aria-modal="true"]') !== null) {
+	// the ones from a popup declared in it.
+	if (PAGE_KEYS.has(event.key)) {
 		event.stopPropagation();
-
-		return;
+	} else {
+		stopInReact(event);
 	}
-
-	stopInReact(event);
 }
+
+const BOUNDARY = {
+	onClick: stopInReact,
+	onAuxClick: stopInReact,
+	onDoubleClick: stopInReact,
+	onContextMenu: stopInReact,
+	onPointerDown: stopInReact,
+	onPointerUp: stopInReact,
+	onMouseDown: stopInReact,
+	onMouseUp: stopInReact,
+	onTouchStart: stopInReact,
+	onTouchEnd: stopInReact,
+	onKeyDown: stopInReact as (event: KeyboardEvent) => void,
+	onKeyUp: stopInReact,
+	onDragStart: stopInReact,
+};
+
+const BOUNDARY_IN_MODAL: typeof BOUNDARY = { ...BOUNDARY, onKeyDown: stopKeyInModal };
 
 /**
  * Keeps the presses and keys of a popup away from the React parents of its trigger: a click in a
@@ -29,18 +46,15 @@ function stopKeyInReact(event: KeyboardEvent): void {
  *
  * @access private
  */
-export const popupEventBoundary = {
-	onClick: stopInReact,
-	onAuxClick: stopInReact,
-	onDoubleClick: stopInReact,
-	onContextMenu: stopInReact,
-	onPointerDown: stopInReact,
-	onPointerUp: stopInReact,
-	onMouseDown: stopInReact,
-	onMouseUp: stopInReact,
-	onTouchStart: stopInReact,
-	onTouchEnd: stopInReact,
-	onKeyDown: stopKeyInReact,
-	onKeyUp: stopInReact,
-	onDragStart: stopInReact,
-};
+export function usePopupEventBoundary(): typeof BOUNDARY {
+	return usePageKeysKept() === 'none' ? BOUNDARY : BOUNDARY_IN_MODAL;
+}
+
+/**
+ * `usePopupEventBoundary` for the portal and the layer of a dialog or a drawer.
+ *
+ * @access private
+ */
+export function useDialogEventBoundary(): typeof BOUNDARY {
+	return usePageKeysKept() === 'all' ? BOUNDARY_IN_MODAL : BOUNDARY;
+}
