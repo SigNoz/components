@@ -67,6 +67,18 @@ describe('accepted props', () => {
 		);
 	});
 
+	test('takes and reports null with nullable', () => {
+		assertType(
+			<Autocomplete
+				items={ONE}
+				nullable
+				value={null}
+				onChange={(next) => assertType<string | null>(next)}
+				onAfterChange={(next) => assertType<string | null>(next)}
+			/>,
+		);
+	});
+
 	test('accepts a locked state with its reason', () => {
 		assertType(<Autocomplete items={ONE} disabled={isLocked} disabledTooltip={reason} />);
 		assertType(<Autocomplete items={ONE} readOnly={isLocked} readOnlyTooltip={reason} />);
@@ -82,8 +94,13 @@ describe('rejected props', () => {
 	});
 
 	test('rejects a null value', () => {
-		// @ts-expect-error - an empty field holds the empty string
+		// @ts-expect-error - `null` needs `nullable`, an empty field holds the empty string
 		assertType(<Autocomplete items={ONE} value={null} />);
+	});
+
+	test('rejects nullable={false}', () => {
+		// @ts-expect-error - `nullable` only takes `true`, leave it out instead of passing `false`
+		assertType(<Autocomplete items={ONE} nullable={false} />);
 	});
 
 	test('rejects className', () => {

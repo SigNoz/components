@@ -38,6 +38,7 @@ const AutocompleteImpl = forwardRef<
 		items,
 		value,
 		defaultValue,
+		nullable = false,
 		onChange,
 		onAfterChange,
 		filter = true,
@@ -84,7 +85,16 @@ const AutocompleteImpl = forwardRef<
 		empty: '',
 		formResetRef: inputRef,
 	});
-	const { edit, commit, commitPick } = useCommittedText(text, onAfterChange);
+	// The callbacks take `null` only in the props that carry `nullable`, a link the destructure loses.
+	function report(callback: typeof onChange, next: string): void {
+		const reported = nullable && next === '' ? null : next;
+
+		(callback as ((value: string | null) => void) | undefined)?.(reported);
+	}
+
+	const { edit, commit, commitPick } = useCommittedText(text, (next) =>
+		report(onAfterChange, next),
+	);
 
 	const isInert = disabled || readOnly;
 	const forcedOpen = useForceOpen();
@@ -141,7 +151,7 @@ const AutocompleteImpl = forwardRef<
 	function changeText(next: string): void {
 		edit(next, () => {
 			setText(next);
-			onChange?.(next);
+			report(onChange, next);
 		});
 	}
 
@@ -405,6 +415,15 @@ const AutocompleteImpl = forwardRef<
  * The list takes the same name. The loading row and `noContent` are announced from a live region.
  *
  * `aria-expanded` is false while there is nothing to show, even after a click.
+ *
+ * ### Values
+ *
+ * `value` is the text, and an empty field is `''`. A `value` that is `undefined` on the first render
+ * leaves the field uncontrolled, starting at `defaultValue`.
+ *
+ * `nullable` is for a field whose schema is nullable, such as a zod `.nullable()` one behind a
+ * react-hook-form `Controller`: `value` then takes `null` too, a controlled empty field, and
+ * `onChange` and `onAfterChange` report an empty field as `null`.
  *
  * ### Opening
  *

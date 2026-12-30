@@ -125,7 +125,9 @@
 
 export { Autocomplete } from './autocomplete.js';
 export { AUTOCOMPLETE_EMPTY_LABEL, AutocompleteItemKind } from './constants.js';
+export { AutocompleteField } from './presets/autocomplete-field.js';
 export type {
+	AutocompleteFieldProps,
 	AutocompleteGroupItemType,
 	AutocompleteItemKindType,
 	AutocompleteItemType,

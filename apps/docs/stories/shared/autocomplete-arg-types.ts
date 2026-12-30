@@ -40,6 +40,12 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 		description: 'The text on the first render, for a field that keeps its own state.',
 		table: { category: 'Behavior', type: { summary: 'string' } },
 	},
+	nullable: {
+		control: false,
+		description:
+			'`value` also takes `null`, an empty field, and an empty field is reported as `null`. For a field whose schema is nullable. Only `true` is accepted.',
+		table: { category: 'Behavior', type: { summary: 'true' } },
+	},
 	filter: {
 		control: 'boolean',
 		description: 'When false, `items` render as given. For rows a server already filtered.',

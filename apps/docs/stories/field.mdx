@@ -15,12 +15,12 @@ state, you decide what is invalid, and the field renders what it is told and wir
 accessibility between the label, the control and the message. It takes no `className` or `style`:
 a field that moved its label or restyled its message would not read as the same form.
 
-The control is `children`, and the field reaches it through context rather than props. `Input` and
-its members read the field directly. Checkbox, Switch, Select, Combobox, Slider and Radio Group take
-the label, the description and `aria-invalid` from the Base UI field that `Field` renders. The
-control's own props always win, so a control that sets its own `id` or `status` keeps it. A control
-that reads neither yet still renders inside a field, but its label does not name it: pass `id` on
-the control and `htmlFor` on the field until it does.
+The control is `children`, and the field reaches it through context rather than props. `Input`, its
+members and `Autocomplete` read the field directly. Checkbox, Switch, Select, Combobox, Slider and
+Radio Group take the label, the description and `aria-invalid` from the Base UI field that `Field`
+renders. The control's own props always win, so a control that sets its own `id` or `status` keeps
+it. A control that reads neither yet still renders inside a field, but its label does not name it:
+pass `id` on the control and `htmlFor` on the field until it does.
 
 ## How to use
 
@@ -116,10 +116,10 @@ change after that.
 
 ## Controls that report a value
 
-`register` fits a control that fires a native change event. Select, Combobox, Switch, Checkbox,
-Slider, Radio Group and `Input.Number` call `onChange` with the value itself, so wire them through
-`Controller`. The `field` it renders with spreads onto a shorthand as it is: `value`, `onChange`,
-`onBlur`, `name` and `ref`.
+`register` fits a control that fires a native change event. Select, Combobox, Autocomplete, Switch,
+Checkbox, Slider, Radio Group and `Input.Number` call `onChange` with the value itself, so wire them
+through `Controller`. The `field` it renders with spreads onto a shorthand as it is: `value`,
+`onChange`, `onBlur`, `name` and `ref`.
 
 ```tsx
 import { Controller } from 'react-hook-form';
@@ -173,8 +173,9 @@ import { Controller } from 'react-hook-form';
 />
 ```
 
-A schema field that allows `null` (zod `.nullable()`) takes `nullable` on Select, Combobox, Radio
-Group, Radio Cards, Toggle Group and the inputs, and `null` is then the empty value.
+A schema field that allows `null` (zod `.nullable()`) takes `nullable` on Select, Combobox,
+Autocomplete, Radio Group, Radio Cards, Toggle Group and the inputs, and `null` is then the empty
+value.
 
 ## Label
 
@@ -250,10 +251,11 @@ the control alone.
 While the field has a status:
 
 - The label and the message take the status color, and the message starts with the status icon.
-- The control shows the status. Input, Select and Combobox tint their frame. With `danger`, the
-  other controls paint a red border too: the box of a Checkbox, a ring around the track of a Switch,
-  the dials of a Radio Group, the cards of Radio Cards, the thumb of a Slider and the outline of a
-  Toggle Group. With `warning` and `success` the label and the message carry the status.
+- The control shows the status. Input, Select, Combobox and Autocomplete tint their frame. With
+  `danger`, the other controls paint a red border too: the box of a Checkbox, a ring around the
+  track of a Switch, the dials of a Radio Group, the cards of Radio Cards, the thumb of a Slider and
+  the outline of a Toggle Group. With `warning` and `success` the label and the message carry the
+  status.
 - `danger` sets `aria-invalid` on the control. `warning` and `success` do not.
 
 `success` confirms a check that ran and passed, such as a name that is available. It is not the
@@ -404,7 +406,8 @@ same DOM.
 
 - `InputField`, with `InputField.Password`, `InputField.TextArea` and `InputField.Number`, from the
   Input entry.
-- `SelectField` from the Select entry and `ComboboxField` from the Combobox entry.
+- `SelectField` from the Select entry, `ComboboxField` from the Combobox entry and
+  `AutocompleteField` from the Autocomplete entry.
 - `SwitchField` from the Switch entry and `SliderField` from the Slider entry. `SliderField.Range`
   renders a `Field.Group` around `Slider.Range`.
 - `CheckboxField` from the Checkbox entry. It is for one checkbox that needs a required marker, a
