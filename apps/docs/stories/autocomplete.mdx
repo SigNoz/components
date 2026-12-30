@@ -86,7 +86,8 @@ A label that renders nothing shows `<No label>`.
 
 `onChange` gets the whole text on every change. `onAfterChange` gets it once the user is done: on a
 picked row, on `Enter`, or when they leave the field. It runs only when the user changed the text
-since the last call, so it is the place to save or to run a query.
+since the last call, so it is the place to save or to run a query. When `value` follows `onChange`
+late, as from a transition, the call waits for it.
 
 `value` is a `string`. Leave it out and use `defaultValue` for a field that keeps its own state.
 

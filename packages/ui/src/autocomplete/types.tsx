@@ -134,6 +134,11 @@ export type AutocompleteProps = AutocompleteInputProps &
 		 * Called with the text once the user is done with it: a picked row, `Enter`, or leaving the
 		 * field. Only when the user changed it since the last call.
 		 *
+		 * @note When `value` follows `onChange` late, as from a transition, it is called once `value`
+		 * is the user's text.
+		 *
+		 * @note Leaving the field calls it one task after the blur, once the focus has settled.
+		 *
 		 * @note Leaving the field calls it one task after the blur, once the focus has settled.
 		 */
 		onAfterChange?: (value: string) => void;

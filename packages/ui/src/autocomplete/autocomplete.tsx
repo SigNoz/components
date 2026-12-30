@@ -94,7 +94,7 @@ const AutocompleteImpl = forwardRef<
 		empty: '',
 		formResetRef: inputRef,
 	});
-	const { markEdited, commit } = useCommittedText(text, onAfterChange);
+	const { edit, commit, commitPick } = useCommittedText(text, onAfterChange);
 
 	const isInert = disabled || readOnly;
 	const forcedOpen = useForceOpen();
@@ -149,9 +149,10 @@ const AutocompleteImpl = forwardRef<
 			return;
 		}
 
-		markEdited();
-		setText(next);
-		onChange?.(next);
+		edit(next, () => {
+			setText(next);
+			onChange?.(next);
+		});
 	}
 
 	function pick(next: string): void {
@@ -160,7 +161,7 @@ const AutocompleteImpl = forwardRef<
 
 		const input = inputRef.current;
 		input?.setSelectionRange(input.value.length, input.value.length);
-		commit();
+		commitPick();
 	}
 
 	function handleValueChange(next: string, eventDetails: AutocompleteChangeDetails): void {

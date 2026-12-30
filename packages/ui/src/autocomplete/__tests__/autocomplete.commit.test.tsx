@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent as browserUser } from 'vitest/browser';
 import { Autocomplete } from '../index.js';
@@ -175,6 +175,131 @@ describe('Autocomplete onAfterChange', () => {
 		await userEvent.click(screen.getByRole('option', { name: 'checkout.orders' }));
 
 		expect(field()).toHaveValue('');
+		expect(onAfterChange).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['a timeout', (update: () => void) => window.setTimeout(update, 20)],
+		['a transition', (update: () => void) => startTransition(update)],
+	])('commits a pick once the parent shows it, after %s', async (_name, later) => {
+		const onAfterChange = vi.fn();
+
+		function Late() {
+			const [text, setText] = useState('');
+
+			return (
+				<Autocomplete
+					aria-label="Metric"
+					items={METRICS}
+					value={text}
+					onChange={(next) => void later(() => setText(next))}
+					onAfterChange={onAfterChange}
+				/>
+			);
+		}
+
+		render(<Late />);
+
+		await userEvent.click(field());
+		await userEvent.click(screen.getByRole('option', { name: 'checkout.orders' }));
+		await userEvent.tab();
+
+		await waitFor(() => {
+			expect(onAfterChange).toHaveBeenCalledExactlyOnceWith('checkout.orders');
+		});
+		await nextTask();
+		expect(onAfterChange).toHaveBeenCalledOnce();
+	});
+
+	it('reports only the row when a late parent had a typed text', async () => {
+		const onAfterChange = vi.fn();
+		const props = { 'aria-label': 'Metric', items: METRICS, onAfterChange };
+		const { rerender } = render(<Autocomplete {...props} value="" />);
+
+		await userEvent.click(field());
+		await userEvent.keyboard('c');
+		rerender(<Autocomplete {...props} value="c" />);
+		await userEvent.click(screen.getByRole('option', { name: 'checkout.orders' }));
+		expect(onAfterChange).not.toHaveBeenCalled();
+
+		rerender(<Autocomplete {...props} value="checkout.orders" />);
+		expect(onAfterChange).toHaveBeenCalledExactlyOnceWith('checkout.orders');
+	});
+
+	it('commits a typed text the parent shows late, on Enter and on blur', async () => {
+		const onAfterChange = vi.fn();
+		const props = { 'aria-label': 'Metric', items: METRICS, onAfterChange };
+		const { rerender } = render(<Autocomplete {...props} value="" />);
+
+		await userEvent.click(field());
+		await userEvent.keyboard('a{Enter}');
+		rerender(<Autocomplete {...props} value="a" />);
+		expect(onAfterChange).toHaveBeenCalledExactlyOnceWith('a');
+
+		await userEvent.keyboard('b');
+		await nextTask();
+		rerender(<Autocomplete {...props} value="ab" />);
+		await userEvent.tab();
+		await waitFor(() => {
+			expect(onAfterChange.mock.calls).toEqual([['a'], ['ab']]);
+		});
+	});
+
+	it('does not commit a text the parent sets after it refused an edit', async () => {
+		const onAfterChange = vi.fn();
+		const props = { 'aria-label': 'Metric', items: METRICS, onAfterChange };
+		const { rerender } = render(<Autocomplete {...props} value="" />);
+
+		await userEvent.click(field());
+		await userEvent.keyboard('x');
+		rerender(<Autocomplete {...props} value="from.server" />);
+		await userEvent.tab();
+		await nextTask();
+
+		expect(onAfterChange).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['the user', 'x{Backspace}'],
+		['the caller', 'x{Escape}'],
+	])('does not commit a text the parent sets after %s undid the edit', async (_name, keys) => {
+		const onAfterChange = vi.fn();
+
+		function Restoring({ saved }: { saved: string }) {
+			const [text, setText] = useState(saved);
+			const [previous, setPrevious] = useState(saved);
+
+			if (previous !== saved) {
+				setPrevious(saved);
+				setText(saved);
+			}
+
+			return (
+				<Autocomplete
+					aria-label="Metric"
+					items={METRICS}
+					value={text}
+					onChange={setText}
+					onAfterChange={onAfterChange}
+					onKeyDown={(event) => {
+						if (event.key === 'Escape') {
+							setText(saved);
+						}
+					}}
+				/>
+			);
+		}
+
+		const { rerender } = render(<Restoring saved="old" />);
+
+		await userEvent.click(field());
+		await userEvent.keyboard(keys);
+		expect(field()).toHaveValue('old');
+
+		rerender(<Restoring saved="from.server" />);
+		await userEvent.tab();
+		await nextTask();
+
 		expect(onAfterChange).not.toHaveBeenCalled();
 	});
 
