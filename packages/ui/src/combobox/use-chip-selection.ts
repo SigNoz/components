@@ -130,7 +130,9 @@ function followValues(state: ChipState, values: readonly string[], shownCount: n
 		return IDLE;
 	}
 
-	const index = values.indexOf((isApplied ? removal.next : activeValue) ?? '');
+	const nextActive = isApplied ? removal.next : activeValue;
+	// Not `?? ''`: a row can hold an empty string.
+	const index = nextActive == null ? -1 : values.indexOf(nextActive);
 	const isWaiting = removal?.removed.every((value) => values.includes(value)) === true;
 
 	return {
