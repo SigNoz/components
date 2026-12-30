@@ -239,8 +239,10 @@ the popup and the query, and gives the focus back to the search row. The line hi
 `searchInputProps.loading` or `loading` is true, so a second failure is announced again. Leave
 `onRetry` out for an error that trying again cannot fix.
 
-When no row loaded at all, set `loading` during the retry. With `searchInputProps.loading` alone, the
-popup shows `noContent` until the rows arrive.
+When no row loaded at all, `searchInputProps.loading` is enough during the retry: the popup shows
+`loadingContent`, or a spinner, until the request settles. Set it in the same update that clears
+`loadError`, or the popup shows `noContent` in between. Any other search with no rows keeps
+`noContent`.
 
 `loading` on the combobox itself replaces the rows with `loadingContent`, or a spinner, and puts a
 spinner in the trigger. `Enter` does nothing until the rows are back.

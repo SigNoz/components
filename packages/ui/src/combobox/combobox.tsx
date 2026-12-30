@@ -151,6 +151,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const ignoresEnterRef = useRef(false);
 		const filter = searchInputProps.filter !== false;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
+		const incompleteRef = useRef<HTMLDivElement>(null);
 
 		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
 		const options = useKnownOptions(itemOptions, selectedValues, !filter);
@@ -493,8 +494,21 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 							ignoresEnterRef.current = false;
 						}
 
-						if (virtualized && eventDetails.reason !== 'pointer' && eventDetails.index >= 0) {
-							scrollerRef.current?.scrollToOption(eventDetails.index);
+						if (virtualized) {
+							if (eventDetails.reason !== 'pointer' && eventDetails.index >= 0) {
+								scrollerRef.current?.scrollToOption(eventDetails.index);
+							}
+
+							return;
+						}
+
+						// Base UI scrolls to the row alone, and does it after this call, so a line taller
+						// than the list does not push the row out.
+						if (
+							eventDetails.reason === 'keyboard' &&
+							eventDetails.index === flatOptions.length - 1
+						) {
+							incompleteRef.current?.scrollIntoView({ block: 'nearest' });
 						}
 					}}
 				>
@@ -560,6 +574,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						searchInputProps={searchInputProps}
 						onSearchInput={handleSearchInput}
 						entries={entries}
+						hasItems={itemOptions.size > 0}
 						optionCount={flatOptions.length}
 						virtualized={virtualized}
 						open={open}
@@ -570,6 +585,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						noContent={noContent}
 						loadError={loadError}
 						incompleteContent={incompleteContent}
+						incompleteRef={incompleteRef}
 						footerAction={footerAction}
 						onFooterPress={addTypedOnLeave}
 						onFooterAction={() => setOpenState(false)}
@@ -671,8 +687,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *
  * `loadError` pins an error line under the rows that did load, announced as an alert. Its retry
  * button comes after the search row in the `Tab` order, and pressing it gives the focus back to the
- * search row. The trigger shows nothing: a list that failed to load is not an invalid value.
- * `incompleteContent` is a line after the last row, and the description of the search row.
+ * search row, as does the button going away while it has it. While a list that failed with no rows
+ * is fetched again, `loadingContent` shows in place of `noContent`. The trigger shows nothing: a
+ * list that failed to load is not an invalid value.
+ *
+ * `incompleteContent` is a line after the last row, and the description of the search row. It
+ * scrolls into view when a key highlights the last row.
  *
  * ### Inside a `Field`
  *

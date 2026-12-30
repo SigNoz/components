@@ -15,6 +15,12 @@ const SERVICES: ComboboxItemType[] = [
 const MESSAGE = 'Could not load the services.';
 const INCOMPLETE = "Don't see the value? Search for it.";
 
+const LONG_LIST: ComboboxItemType[] = Array.from({ length: 60 }, (_, index) => ({
+	type: 'item',
+	value: `service-${index}`,
+	label: `service-${index}`,
+}));
+
 type Overrides = {
 	items?: ComboboxItemType[];
 	loadError?: ComboboxLoadErrorType;
@@ -24,6 +30,7 @@ type Overrides = {
 	virtualized?: boolean;
 	footerAction?: { label: string; onClick: () => void };
 	onBlur?: () => void;
+	noContent?: ReactNode;
 };
 
 function Services({ searching, items = SERVICES, ...props }: Overrides): ReactElement {
@@ -64,6 +71,20 @@ function Refreshing({ onRetry }: { onRetry: () => void }): ReactElement {
 
 function precedes(first: Element, second: Element): boolean {
 	return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
+function isInViewport(element: Element): boolean {
+	const viewport = document.querySelector('[data-slot="combobox-viewport"]') as HTMLElement;
+	const outer = viewport.getBoundingClientRect();
+	const inner = element.getBoundingClientRect();
+
+	return inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+}
+
+function listMessages(): string[] {
+	return ['cb-loading', 'cb-empty', 'cb-load-error'].filter(
+		(testId) => screen.queryByTestId(testId) !== null,
+	);
 }
 
 afterEach(() => {
@@ -207,6 +228,46 @@ describe('Combobox loadError', () => {
 		expect(onBlur).not.toHaveBeenCalled();
 	});
 
+	it.each<[string, Overrides]>([
+		[
+			'a background refetch',
+			{ searching: true, loadError: { message: MESSAGE, onRetry: vi.fn() } },
+		],
+		['loadError cleared', {}],
+		['onRetry dropped', { loadError: { message: MESSAGE } }],
+	])('gives the focus of the retry button to the search row on %s', async (_, next) => {
+		const onBlur = vi.fn();
+		const { rerender } = render(
+			<Services onBlur={onBlur} loadError={{ message: MESSAGE, onRetry: vi.fn() }} />,
+		);
+		await openCombobox('Service');
+		await userEvent.tab();
+		expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+
+		rerender(<Services onBlur={onBlur} {...next} />);
+
+		expect(searchInput()).toHaveFocus();
+		// The blur is judged one task after the focus moved.
+		await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+		expect(searchInput()).toHaveFocus();
+		expect(onBlur).not.toHaveBeenCalled();
+	});
+
+	it('leaves the focus alone when the retry button goes away without it', async () => {
+		const footerAction = { label: 'Add a service', onClick: vi.fn() };
+		const { rerender } = render(
+			<Services footerAction={footerAction} loadError={{ message: MESSAGE, onRetry: vi.fn() }} />,
+		);
+		await openCombobox('Service');
+		await userEvent.tab();
+		await userEvent.tab();
+
+		rerender(<Services footerAction={footerAction} />);
+
+		expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+		expect(screen.getByRole('button', { name: 'Add a service' })).toHaveFocus();
+	});
+
 	it('reaches the combobox through ComboboxField', async () => {
 		render(
 			<ComboboxField
@@ -241,6 +302,57 @@ describe('Combobox incompleteContent', () => {
 		},
 	);
 
+	it.each([false, true])(
+		'scrolls into view when a key highlights the last row, virtualized %s',
+		async (virtualized) => {
+			render(
+				<Services items={LONG_LIST} virtualized={virtualized} incompleteContent={INCOMPLETE} />,
+			);
+			await openCombobox('Service');
+			expect(isInViewport(screen.getByTestId('cb-incomplete'))).toBe(false);
+
+			await userEvent.keyboard('{ArrowUp}');
+
+			await waitFor(() => {
+				expect(screen.getByRole('option', { name: 'service-59' })).toHaveAttribute(
+					'data-highlighted',
+				);
+				expect(isInViewport(screen.getByTestId('cb-incomplete'))).toBe(true);
+			});
+		},
+	);
+
+	it('keeps the highlighted row in view when the line is taller than the list', async () => {
+		render(
+			<Services
+				items={LONG_LIST}
+				incompleteContent={<div style={{ blockSize: 1000 }}>{INCOMPLETE}</div>}
+			/>,
+		);
+		await openCombobox('Service');
+
+		await userEvent.keyboard('{ArrowUp}');
+
+		await waitFor(() => {
+			expect(isInViewport(screen.getByRole('option', { name: 'service-59' }))).toBe(true);
+		});
+	});
+
+	it('does not scroll when the pointer highlights the last row', async () => {
+		render(<Services items={LONG_LIST} incompleteContent={INCOMPLETE} />);
+		await openCombobox('Service');
+		const last = screen.getByRole('option', { name: 'service-59' });
+		last.scrollIntoView({ block: 'end' });
+		const viewport = document.querySelector('[data-slot="combobox-viewport"]') as HTMLElement;
+		viewport.scrollTop -= 30;
+		const before = viewport.scrollTop;
+
+		await userEvent.hover(last);
+
+		expect(last).toHaveAttribute('data-highlighted');
+		expect(viewport.scrollTop).toBe(before);
+	});
+
 	it.each([undefined, false, ''])('renders no line for %j', async (incompleteContent) => {
 		render(<Services incompleteContent={incompleteContent} />);
 		await openCombobox('Service');
@@ -261,6 +373,54 @@ describe('Combobox incompleteContent', () => {
 });
 
 describe('Combobox list messages while loading', () => {
+	it.each([true, false])(
+		'shows the loading row while a list that failed with no rows is fetched again, loadError kept %s',
+		async (isKept) => {
+			const loadError = { message: MESSAGE, onRetry: vi.fn() };
+			const { rerender } = render(<Services items={[]} loadError={loadError} />);
+			await openCombobox('Service');
+			expect(listMessages()).toEqual(['cb-load-error']);
+
+			rerender(<Services items={[]} searching loadError={isKept ? loadError : undefined} />);
+			expect(listMessages()).toEqual(['cb-loading']);
+
+			rerender(<Services items={[]} loadError={loadError} />);
+			expect(listMessages()).toEqual(['cb-load-error']);
+
+			rerender(<Services items={[]} searching loadError={isKept ? loadError : undefined} />);
+			expect(listMessages()).toEqual(['cb-loading']);
+
+			rerender(<Services />);
+			expect(listMessages()).toEqual([]);
+			expect(screen.getAllByRole('option')).toHaveLength(3);
+		},
+	);
+
+	it('keeps the empty row during a search that follows no failure', async () => {
+		const { rerender } = render(<Services items={[]} noContent="Nothing" />);
+		await openCombobox('Service');
+
+		rerender(<Services items={[]} noContent="Nothing" searching />);
+		expect(listMessages()).toEqual(['cb-empty']);
+
+		rerender(<Services items={[]} noContent="Nothing" loadError={{ message: MESSAGE }} />);
+		rerender(<Services items={[]} noContent="Nothing" searching />);
+		rerender(<Services items={[]} noContent="Nothing" />);
+		rerender(<Services items={[]} noContent="Nothing" searching />);
+		expect(listMessages()).toEqual(['cb-empty']);
+	});
+
+	it('keeps the empty row on a retry when rows did load and the query matches none', async () => {
+		const loadError = { message: MESSAGE, onRetry: vi.fn() };
+		const { rerender } = render(<Services loadError={loadError} />);
+		await openCombobox('Service');
+		await userEvent.type(searchInput(), 'zzz');
+
+		rerender(<Services searching loadError={loadError} />);
+
+		expect(listMessages()).toEqual(['cb-empty']);
+	});
+
 	it('hides both lines while loading', async () => {
 		render(<Services loading loadError={{ message: MESSAGE }} incompleteContent={INCOMPLETE} />);
 		await openCombobox('Service');

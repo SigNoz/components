@@ -8,6 +8,7 @@ import {
 	useId,
 	useMemo,
 	useRef,
+	useState,
 } from 'react';
 import { toCssLength } from '../../lib/css-length.js';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
@@ -47,6 +48,7 @@ export type ComboboxPopupProps = {
 	searchInputProps: ComboboxSearchInputProps;
 	onSearchInput: (text: string) => void;
 	entries: readonly ComboboxEntry[];
+	hasItems: boolean;
 	optionCount: number;
 	virtualized: boolean;
 	open: boolean;
@@ -57,6 +59,7 @@ export type ComboboxPopupProps = {
 	noContent: ReactNode;
 	loadError: ComboboxLoadErrorType | undefined;
 	incompleteContent: ReactNode;
+	incompleteRef: MutableRefObject<HTMLDivElement | null>;
 	footerAction: ComboboxFooterActionType | undefined;
 	/**
 	 * Runs before the footer action's own `onClick`, so that `onClick` can still change the value.
@@ -87,6 +90,7 @@ export function ComboboxPopup({
 	searchInputProps,
 	onSearchInput,
 	entries,
+	hasItems,
 	optionCount,
 	virtualized,
 	open,
@@ -97,6 +101,7 @@ export function ComboboxPopup({
 	noContent,
 	loadError,
 	incompleteContent,
+	incompleteRef,
 	footerAction,
 	onFooterPress,
 	onFooterAction,
@@ -125,6 +130,18 @@ export function ComboboxPopup({
 	const isSearching = searchInputProps.loading === true;
 	const isListEmpty = entries.length === 0;
 	const shownError = loading || isSearching ? undefined : loadError;
+
+	// Whether the last request to settle failed with no rows. The search that follows is a retry of a
+	// list that never loaded, so "no results" would be wrong until it settles.
+	const hasFailedEmpty = loadError !== undefined && !hasItems;
+	const [settledFailedEmpty, setSettledFailedEmpty] = useState(hasFailedEmpty);
+
+	if (!loading && !isSearching && settledFailedEmpty !== hasFailedEmpty) {
+		setSettledFailedEmpty(hasFailedEmpty);
+	}
+
+	const isRetryingEmpty = isSearching && settledFailedEmpty && !hasItems && isListEmpty;
+	const showLoading = loading || isRetryingEmpty;
 	const showIncomplete = hasRenderableContent(incompleteContent) && !loading && !isListEmpty;
 
 	// `useScrollEdges` observes the children the viewport had when it mounted. This line can come
@@ -173,7 +190,7 @@ export function ComboboxPopup({
 						className={styles['combobox__viewport']}
 						onScroll={measure}
 					>
-						{loading && (
+						{showLoading && (
 							<div
 								data-slot="combobox-loading"
 								data-testid={partTestId(testId, 'loading')}
@@ -182,7 +199,7 @@ export function ComboboxPopup({
 								{loadingContent ?? <Spinner size={14} />}
 							</div>
 						)}
-						{!loading && isListEmpty && shownError === undefined && (
+						{!showLoading && isListEmpty && shownError === undefined && (
 							<div
 								data-slot="combobox-empty"
 								data-testid={partTestId(testId, 'empty')}
@@ -215,6 +232,7 @@ export function ComboboxPopup({
 						</BaseCombobox.List>
 						{showIncomplete && (
 							<div
+								ref={incompleteRef}
 								id={incompleteId}
 								data-slot="combobox-incomplete"
 								data-testid={partTestId(testId, 'incomplete')}
@@ -229,6 +247,7 @@ export function ComboboxPopup({
 							error={shownError}
 							isListEmpty={isListEmpty}
 							comboboxTestId={testId}
+							searchInputRef={searchInputRef}
 							onRetry={() => {
 								// The line usually unmounts on retry, which would drop the focus to the body.
 								searchInputRef.current?.focus();

@@ -1,10 +1,9 @@
 import { CircleAlert } from '@signozhq/icons';
-import type { ReactNode } from 'react';
-import { Button } from '../../button/button.js';
+import type { MutableRefObject, ReactNode } from 'react';
 import { partTestId } from '../../lib/utils.js';
-import { COMBOBOX_RETRY_LABEL } from '../constants.js';
 import styles from '../combobox.module.scss';
 import type { ComboboxLoadErrorType } from '../types.js';
+import { ComboboxRetryButton } from './combobox-retry-button.js';
 
 /**
  * The line pinned under the list when the rows could not be loaded. Outside the listbox, like the
@@ -16,11 +15,13 @@ export function ComboboxLoadError({
 	error,
 	isListEmpty,
 	comboboxTestId,
+	searchInputRef,
 	onRetry,
 }: {
 	error: ComboboxLoadErrorType;
 	isListEmpty: boolean;
 	comboboxTestId: string | undefined;
+	searchInputRef: MutableRefObject<HTMLInputElement | null>;
 	onRetry: () => void;
 }): ReactNode {
 	const testId = partTestId(comboboxTestId, 'load-error');
@@ -45,16 +46,11 @@ export function ComboboxLoadError({
 				{error.message}
 			</span>
 			{error.onRetry !== undefined && (
-				<Button
-					type="button"
-					variant="link"
-					color="primary"
-					size="sm"
+				<ComboboxRetryButton
+					searchInputRef={searchInputRef}
 					testId={partTestId(testId, 'retry')}
-					onClick={onRetry}
-				>
-					{COMBOBOX_RETRY_LABEL}
-				</Button>
+					onRetry={onRetry}
+				/>
 			)}
 		</div>
 	);
