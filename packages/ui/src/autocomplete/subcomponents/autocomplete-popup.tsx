@@ -3,6 +3,7 @@ import type { CSSProperties, FocusEvent, ReactNode, RefObject } from 'react';
 import { toCssLength } from '../../lib/css-length.js';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
+import { usePopupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { useScrollEdges } from '../../lib/use-scroll-edges.js';
 import { hasRenderableContent, partTestId } from '../../lib/utils.js';
 import { Spinner } from '../../spinner/spinner.js';
@@ -52,6 +53,7 @@ export function AutocompletePopup({
 	testId,
 }: AutocompletePopupProps): ReactNode {
 	const popupContainer = usePopupContainer();
+	const eventBoundary = usePopupEventBoundary();
 	const { ref: viewportRef, edges, measure } = useScrollEdges<HTMLDivElement>();
 
 	const popupStyle = {
@@ -61,7 +63,10 @@ export function AutocompletePopup({
 	} as CSSProperties;
 
 	return (
-		<BaseAutocomplete.Portal container={container === undefined ? popupContainer : container}>
+		<BaseAutocomplete.Portal
+			{...eventBoundary}
+			container={container === undefined ? popupContainer : container}
+		>
 			<AutocompletePositioner frameRef={frameRef}>
 				<BaseAutocomplete.Popup
 					ref={popupRef}
@@ -139,9 +144,11 @@ function AutocompletePositioner({
 	children: ReactNode;
 }): ReactNode {
 	const layerStyle = useLayerZIndex(frameRef, 'var(--autocomplete-z-index, 50)');
+	const eventBoundary = usePopupEventBoundary();
 
 	return (
 		<BaseAutocomplete.Positioner
+			{...eventBoundary}
 			anchor={frameRef}
 			side="bottom"
 			align="start"

@@ -3,6 +3,7 @@ import { type HTMLAttributes, type ReactElement, useState } from 'react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { userEvent as browserUser } from 'vitest/browser';
 import { AlertDialog } from '../alert-dialog/index.js';
+import { Autocomplete } from '../autocomplete/index.js';
 import { ColorPicker } from '../color-picker/index.js';
 import { Combobox } from '../combobox/index.js';
 import { Command } from '../command/index.js';
@@ -121,6 +122,13 @@ const POPUPS: PopupCase[] = [
 				items={[...SERVICES]}
 			/>
 		),
+		open: pressTrigger,
+		inside: () => screen.getByRole('option', { name: 'billing' }),
+		popup: () => screen.queryByRole('listbox'),
+	},
+	{
+		name: 'Autocomplete',
+		ui: <Autocomplete aria-label="Service" testId="trigger" items={[...SERVICES]} />,
 		open: pressTrigger,
 		inside: () => screen.getByRole('option', { name: 'billing' }),
 		popup: () => screen.queryByRole('listbox'),
@@ -463,7 +471,15 @@ describe('popup event boundary in a Dialog', () => {
 	// The ones that take the focus. With a tooltip open the Dialog takes the `Esc`, and a submenu
 	// closes before its menu does.
 	const inner = POPUPS.filter(({ name }) =>
-		['Popover', 'Dropdown', 'Select', 'Combobox', 'DatePicker', 'ColorPicker'].includes(name),
+		[
+			'Popover',
+			'Dropdown',
+			'Select',
+			'Combobox',
+			'Autocomplete',
+			'DatePicker',
+			'ColorPicker',
+		].includes(name),
 	);
 
 	it.each(inner)('Esc closes the $name and leaves the Dialog open', async (popupCase) => {
