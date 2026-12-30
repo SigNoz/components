@@ -64,6 +64,36 @@ describe('Combobox locked values', () => {
 		expect(screen.queryByText('Pick a project first')).toBeNull();
 	});
 
+	it('shows the reason first, then the full label, on a locked chip that is cut', async () => {
+		const label = 'checkout-worker-production-with-a-long-name';
+		render(
+			<Combobox
+				placeholder="Select a service..."
+				searchInputProps={{ placeholder: 'Search' }}
+				multiple
+				aria-label="Service"
+				items={[
+					{
+						type: 'item',
+						value: 'checkout',
+						label,
+						removeDisabled: true,
+						removeDisabledTooltip: 'Owned by admin',
+					},
+				]}
+				defaultValue={['checkout']}
+				testId="cb"
+			/>,
+		);
+
+		await userEvent.hover(screen.getByTestId('cb-chip-checkout'));
+
+		// The label joins the reason once the chip is measured.
+		await waitFor(() => {
+			expect(screen.getByRole('tooltip').textContent).toBe(`Owned by admin${label}`);
+		});
+	});
+
 	it('shows only the trigger reason while the whole combobox is disabled', async () => {
 		render(
 			<Combobox

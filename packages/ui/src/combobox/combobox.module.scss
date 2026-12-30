@@ -223,6 +223,11 @@
   gap: var(--combobox-chips-gap, var(--spacing-2));
   flex-grow: var(--combobox-chips-flex-grow, 1);
   min-inline-size: var(--combobox-chips-min-inline-size, 0);
+
+  // One chip and its `+N`: the chip gives way, so the field keeps its height.
+  &[data-single-line] {
+    flex-wrap: var(--combobox-chips-single-line-flex-wrap, nowrap);
+  }
 }
 
 .combobox__chip {
@@ -255,6 +260,22 @@
 
   overflow: var(--combobox-chip-label-overflow, clip visible);
   text-overflow: var(--combobox-chip-label-text-overflow, ellipsis);
+}
+
+.combobox__chips[data-single-line] > .combobox__chip-overflow {
+  flex-shrink: var(--combobox-chip-overflow-flex-shrink, 0);
+}
+
+.combobox__chip-overflow-list {
+  display: var(--combobox-chip-overflow-list-display, grid);
+  grid-template-columns: var(--combobox-chip-overflow-list-grid-template-columns, minmax(0, 1fr));
+}
+
+// One line per name, however long, so the line that counts the rest stays in view.
+.combobox__chip-overflow-item {
+  overflow: var(--combobox-chip-overflow-item-overflow, clip visible);
+  white-space: var(--combobox-chip-overflow-item-white-space, nowrap);
+  text-overflow: var(--combobox-chip-overflow-item-text-overflow, ellipsis);
 }
 
 .combobox__chip-remove {

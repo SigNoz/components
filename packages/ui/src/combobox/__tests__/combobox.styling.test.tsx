@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cdp, userEvent as browserUser } from 'vitest/browser';
 import { Combobox, ComboboxField, type ComboboxProps } from '../index.js';
+import type { ComboboxItemType } from '../types.js';
 import { required } from '../../__tests__/test-utils.js';
 import { FRAMEWORKS, openCombobox } from './combobox.test-utils.js';
 
@@ -101,6 +102,64 @@ describe('Combobox chips layout', () => {
 		expect(centerY(icon)).toBe(centerY(firstChip));
 		expect(centerY(clear)).toBe(centerY(firstChip));
 		expect(firstChip.getBoundingClientRect().top - trigger.top).toBe(6);
+	});
+});
+
+describe('Combobox with one displayed chip', () => {
+	const SERVICES: ComboboxItemType[] = [
+		{ type: 'item', value: 'checkout', label: 'checkout-worker-production' },
+		...Array.from({ length: 12 }, (_, index): ComboboxItemType => {
+			const name = `billing-${index + 1}`;
+
+			return { type: 'item', value: name, label: name };
+		}),
+	];
+
+	function renderNarrow(maxDisplayedPills: number | undefined): void {
+		render(
+			<div style={{ width: 140 }}>
+				<Combobox
+					multiple
+					placeholder="Select services..."
+					searchInputProps={{ placeholder: 'Search' }}
+					aria-label="Services"
+					items={SERVICES}
+					defaultValue={SERVICES.map((item) => item.value)}
+					{...(maxDisplayedPills === undefined ? {} : { maxDisplayedPills })}
+					testId="cb"
+				/>
+			</div>,
+		);
+	}
+
+	it('stays one line high in a narrow field, and only the label gives way', () => {
+		renderNarrow(1);
+		const trigger = screen.getByRole('combobox', { name: 'Services' }).getBoundingClientRect();
+		const chip = screen.getByTestId('cb-chip-checkout').getBoundingClientRect();
+		const remove = screen.getByTestId('cb-chip-checkout-remove').getBoundingClientRect();
+		const overflowChip = screen.getByTestId('cb-chip-overflow');
+		const overflow = overflowChip.getBoundingClientRect();
+		const icon = required(
+			document.querySelector('[data-slot="combobox-icon"]'),
+		).getBoundingClientRect();
+
+		expect(trigger.height).toBe(32);
+		expect(overflow.top).toBe(chip.top);
+		expect(remove.right).toBeLessThanOrEqual(chip.right);
+		expect(overflow.left).toBeGreaterThanOrEqual(chip.right);
+		expect(overflowChip.scrollWidth).toBeLessThanOrEqual(overflowChip.clientWidth);
+		expect(overflow.right).toBeLessThanOrEqual(icon.left);
+		expect(icon.width).toBe(14);
+		expect(icon.right).toBeLessThanOrEqual(trigger.right);
+	});
+
+	it.each([2, undefined])('still wraps with maxDisplayedPills=%s', (maxDisplayedPills) => {
+		renderNarrow(maxDisplayedPills);
+
+		expect(
+			screen.getByRole('combobox', { name: 'Services' }).getBoundingClientRect().height,
+		).toBeGreaterThan(32);
+		expect(document.querySelector('[data-single-line]')).toBeNull();
 	});
 });
 

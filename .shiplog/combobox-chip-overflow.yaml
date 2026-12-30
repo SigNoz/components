@@ -1,0 +1,5 @@
+change_type: fix
+component: combobox
+note: A chip that is cut off shows its full label on hover, and a `Combobox` with one displayed chip keeps its height.
+subtext: The tooltip of the `+N` chip puts one name per line, up to six, and counts the rest.
+prs: []

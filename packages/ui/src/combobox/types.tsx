@@ -479,6 +479,8 @@ type ComboboxMultipleShared = {
 	/**
 	 * How many chips the trigger shows. The rest collapse into a `+N` chip whose tooltip lists
 	 * them. Every chip shows while it is not set.
+	 *
+	 * @note With 1, the trigger stays one line high: the chip shrinks to fit next to its +N chip.
 	 */
 	maxDisplayedPills?: number;
 	/**

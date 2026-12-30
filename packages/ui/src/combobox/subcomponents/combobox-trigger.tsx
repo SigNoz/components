@@ -150,6 +150,7 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 					maxDisplayed={maxDisplayedPills}
 					options={options}
 					removable={!disabled && !readOnly}
+					hasTooltips={!hasDisabledTooltip && !hasReadOnlyTooltip}
 					onRemove={onRemove}
 					comboboxTestId={testId}
 				/>

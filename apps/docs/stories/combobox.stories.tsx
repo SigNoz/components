@@ -44,6 +44,17 @@ const FRAMEWORKS: ComboboxOptionItemType[] = [
 	option('svelte', 'Svelte'),
 ];
 
+const DEPLOYMENTS: ComboboxOptionItemType[] = [
+	option('checkout-worker', 'checkout-worker-production'),
+	option('checkout', 'checkout'),
+	option('cart', 'cart'),
+	option('billing', 'billing'),
+	option('shipping', 'shipping'),
+	option('search', 'search'),
+	option('inventory', 'inventory'),
+	option('payments', 'payments'),
+];
+
 /**
  * The playground the Controls table drives.
  */
@@ -404,6 +415,26 @@ const TRIGGER_ROWS: TriggerRow[] = [
 			multiple: true,
 			defaultValue: ['long', 'checkout'],
 			width: '10rem',
+		},
+	},
+	{
+		id: 'trigger-single-line',
+		label: 'maxDisplayedPills={1}, narrow',
+		note: (
+			<>
+				With <code>maxDisplayedPills=&#123;1&#125;</code> the trigger stays one line high: the chip
+				shrinks next to <code>+N</code>. Hover the chip for its full label, and <code>+N</code> for
+				the names it hides.
+			</>
+		),
+		props: {
+			items: DEPLOYMENTS,
+			placeholder: 'Select services...',
+			searchInputProps: { placeholder: 'Search services' },
+			multiple: true,
+			defaultValue: DEPLOYMENTS.map(({ value }) => value),
+			maxDisplayedPills: 1,
+			width: '140px',
 		},
 	},
 	{
@@ -1613,6 +1644,15 @@ export const ComboboxShowcase: Story = {
 		const chipRight = chip?.getBoundingClientRect().right ?? 0;
 
 		await expect(remove?.getBoundingClientRect().right).toBeLessThanOrEqual(chipRight);
+
+		const overflow = document.querySelector('[data-testid="trigger-single-line-chip-overflow"]');
+		const firstChip = document.querySelector(
+			'[data-testid="trigger-single-line-chip-checkout-worker"]',
+		);
+
+		await expect(overflow?.getBoundingClientRect().top).toBe(
+			firstChip?.getBoundingClientRect().top,
+		);
 	},
 	render: () => <ComboboxShowcaseView />,
 };

@@ -73,3 +73,11 @@ export const COMBOBOX_ONLY_HINT = '+ click to select only one';
  * @access private
  */
 export const COMBOBOX_ESTIMATED_ROW_SIZE = 38;
+
+/**
+ * How many lines the tooltip of the `+N` chip takes, the line that counts the rest included. A
+ * tooltip does not scroll, so a longer list has to say that it goes on.
+ *
+ * @access private
+ */
+export const COMBOBOX_OVERFLOW_TOOLTIP_LINES = 6;

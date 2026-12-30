@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from '../../dialog/index.js';
 import { Popover } from '../../popover/index.js';
 import { Combobox } from '../index.js';
-import { FRAMEWORKS, openCombobox } from './combobox.test-utils.js';
+import type { ComboboxItemType, ComboboxProps } from '../types.js';
+import { FRAMEWORKS, findCutChip, openCombobox } from './combobox.test-utils.js';
 
 describe('Combobox rendering', () => {
 	it('names the trigger with the placeholder when nothing else names it', () => {
@@ -264,6 +265,150 @@ describe('Combobox rendering', () => {
 
 		expect(screen.getByTestId('cb-item-react-prefix')).toHaveTextContent('P');
 		expect(screen.getByTestId('cb-item-react-suffix')).toHaveTextContent('S');
+	});
+});
+
+type ComboboxMultipleProps = Extract<ComboboxProps, { multiple: true }>;
+
+describe('Combobox chip tooltips', () => {
+	const LONG_LABEL = 'checkout-worker-production-with-a-long-name';
+	const SERVICES: ComboboxItemType[] = [
+		{ type: 'item', value: 'checkout', label: LONG_LABEL },
+		{ type: 'item', value: 'cart', label: 'cart' },
+		...Array.from({ length: 7 }, (_, index): ComboboxItemType => {
+			const name = `billing-${index + 1}`;
+
+			return { type: 'item', value: name, label: name };
+		}),
+	];
+
+	function renderServices(count: number, props?: Partial<ComboboxMultipleProps>): void {
+		const merged = {
+			multiple: true,
+			placeholder: 'Select services...',
+			searchInputProps: { placeholder: 'Search' },
+			'aria-label': 'Services',
+			items: SERVICES,
+			defaultValue: SERVICES.slice(0, count).map((item) => item.value),
+			testId: 'cb',
+			...props,
+		} as ComboboxMultipleProps;
+
+		render(<Combobox {...merged} />);
+	}
+
+	async function hoverOverflow(): Promise<HTMLElement[]> {
+		await userEvent.hover(screen.getByTestId('cb-chip-overflow'));
+		const tooltip = await screen.findByRole('tooltip');
+
+		return [...tooltip.querySelectorAll<HTMLElement>('[data-slot="combobox-chip-overflow-item"]')];
+	}
+
+	it('shows the full label of a cut chip on hover', async () => {
+		renderServices(1);
+
+		await userEvent.hover(await findCutChip('cb-chip-checkout'));
+
+		expect((await screen.findByRole('tooltip')).textContent).toBe(LONG_LABEL);
+	});
+
+	it('has no tooltip on a chip that fits', async () => {
+		// One pointer, so the first chip gets the leave event.
+		const user = userEvent.setup();
+		renderServices(2);
+
+		await user.hover(await findCutChip('cb-chip-checkout'));
+		await screen.findByRole('tooltip');
+		await user.hover(screen.getByTestId('cb-chip-cart'));
+
+		await waitFor(() => {
+			expect(screen.queryByRole('tooltip')).toBeNull();
+		});
+		expect(screen.getByTestId('cb-chip-cart')).not.toHaveAttribute('aria-describedby');
+	});
+
+	it('names every hidden value on its own line, up to six', async () => {
+		renderServices(7, { maxDisplayedPills: 1 });
+
+		const lines = await hoverOverflow();
+
+		expect(lines.map((line) => line.textContent)).toEqual([
+			'cart',
+			'billing-1',
+			'billing-2',
+			'billing-3',
+			'billing-4',
+			'billing-5',
+		]);
+		expect(new Set(lines.map((line) => line.getBoundingClientRect().top)).size).toBe(6);
+	});
+
+	it('names five hidden values and counts the rest past six', async () => {
+		renderServices(8, { maxDisplayedPills: 1 });
+
+		const lines = await hoverOverflow();
+
+		expect(lines.map((line) => line.textContent)).toEqual([
+			'cart',
+			'billing-1',
+			'billing-2',
+			'billing-3',
+			'billing-4',
+			'and 2 more',
+		]);
+	});
+
+	it('tells a screen reader how many values the overflow chip stands for', () => {
+		renderServices(8, { maxDisplayedPills: 1 });
+
+		expect(screen.getByLabelText('7 more selected')).toHaveTextContent('+7');
+	});
+
+	it.each<[string, Partial<ComboboxMultipleProps>]>([
+		['disabled', { disabled: true, disabledTooltip: 'Pick a project first' }],
+		['readOnly', { readOnly: true, readOnlyTooltip: 'Pick a project first' }],
+	])('shows only the reason of a %s combobox over every chip', async (_name, state) => {
+		const user = userEvent.setup();
+		renderServices(4, { ...state, maxDisplayedPills: 1 });
+
+		for (const chip of ['cb-chip-checkout', 'cb-chip-overflow']) {
+			await user.hover(screen.getByTestId(chip));
+
+			expect((await screen.findByRole('tooltip')).textContent).toBe('Pick a project first');
+		}
+	});
+
+	it('keeps the names reachable while disabled with no reason to show', async () => {
+		const user = userEvent.setup();
+		renderServices(3, { disabled: true, disabledTooltip: undefined, maxDisplayedPills: 1 });
+
+		await user.hover(await findCutChip('cb-chip-checkout'));
+		expect(await screen.findByText(LONG_LABEL, { selector: '[role="tooltip"]' })).toBeVisible();
+
+		await user.hover(screen.getByTestId('cb-chip-overflow'));
+		expect(await screen.findByText('billing-1')).toBeVisible();
+	});
+
+	it('keeps each tooltip on its own chip when the trigger can carry a reason', async () => {
+		renderServices(3, {
+			disabled: false,
+			disabledTooltip: 'Pick a project first',
+			maxDisplayedPills: 1,
+		});
+
+		await userEvent.hover(await findCutChip('cb-chip-checkout'));
+
+		expect((await screen.findByRole('tooltip')).textContent).toBe(LONG_LABEL);
+	});
+
+	it('keeps the chips out of the tab order', async () => {
+		renderServices(4, { maxDisplayedPills: 1 });
+		render(<button type="button">After</button>);
+
+		await userEvent.tab();
+		expect(screen.getByRole('combobox', { name: 'Services' })).toHaveFocus();
+		await userEvent.tab();
+		expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
 	});
 });
 
