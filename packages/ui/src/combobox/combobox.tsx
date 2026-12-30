@@ -54,6 +54,8 @@ import {
 	unquoteTypedQuery,
 } from './utils.js';
 
+const NO_VALUES: readonly string[] = [];
+
 type ComboboxChangeDetails = BaseCombobox.Root.ChangeEventDetails;
 
 const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
@@ -194,11 +196,14 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
 		const isAllOn = isAllSelected(selectedValues, allValue);
+		// Every value without a row in `items` that an "only" press found, until the popup closes.
+		// Without them the rows it unselects would go, and the row under the pointer would move.
+		const [keptValues, setKeptValues] = useState(NO_VALUES);
 		// The closed field shows `value` again when it did not take the picks, so its rows stay known too.
 		const options = useKnownOptions(
 			itemOptions,
 			selectedValues,
-			[...selection.selectedValues, ...awaitedValues],
+			[...keptValues, ...selection.selectedValues, ...awaitedValues],
 			!filter,
 			isAllOn,
 		);
@@ -217,6 +222,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					query: rowQuery,
 					filter,
 					selectedValues,
+					keptValues,
 					allowCreate: allowCreate !== false,
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
 					lock: singleLock,
@@ -230,6 +236,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				rowQuery,
 				filter,
 				selectedValues,
+				keptValues,
 				allowCreate,
 				singleLock,
 				allValue,
@@ -387,6 +394,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			typedTextRef.current = text;
 		}
 
+		function commitOnly(only: string[]): void {
+			const unlisted = selectedValues.filter(
+				(entry) => entry !== allValue && !itemOptions.has(entry),
+			);
+
+			setKeptValues([...new Set([...keptValues, ...unlisted])]);
+			commit(only);
+		}
+
 		function handleValueChange(next: unknown, eventDetails: ComboboxChangeDetails): void {
 			// Base UI clears the value on `Escape` over a closed combobox. Clearing is `allowClear`'s
 			// job, through the clear button and `Delete`. It also picks a row from a letter typed on a
@@ -464,20 +480,29 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 			const { event, reason } = eventDetails;
 
-			if (allowOnly && reason === 'item-press' && 'altKey' in event && event.altKey) {
-				const pressed = toggledValue(nextValues, selectedValues);
+			const pressed = toggledValue(nextValues, selectedValues);
 
+			if (allowOnly && reason === 'item-press' && 'altKey' in event && event.altKey) {
 				if (pressed !== undefined && pressed !== allValue) {
 					const only = resolveOnlyPress(pressed, selectedValues, { allValue, locked, options });
 
 					if (only === undefined) {
 						eventDetails.cancel();
 					} else {
-						commit(only);
+						commitOnly(only);
 					}
 
 					return;
 				}
+			}
+
+			// A plain press that unselects such a row removes it, as with any custom value.
+			if (
+				pressed !== undefined &&
+				keptValues.includes(pressed) &&
+				selectedValues.includes(pressed)
+			) {
+				setKeptValues(keptValues.filter((entry) => entry !== pressed));
 			}
 
 			if (allValue !== undefined && (isAllOn || nextValues.includes(allValue))) {
@@ -523,7 +548,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			const only = resolveOnlyPress(pressed, selectedValues, { allValue, locked, options });
 
 			if (only !== undefined) {
-				commit(only);
+				commitOnly(only);
 				changeQuery('');
 				ignoresEnterRef.current = false;
 			}
@@ -545,7 +570,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			event.preventDefault();
 			event.stopPropagation();
 
-			if (!ignoresEnterRef.current) {
+			// Held down, it would go back and forth between the row and the "all" row.
+			if (!event.repeat && !ignoresEnterRef.current) {
 				popupRef.current
 					?.querySelector('[data-slot="combobox-item"][data-highlighted]')
 					?.dispatchEvent(
@@ -595,6 +621,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			trackOpenChange(nextOpen, eventDetails.reason);
 
 			if (nextOpen) {
+				setKeptValues(NO_VALUES);
 				setOpenState(true);
 			} else {
 				// A single pick closes the popup with the query still in the search row.
@@ -657,6 +684,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						// after a pick, and it does not know about the text a hint wrote since.
 						if (!isOpen) {
 							changeQuery('');
+							setKeptValues(NO_VALUES);
 						}
 					}}
 					inputValue={query}

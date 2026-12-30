@@ -519,6 +519,9 @@ type ComboboxMultipleShared = {
 	 *
 	 * @note A selected `removeDisabled` row stays selected.
 	 *
+	 * @note An unselected value without a row in `items` stays listed until the popup closes, so no row
+	 * moves under the pointer.
+	 *
 	 * @default false
 	 */
 	allowOnly?: boolean;

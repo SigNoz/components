@@ -117,14 +117,15 @@ function describeRow(
 				selectable: false,
 			};
 		case 'remembered':
-			// Always selected, so only what removing it needs can lock it.
 			return {
 				label: entry.item.label,
 				prefix: entry.item.prefix,
 				suffix: entry.item.suffix,
 				testId: entry.item.testId ?? partTestId(comboboxTestId, `item-${entry.item.value}`),
-				disabled: entry.item.removeDisabled === true,
-				disabledTooltip: entry.item.removeDisabledTooltip,
+				disabled: (entry.selected ? entry.item.removeDisabled : entry.item.disabled) === true,
+				disabledTooltip: entry.selected
+					? entry.item.removeDisabledTooltip
+					: entry.item.disabledTooltip,
 				selectable: true,
 			};
 		case 'custom':
@@ -159,7 +160,8 @@ export function ComboboxRow({
 }: ComboboxRowProps): ReactNode {
 	const row = describeRow(entry, comboboxTestId, createLabel, allItem);
 	const isLocked =
-		(entry.kind === 'remembered' || (entry.kind === 'item' && entry.selected)) &&
+		(entry.kind === 'remembered' || entry.kind === 'item') &&
+		entry.selected &&
 		entry.item.removeDisabled === true;
 	const isLabelEmpty = !hasRenderableContent(row.label);
 	const label = isLabelEmpty ? COMBOBOX_EMPTY_LABEL : row.label;
