@@ -1,0 +1,4 @@
+change_type: feature
+component: autocomplete
+note: "`Autocomplete` takes `getToken`, so a pick completes the word at the caret and leaves the rest of the text alone."
+prs: []

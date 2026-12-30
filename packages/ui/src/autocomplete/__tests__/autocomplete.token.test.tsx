@@ -1,0 +1,405 @@
+import { act, render, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { Autocomplete, type AutocompleteItemType, type AutocompleteTokenType } from '../index.js';
+import { expectClosed, field, highlightedRow, rowNames } from './autocomplete.test-utils.js';
+
+// Real keys and clicks throughout: `@testing-library/user-event` keeps a caret of its own.
+
+const VARIABLES: AutocompleteItemType[] = ['service', 'service.version', 'region', 'env'].map(
+	(name) => ({ type: 'item', value: `$${name}`, label: name }),
+);
+
+function variableToken(text: string, caret: number): AutocompleteTokenType | null {
+	const before = /\$[\w.]*$/.exec(text.slice(0, caret));
+
+	if (before === null) {
+		return null;
+	}
+
+	const after = /^[\w.]+/.exec(text.slice(caret))?.[0].length ?? 0;
+
+	return { start: before.index, end: caret + after };
+}
+
+function atCaret(_text: string, caret: number): AutocompleteTokenType {
+	return { start: caret, end: caret };
+}
+
+/**
+ * Focused with the caret at `caret`, list closed.
+ */
+async function placeCaret(start: number, end = start): Promise<void> {
+	await act(async () => {
+		field('Title').focus();
+		field('Title').setSelectionRange(start, end);
+		// `selectionchange` is a task of its own.
+		await new Promise((resolve) => {
+			setTimeout(resolve, 0);
+		});
+	});
+}
+
+/**
+ * A press on the text at `caret`, measured with the font of the input.
+ */
+async function clickAt(caret: number): Promise<void> {
+	const input = field('Title');
+	const style = getComputedStyle(input);
+	const context = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
+	context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+	const x =
+		Number.parseFloat(style.paddingLeft) + context.measureText(input.value.slice(0, caret)).width;
+
+	await userEvent.click(page.elementLocator(input), {
+		position: { x: Math.max(1, x), y: input.clientHeight / 2 },
+	});
+	expect(input.selectionStart).toBe(caret);
+}
+
+function expectCaret(caret: number): void {
+	expect([field('Title').selectionStart, field('Title').selectionEnd]).toEqual([caret, caret]);
+}
+
+describe('Autocomplete getToken, opening', () => {
+	it('opens on a keystroke in a token only, and closes on the one that ends it', async () => {
+		render(<Autocomplete aria-label="Title" items={VARIABLES} getToken={variableToken} />);
+
+		await placeCaret(0);
+		await userEvent.keyboard('p99 ');
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+
+		await userEvent.keyboard('$');
+		expect(rowNames()).toEqual(['service', 'service.version', 'region', 'env']);
+
+		await userEvent.keyboard(' ');
+		await expectClosed();
+	});
+
+	it('filters by the text from the start of the token to the caret', async () => {
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={variableToken}
+				defaultValue="p99 for $service.version"
+			/>,
+		);
+
+		await placeCaret(8);
+		await userEvent.keyboard('{Delete}$');
+		expect(rowNames()).toHaveLength(4);
+
+		await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+		await waitFor(() => {
+			expect(rowNames()).toEqual(['service', 'service.version']);
+		});
+	});
+
+	it('renders the rows as given with filter={false}', async () => {
+		render(
+			<Autocomplete aria-label="Title" items={VARIABLES} getToken={variableToken} filter={false} />,
+		);
+
+		await placeCaret(0);
+		await userEvent.keyboard('$zzz');
+
+		expect(rowNames()).toHaveLength(4);
+	});
+
+	it('opens on a click in a token, not on one next to it', async () => {
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={variableToken}
+				defaultValue="latency for $ser"
+			/>,
+		);
+
+		await clickAt(3);
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+
+		await clickAt(14);
+		expect(rowNames()).toEqual(['service', 'service.version']);
+
+		await clickAt(3);
+		await expectClosed();
+	});
+
+	it('does not open when the arrows move the caret into a token, even after a click', async () => {
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={variableToken}
+				defaultValue="for $ser"
+			/>,
+		);
+
+		await clickAt(3);
+		await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+		expectCaret(6);
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+
+		await userEvent.keyboard('{ArrowDown}');
+		expect(rowNames()).toHaveLength(2);
+	});
+
+	it('closes when the caret leaves the token, and stays closed when it comes back', async () => {
+		render(<Autocomplete aria-label="Title" items={VARIABLES} getToken={variableToken} />);
+
+		await placeCaret(0);
+		await userEvent.keyboard('a $');
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'true');
+
+		await userEvent.keyboard('{Home}');
+		await expectClosed();
+
+		await userEvent.keyboard('{End}');
+		expectCaret(3);
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('shows nothing on focus alone, nor on ArrowDown outside a token', async () => {
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={variableToken}
+				noContent="No variables"
+				defaultValue="$ser for"
+			/>,
+		);
+
+		await userEvent.tab();
+		expect(field('Title')).toHaveFocus();
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+
+		await placeCaret(8);
+		await userEvent.keyboard('{ArrowDown}');
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('focuses on a click on its label, without opening', async () => {
+		render(
+			<>
+				<label htmlFor="title">Title</label>
+				<Autocomplete id="title" items={VARIABLES} getToken={atCaret} />
+			</>,
+		);
+
+		await userEvent.click(page.getByText('Title'));
+
+		expect(field('Title')).toHaveFocus();
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('stays closed while read-only, and calls the onClick of the caller', async () => {
+		const onClick = vi.fn();
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={atCaret}
+				onClick={onClick}
+				readOnly
+				readOnlyTooltip="Saving"
+			/>,
+		);
+
+		await userEvent.click(page.elementLocator(field('Title')));
+
+		expect(onClick).toHaveBeenCalledOnce();
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+	});
+});
+
+describe('Autocomplete getToken, picking', () => {
+	it.each(['uncontrolled', 'controlled'])(
+		'replaces the token, the letters after the caret included, and puts the caret after it (%s)',
+		async (mode) => {
+			const onAfterChange = vi.fn();
+
+			function Title() {
+				const [title, setTitle] = useState('');
+				const value = mode === 'controlled' ? { value: title, onChange: setTitle } : {};
+
+				return (
+					<Autocomplete
+						aria-label="Title"
+						items={VARIABLES}
+						getToken={variableToken}
+						autoHighlight
+						onAfterChange={onAfterChange}
+						{...value}
+					/>
+				);
+			}
+
+			render(<Title />);
+
+			await placeCaret(0);
+			await userEvent.keyboard('p99 for $rgion today');
+			await userEvent.keyboard('{ArrowLeft>10/}{Backspace}re');
+			expect(field('Title')).toHaveValue('p99 for $region today');
+			expect(highlightedRow()).toBe('region');
+
+			await userEvent.keyboard('{Backspace}{Enter}');
+			expect(field('Title')).toHaveValue('p99 for $region today');
+			expectCaret(15);
+			expect(onAfterChange).toHaveBeenCalledExactlyOnceWith('p99 for $region today');
+			await expectClosed();
+		},
+	);
+
+	it('inserts between two characters', async () => {
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={[{ type: 'item', value: '{{service}}', label: 'service' }]}
+				getToken={atCaret}
+				defaultValue="/orders?service=&page=1"
+			/>,
+		);
+
+		await placeCaret(16);
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+
+		expect(field('Title')).toHaveValue('/orders?service={{service}}&page=1');
+		expectCaret(27);
+	});
+
+	it('inserts a row clicked with the pointer, and keeps the focus', async () => {
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={atCaret}
+				defaultValue="for  now"
+			/>,
+		);
+
+		await clickAt(4);
+		await userEvent.click(page.getByRole('option', { name: 'env' }));
+
+		expect(field('Title')).toHaveValue('for $env now');
+		expect(field('Title')).toHaveFocus();
+		expectCaret(8);
+	});
+
+	it('stays closed after a pick, though the caret is in a token, until the next keystroke', async () => {
+		render(
+			<Autocomplete aria-label="Title" items={VARIABLES} getToken={variableToken} autoHighlight />,
+		);
+
+		await placeCaret(0);
+		await userEvent.keyboard('$ser{Enter}');
+		expect(field('Title')).toHaveValue('$service');
+		await expectClosed();
+
+		await userEvent.keyboard('{ArrowLeft}{ArrowRight}');
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+
+		await userEvent.keyboard('.');
+		expect(rowNames()).toEqual(['service.version']);
+	});
+
+	it('replaces the selected text with the token', async () => {
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={atCaret}
+				defaultValue="for all now"
+			/>,
+		);
+
+		await placeCaret(4, 7);
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+
+		expect(field('Title')).toHaveValue('for $service now');
+		expectCaret(12);
+	});
+
+	it('leaves the caret alone when the parent writes another text', async () => {
+		function Title() {
+			const [title, setTitle] = useState('');
+
+			return (
+				<Autocomplete
+					aria-label="Title"
+					items={VARIABLES}
+					getToken={variableToken}
+					autoHighlight
+					value={title}
+					onChange={(next) => setTitle(next.replace('$service', 'the service'))}
+				/>
+			);
+		}
+
+		render(<Title />);
+
+		await placeCaret(0);
+		await userEvent.keyboard('$ser for');
+		await userEvent.keyboard('{ArrowLeft>4/}');
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+
+		expect(field('Title')).toHaveValue('the service for');
+		// Where the browser leaves it, not after a `$service` that is not there.
+		expectCaret('the service for'.length);
+	});
+
+	it('waits for a parent that updates late, then places the caret and commits', async () => {
+		const onAfterChange = vi.fn();
+		let answer = (): void => undefined;
+
+		function Title() {
+			const [title, setTitle] = useState('for $ser now');
+
+			return (
+				<Autocomplete
+					aria-label="Title"
+					items={VARIABLES}
+					getToken={variableToken}
+					value={title}
+					onChange={(next) => {
+						answer = () => setTitle(next);
+					}}
+					onAfterChange={onAfterChange}
+				/>
+			);
+		}
+
+		render(<Title />);
+
+		await placeCaret(6);
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+		expect(field('Title')).toHaveValue('for $ser now');
+		expect(onAfterChange).not.toHaveBeenCalled();
+		await expectClosed();
+
+		act(() => answer());
+		expect(field('Title')).toHaveValue('for $service now');
+		expectCaret(12);
+		expect(onAfterChange).toHaveBeenCalledExactlyOnceWith('for $service now');
+	});
+
+	it('lets a pick pass maxLength', async () => {
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={variableToken}
+				autoHighlight
+				maxLength={5}
+			/>,
+		);
+
+		await placeCaret(0);
+		await userEvent.keyboard('$serv{Enter}');
+
+		expect(field('Title')).toHaveValue('$service');
+	});
+});

@@ -55,6 +55,15 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 			defaultValue: { summary: 'true' },
 		},
 	},
+	getToken: {
+		control: false,
+		description:
+			'Picks the part of the text the rows complete, from the text and the caret. A pick replaces that part. `null` keeps the list closed. Runs while rendering, so it must be pure.',
+		table: {
+			category: 'Behavior',
+			type: { summary: '(text: string, caret: number) => AutocompleteTokenType | null' },
+		},
+	},
 	autoHighlight: {
 		control: 'boolean',
 		description:

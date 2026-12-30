@@ -1,6 +1,10 @@
 import { normalizeSearchText, toSearchText } from '../lib/search-text.js';
 import { AutocompleteItemKind } from './constants.js';
-import type { AutocompleteItemType, AutocompleteOptionItemType } from './types.js';
+import type {
+	AutocompleteItemType,
+	AutocompleteOptionItemType,
+	AutocompleteTokenType,
+} from './types.js';
 
 /**
  * The entries whose rows match the query, a substring of the label's text or of the `value`. A
@@ -65,6 +69,53 @@ export function caretAfterRewrite({
 	const isForwardDelete = inputType?.startsWith('delete') && inputType.endsWith('Forward');
 
 	return isForwardDelete ? caret : Math.max(0, shown.length - (typed.length - caret));
+}
+
+/**
+ * The token at the start of the selection. It reaches the end of the selection, so a pick replaces
+ * the selected text too.
+ *
+ * @access private
+ */
+export function selectedToken(
+	getToken: (text: string, caret: number) => AutocompleteTokenType | null,
+	text: string,
+	selection: AutocompleteTokenType,
+): AutocompleteTokenType | null {
+	// A parent that shortens the text leaves the last caret behind its end.
+	const caret = Math.min(selection.start, text.length);
+	const token = getToken(text, caret);
+
+	if (token === null || caret < token.start || caret > token.end) {
+		return token;
+	}
+
+	return { start: token.start, end: Math.max(token.end, Math.min(selection.end, text.length)) };
+}
+
+/**
+ * What the built-in filter matches: the token up to the caret.
+ *
+ * @access private
+ */
+export function tokenQuery(text: string, token: AutocompleteTokenType, caret: number): string {
+	return text.slice(token.start, caret);
+}
+
+/**
+ * The text with the token replaced, and the caret right after the replacement.
+ *
+ * @access private
+ */
+export function replaceToken(
+	text: string,
+	{ start, end }: AutocompleteTokenType,
+	replacement: string,
+): { text: string; caret: number } {
+	return {
+		text: text.slice(0, start) + replacement + text.slice(end),
+		caret: start + replacement.length,
+	};
 }
 
 /**

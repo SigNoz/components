@@ -152,6 +152,51 @@ With no row to list the popup stays closed, since text that matches nothing is s
 on `Combobox`, `noContent` has no default text. Set it when there is something to say, such as how
 to name a new value. `status="danger"` says that the text itself is wrong.
 
+## Completing a part of the text
+
+`getToken` limits a pick to a part of the text, such as a `$variable` in a title. It gets the text
+and the caret, and returns the offsets of the part to replace. The rest of the text stays as it is,
+and the caret goes right after the pick.
+
+```tsx
+// `end` also covers the letters after the caret.
+function variableToken(text: string, caret: number) {
+	const before = /\$[\w.]*$/.exec(text.slice(0, caret));
+
+	if (before === null) {
+		return null;
+	}
+
+	const after = /^[\w.]+/.exec(text.slice(caret))?.[0].length ?? 0;
+
+	return { start: before.index, end: caret + after };
+}
+
+<Autocomplete
+	aria-label="Panel title"
+	autoHighlight
+	items={names.map((name) => ({ type: 'item', label: name, value: `$${name}` }))}
+	getToken={variableToken}
+	value={title}
+	onChange={setTitle}
+/>;
+```
+
+Return `null` where there is nothing to complete, and the list stays closed. The built-in filter
+matches the text from `start` to the caret, so `$ser` finds the row whose `value` is `$service`.
+
+An empty part inserts. This one offers the rows wherever the caret is:
+
+```tsx
+const atCaret = (_text: string, caret: number) => ({ start: caret, end: caret });
+```
+
+A click or a keystroke in a token opens the list. Moving the caret there with the arrows does not,
+and moving it out closes the list. Selected text is replaced by the pick. `maxLength` stops typing,
+not a pick, so validate the length on your side.
+
+`getToken` runs while rendering: keep it pure and cheap.
+
 ## Picking with Enter
 
 No row is highlighted while the user types, so `Enter` keeps what they wrote. With `autoHighlight`

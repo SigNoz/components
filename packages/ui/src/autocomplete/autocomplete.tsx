@@ -1,6 +1,7 @@
 import { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
 import {
 	type KeyboardEvent,
+	type MouseEvent,
 	type ReactElement,
 	type RefAttributes,
 	forwardRef,
@@ -22,8 +23,15 @@ import type {
 	AutocompleteProps,
 	ValidateAutocompleteProps,
 } from './types.js';
+import { useCaretToken } from './use-caret-token.js';
 import { useCommittedText } from './use-committed-text.js';
-import { autocompleteRowValues, caretAfterRewrite, filterAutocompleteItems } from './utils.js';
+import {
+	autocompleteRowValues,
+	caretAfterRewrite,
+	filterAutocompleteItems,
+	replaceToken,
+	tokenQuery,
+} from './utils.js';
 
 type AutocompleteChangeDetails = BaseAutocomplete.Root.ChangeEventDetails;
 type AutocompleteKeyDownEvent = Parameters<
@@ -42,6 +50,7 @@ const AutocompleteImpl = forwardRef<
 		onChange,
 		onAfterChange,
 		filter = true,
+		getToken,
 		autoHighlight = false,
 		loading = false,
 		loadingContent,
@@ -64,6 +73,7 @@ const AutocompleteImpl = forwardRef<
 		id,
 		required,
 		onKeyDown,
+		onClick,
 		onBlur,
 		'aria-activedescendant': _ariaActiveDescendant,
 		'aria-autocomplete': _ariaAutocomplete,
@@ -95,6 +105,14 @@ const AutocompleteImpl = forwardRef<
 	const { edit, commit, commitPick } = useCommittedText(text, (next) =>
 		report(onAfterChange, next),
 	);
+
+	const { token, caret, syncCaret } = useCaretToken({ text, getToken, inputRef });
+	const hasToken = getToken !== undefined;
+	const isPressedRef = useRef(false);
+	/**
+	 * The last pick, until the field shows it.
+	 */
+	const pickedRef = useRef<{ text: string; caret: number } | undefined>(undefined);
 
 	const isInert = disabled || readOnly;
 	const forcedOpen = useForceOpen();
@@ -129,12 +147,13 @@ const AutocompleteImpl = forwardRef<
 		}
 	}
 
-	const visibleItems = loading ? [] : filterAutocompleteItems(items, filter ? text : undefined);
+	const query = token === null ? text : tokenQuery(text, token, caret);
+	const visibleItems = loading ? [] : filterAutocompleteItems(items, filter ? query : undefined);
 	const rowValues = autocompleteRowValues(visibleItems);
 	const hasContent = loading || rowValues.length > 0 || hasRenderableContent(noContent);
 	// `openState` outlives an empty list, so rows that arrive after the click or the keystroke show
 	// on their own.
-	const open = (forcedOpen || openState) && hasContent && !isInert;
+	const open = (forcedOpen || openState) && hasContent && !isInert && (!hasToken || token !== null);
 	const isRowHighlightedRef = useRef(false);
 	// The row the user moved to, not the first one `autoHighlight` marks.
 	const reachedRowRef = useRef<string | undefined>(undefined);
@@ -155,12 +174,32 @@ const AutocompleteImpl = forwardRef<
 		});
 	}
 
-	function pick(next: string): void {
-		// The commit reports the text the parent settled on, so the parent renders first.
-		flushSync(() => changeText(next));
-
+	/**
+	 * Runs again when the text changes, for a parent that shows the pick late.
+	 */
+	function placePickedCaret(): void {
+		const picked = pickedRef.current;
 		const input = inputRef.current;
-		input?.setSelectionRange(input.value.length, input.value.length);
+
+		// The offset means nothing in a text the parent wrote in place of the picked one.
+		if (picked !== undefined && input !== null && input.value === picked.text) {
+			input.setSelectionRange(picked.caret, picked.caret);
+			pickedRef.current = undefined;
+		}
+	}
+
+	useIsomorphicLayoutEffect(() => {
+		placePickedCaret();
+		pickedRef.current = undefined;
+	}, [text]);
+
+	function pick(value: string): void {
+		const picked = replaceToken(text, token ?? { start: 0, end: text.length }, value);
+
+		pickedRef.current = picked;
+		// The commit reports the text the parent settled on, so the parent renders first.
+		flushSync(() => changeText(picked.text));
+		placePickedCaret();
 		// Base UI reports no close when the picked text left no rows, and later ones would show again.
 		close();
 		commitPick();
@@ -196,11 +235,18 @@ const AutocompleteImpl = forwardRef<
 			type === 'compositionend' || (Boolean(inputType) && inputType !== 'insertReplacementText');
 		const isEmptied = next.trim() === '';
 
+		pickedRef.current = undefined;
 		changeText(next);
 		setIsTyping(isTyped);
 
+		const isOutsideToken = hasToken && syncCaret() === null;
+
+		if (isOutsideToken) {
+			close();
+		}
+
 		// Base UI opens the list on typed text only, not when the keystroke emptied the field.
-		if (isTyped && isEmptied) {
+		if (isTyped && isEmptied && !isOutsideToken) {
 			setOpenState(true);
 		}
 
@@ -232,7 +278,11 @@ const AutocompleteImpl = forwardRef<
 		const isTakenByCaller =
 			eventDetails.reason === 'escape-key' && eventDetails.event.defaultPrevented;
 
-		if (isInert || isTakenByCaller) {
+		// The press comes before the caret it places, so with `getToken` the click opens instead.
+		const isOutsideToken =
+			hasToken && nextOpen && (eventDetails.reason === 'input-press' || syncCaret() === null);
+
+		if (isInert || isTakenByCaller || isOutsideToken) {
 			eventDetails.cancel();
 			return;
 		}
@@ -243,6 +293,30 @@ const AutocompleteImpl = forwardRef<
 			setOpenState(true);
 		} else {
 			close();
+		}
+	}
+
+	function handleSelect(): void {
+		// During a composition the input is ahead of the text. The change that ends it reads the caret.
+		if (!hasToken || inputRef.current?.value !== text) {
+			return;
+		}
+
+		if (syncCaret() === null) {
+			close();
+		}
+	}
+
+	function handleClick(event: MouseEvent<HTMLInputElement>): void {
+		onClick?.(event);
+
+		// A click on a label reaches the input with no press, and only focuses it.
+		const isPressed = isPressedRef.current;
+		isPressedRef.current = false;
+
+		if (hasToken && isPressed && !isInert && syncCaret() !== null) {
+			trackOpenChange(true, 'input-press');
+			setOpenState(true);
 		}
 	}
 
@@ -344,6 +418,11 @@ const AutocompleteImpl = forwardRef<
 				{...inputProps}
 				ref={mergeRefs<HTMLInputElement>(ref, inputRef, rootRef, labelRef, setInputElement)}
 				onKeyDown={handleKeyDown}
+				onSelect={handleSelect}
+				onMouseDown={() => {
+					isPressedRef.current = true;
+				}}
+				onClick={handleClick}
 				onBlur={handleBlur}
 				render={
 					<InputBase
@@ -430,6 +509,14 @@ const AutocompleteImpl = forwardRef<
  * A click, a keystroke and the up and down arrows open the list. Focus alone does not, so tabbing
  * through a form covers nothing. Rows that arrive after the click show on their own.
  *
+ * ### Completing a part of the text
+ *
+ * `getToken` limits a pick to the part of the text at the caret, such as a `$variable` in a title.
+ * The list shows only while it returns one, and closes when the caret leaves it. Moving the caret
+ * into a token with the arrows does not open the list, a click or a keystroke does.
+ *
+ * `maxLength` stops typing, not a pick.
+ *
  * ### Keyboard
  *
  * | key | what it does |
@@ -500,6 +587,24 @@ const AutocompleteImpl = forwardRef<
  *   loading={isFetching}
  *   value={name}
  *   onChange={setName}
+ * />
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // `$ser` becomes `$service`, wherever it is in the title.
+ * <Autocomplete
+ *   aria-label="Panel title"
+ *   autoHighlight
+ *   items={[{ type: 'item', value: '$service', label: 'service' }]}
+ *   getToken={(text, caret) => {
+ *     const before = /\$[\w.]*$/.exec(text.slice(0, caret));
+ *     const after = /^[\w.]+/.exec(text.slice(caret))?.[0].length ?? 0;
+ *
+ *     return before === null ? null : { start: before.index, end: caret + after };
+ *   }}
+ *   value={title}
+ *   onChange={setTitle}
  * />
  * ```
  */
