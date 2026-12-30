@@ -316,7 +316,8 @@ export function shouldShowHints(items: readonly ComboboxItemType[], query: strin
 }
 
 /**
- * Whether the "all" row is on. `allValue` is the `value` of `allItem`.
+ * Whether the "all" row is on. `allValue` is the `value` of `allItem`, and an empty one is never on:
+ * a held `''` is no selection.
  *
  * @access private
  */
@@ -324,7 +325,7 @@ export function isAllSelected(
 	selectedValues: readonly string[],
 	allValue: string | undefined,
 ): boolean {
-	return allValue !== undefined && selectedValues.includes(allValue);
+	return allValue !== undefined && allValue !== '' && selectedValues.includes(allValue);
 }
 
 /**
@@ -333,7 +334,9 @@ export function isAllSelected(
  * @access private
  */
 export function readAllSelection(selectedValues: string[], allValue: string | undefined): string[] {
-	return allValue !== undefined && selectedValues.length > 1 && selectedValues.includes(allValue)
+	return allValue !== undefined &&
+		selectedValues.length > 1 &&
+		isAllSelected(selectedValues, allValue)
 		? [allValue]
 		: selectedValues;
 }

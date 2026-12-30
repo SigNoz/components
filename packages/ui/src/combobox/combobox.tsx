@@ -137,10 +137,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			addsOnLeave ? handleControlBlur : onBlur,
 		);
 
+		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
+
 		const selection = useSelectionValue({
 			component: 'Combobox',
 			multiple,
 			nullable,
+			hasEmptyRow: itemOptions.has(''),
 			value,
 			defaultValue,
 			onChange,
@@ -217,7 +220,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
-		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
 		const isAllOn = isAllSelected(selectedValues, allValue);
 		// The values an "only" press found that `items` has no row for, or a server may leave out of its
 		// next answer, until the popup closes. Without them the rows it unselects would go, and the row
@@ -1004,6 +1006,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `nullable` is for a field whose schema is nullable, such as a zod `.nullable()` one behind a
  * react-hook-form `Controller`: `value` then takes `null` too, a controlled combobox with nothing
  * selected, and a cleared single value is reported as `null`.
+ *
+ * A row may hold `''`, such as `All services` or `Auto`. `''` is then a selection like any other:
+ * the trigger shows the row and the list marks it. Without such a row `''` is no selection.
  *
  * A selected value `items` does not have still shows, as itself, in the trigger and in a `Custom`
  * group at the top of the list, so it can be unselected. `allowCreate` adds a `Create "<query>"`

@@ -124,6 +124,29 @@ out. One that arrives later is followed, with a warning, and once controlled `un
 nothing selected. A controlled combobox with nothing selected starts at `''`, or at `null` with
 `nullable`, for a field whose schema allows it.
 
+A row may hold the empty string, for a choice such as `All services`. Without such a row, an empty
+string is no selection.
+
+```tsx
+const [service, setService] = useState<string | undefined>('');
+
+<Combobox
+	aria-label="Service"
+	placeholder="Select a service..."
+	searchInputProps={{ placeholder: 'Search services' }}
+	items={[
+		{ type: 'item', value: '', label: 'All services', testId: 'service-all' },
+		{ type: 'item', value: 'checkout', label: 'checkout' },
+	]}
+	value={service}
+	onChange={setService}
+/>;
+```
+
+A form submits `''` for that row, the same as for no selection, and `required` refuses it.
+With `filter: false`, keep the row in `items` for every response, or the trigger falls back to the
+placeholder.
+
 `onChange` gets `string | undefined` in single mode, `undefined` when the value is cleared, and a
 `string[]` with `multiple`. With `nullable` a single combobox reports `null` when the value is
 cleared.

@@ -64,10 +64,14 @@ const SelectImpl = forwardRef<HTMLElement, SelectProps & RejectedProps>(
 
 		const { rootRef, popupRef, handleBlur, trackOpenChange } = useControlBlur(onBlur);
 
+		const options = useMemo(() => indexSelectOptions(items), [items]);
+		const rows = useMemo(() => visibleSelectItems(items), [items]);
+
 		const { selectedValues, commit } = useSelectionValue({
 			component: 'Select',
 			multiple,
 			nullable,
+			hasEmptyRow: options.has(''),
 			value,
 			defaultValue,
 			onChange,
@@ -99,9 +103,6 @@ const SelectImpl = forwardRef<HTMLElement, SelectProps & RejectedProps>(
 				setOpenState(false);
 			}
 		}
-
-		const options = useMemo(() => indexSelectOptions(items), [items]);
-		const rows = useMemo(() => visibleSelectItems(items), [items]);
 
 		const isEmptyByMistake = items.length === 0 && !loading && noContent === undefined;
 
@@ -262,6 +263,9 @@ const SelectImpl = forwardRef<HTMLElement, SelectProps & RejectedProps>(
  * `nullable` is for a field whose schema is nullable, such as a zod `.nullable()` one behind a
  * react-hook-form `Controller`: `value` then takes `null` too, a controlled select with nothing
  * selected, and `onChange` is typed to take `null` so a `useState<string | null>` setter fits.
+ *
+ * A row may hold `''`, such as `All services` or `Auto`. `''` is then a selection like any other:
+ * the trigger shows the row and the list marks it. Without such a row `''` is no selection.
  *
  * A single trigger shows the selected row's `prefix`, then its `displayValue` when it has one, its
  * label otherwise. A multiple select shows chips, and `maxDisplayedPills` collapses the rest into a

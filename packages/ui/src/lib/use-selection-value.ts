@@ -2,7 +2,7 @@ import { type RefObject, useMemo } from 'react';
 import { useControlledValue } from './use-controlled-value.js';
 
 function toValues(value: string | readonly string[]): string[] {
-	return (typeof value === 'string' ? [value] : [...value]).filter((entry) => entry !== '');
+	return typeof value === 'string' ? [value] : [...value];
 }
 
 const NO_VALUES: string[] = [];
@@ -33,6 +33,10 @@ export type UseSelectionValueOptions = {
 	 * Decides what a single selection reports once it is emptied: `null`, or `undefined` without it.
 	 */
 	nullable: boolean;
+	/**
+	 * Whether a row holds `''`. Without one, `''` is no selection.
+	 */
+	hasEmptyRow: boolean;
 	value: string | readonly string[] | null | undefined;
 	defaultValue: string | readonly string[] | undefined;
 	onChange:
@@ -57,6 +61,7 @@ export function useSelectionValue({
 	component,
 	multiple,
 	nullable,
+	hasEmptyRow,
 	value,
 	defaultValue,
 	onChange,
@@ -69,7 +74,7 @@ export function useSelectionValue({
 		() => (value === undefined || value === null ? value : toValues(value)),
 		[value],
 	);
-	const [selectedValues, setSelectedValues] = useControlledValue<string[]>({
+	const [heldValues, setHeldValues] = useControlledValue<string[]>({
 		component,
 		value: written,
 		defaultValue: defaultValue === undefined ? undefined : toValues(defaultValue),
@@ -77,8 +82,18 @@ export function useSelectionValue({
 		formResetRef,
 	});
 
+	// Dropped here and not from the held value, so an `''` whose row arrives late is still there to
+	// show.
+	const selectedValues = useMemo(
+		() =>
+			hasEmptyRow || !heldValues.includes('')
+				? heldValues
+				: heldValues.filter((entry) => entry !== ''),
+		[hasEmptyRow, heldValues],
+	);
+
 	function commit(next: string[]): void {
-		setSelectedValues(next);
+		setHeldValues(next);
 		(onChange as ((value: unknown) => void) | undefined)?.(
 			toReportedValue(next, { multiple, nullable }),
 		);
