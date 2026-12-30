@@ -40,7 +40,7 @@ import {
 	lockedValues,
 	replaceWithTypedValue,
 	splitTypedText,
-	unquoteTypedText,
+	unquoteTypedQuery,
 } from './utils.js';
 
 type ComboboxChangeDetails = BaseCombobox.Root.ChangeEventDetails;
@@ -135,7 +135,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		}
 
 		const [query, setQuery] = useState('');
-		const rowQuery = separators === undefined ? query : unquoteTypedText(query);
+		const rowQuery = separators === undefined ? query : unquoteTypedQuery(query);
 		// What the user typed and has not turned into a value yet. A ref: a close and the blur after
 		// it can both run before the next render, and the text is added once.
 		const typedTextRef = useRef('');

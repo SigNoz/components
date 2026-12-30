@@ -512,6 +512,19 @@ export function unquoteTypedText(text: string): string {
 	return /^\s*"([^"]*)"\s*$/.exec(text)?.[1] ?? text;
 }
 
+/**
+ * What the search row looks for while its text may hold quotes: the text without the ones around it,
+ * and without the first one while the second is still to come. Quotes with nothing in them are text,
+ * since a blank query would highlight a row nobody asked for.
+ *
+ * @access private
+ */
+export function unquoteTypedQuery(text: string): string {
+	const unquoted = /^\s*"([^"]*)"?\s*$/.exec(text)?.[1] ?? '';
+
+	return unquoted.trim() === '' ? text : unquoted;
+}
+
 function scanTypedText(
 	text: string,
 	separators: readonly string[],

@@ -1226,6 +1226,46 @@ describe('Combobox createSeparators, quotes', () => {
 		expect(onChange.mock.calls).toEqual([[['a, b']]]);
 	});
 
+	it('creates the value without its quote while the quote is still open', async () => {
+		const onChange = vi.fn();
+		render(<Harness createSeparators={[',']} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('"a, b');
+
+		expect(screen.getByRole('option', { name: 'Create "a, b"' })).toBeInTheDocument();
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange.mock.calls).toEqual([[['a, b']]]);
+	});
+
+	it('finds a row while its quote is still open', async () => {
+		const items: ComboboxItemType[] = [{ type: 'item', value: 'a, b', label: 'Both' }];
+		render(<Harness items={items} createSeparators={[',']} />);
+
+		await openCombobox();
+		await userEvent.keyboard('"a, b');
+
+		expect(screen.getAllByRole('option')).toHaveLength(1);
+		expect(screen.getByRole('option', { name: 'Both' })).toBeInTheDocument();
+	});
+
+	it('reads an empty pair of quotes as text, so Enter picks no row', async () => {
+		const items: ComboboxItemType[] = [{ type: 'item', value: 'cart', label: 'cart' }];
+		const onChange = vi.fn();
+		render(<Harness items={items} createSeparators={[',']} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('""');
+
+		expect(screen.queryByRole('option', { name: 'cart' })).not.toBeInTheDocument();
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange).not.toHaveBeenCalledWith(['cart']);
+	});
+
 	it('finds a row by its quoted value, and does not offer to create it', async () => {
 		const items: ComboboxItemType[] = [{ type: 'item', value: 'a, b', label: 'Both' }];
 		render(<Harness items={items} createSeparators={[',']} />);
