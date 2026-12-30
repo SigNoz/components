@@ -49,3 +49,7 @@
 .filterFrame:focus-within {
   border-color: var(--ring);
 }
+
+.filterFrame > * {
+  flex: none;
+}

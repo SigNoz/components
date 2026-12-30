@@ -415,6 +415,8 @@ export const AutocompleteShowcase: Story = {
 		pseudo: {
 			hover: '[data-pseudo="hover"]',
 			focusVisible: '[data-testid="footer-focused"]',
+			// The popups are portalled out of the story root.
+			rootSelector: 'body',
 		},
 	},
 	play: async ({ canvasElement }) => {
@@ -762,7 +764,7 @@ function FilterBuilder(): ReactElement {
 		<div className={styles.playground}>
 			<div className={styles.filterFrame}>
 				{filters.map((filter) => (
-					<Badge key={filter} variant="outlined" color="secondary">
+					<Badge key={filter} variant="outlined" color="secondary" textTransform="none">
 						{filter}
 					</Badge>
 				))}
@@ -788,7 +790,7 @@ function FilterBuilder(): ReactElement {
 							setFilters(filters.slice(0, -1));
 						}
 					}}
-					width="12rem"
+					width="11rem"
 					testId="filter"
 				/>
 			</div>
