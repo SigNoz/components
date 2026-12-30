@@ -183,6 +183,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const queryRef = useRef('');
 		const ignoresEnterRef = useRef(false);
 		const filter = searchInputProps.filter !== false;
+		const isAnswerPending = !filter && searchInputProps.loading === true;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
@@ -216,6 +217,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					lock: singleLock,
 					allValue,
 					allNames,
+					isAnswerPending,
 				}),
 			[
 				items,
@@ -227,6 +229,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				singleLock,
 				allValue,
 				allNames,
+				isAnswerPending,
 			],
 		);
 		const flatOptions = useMemo(() => flattenComboboxOptions(entries), [entries]);
@@ -811,8 +814,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *
  * `loading` swaps the trigger's chevron for a spinner and the rows for `loadingContent`. It blocks
  * nothing: the popup opens and the search row takes a query. `searchInputProps.loading` swaps the
- * search glyph and keeps the rows. The listbox is `aria-busy` meanwhile, and a screen reader hears
- * "Loading results" once a search takes longer than a second.
+ * search glyph and keeps the rows, and with `filter: false` keeps a query from finding the `allItem`
+ * row. The listbox is `aria-busy` meanwhile, and a screen reader hears "Loading results" once a
+ * search takes longer than a second.
  *
  * ### Failed and incomplete lists
  *

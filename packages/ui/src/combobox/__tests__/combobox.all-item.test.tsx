@@ -504,6 +504,8 @@ describe('Combobox allItem over the whole list', () => {
 });
 
 describe('Combobox allItem over a part of the list', () => {
+	const PART_SEARCH = { placeholder: 'Search', filter: false };
+
 	it('is found by its label when the server answers with no row', async () => {
 		render(<Harness list="part" items={[]} />);
 		await open();
@@ -514,6 +516,47 @@ describe('Combobox allItem over a part of the list', () => {
 		await userEvent.keyboard('{Enter}');
 
 		expect(onChange.mock.calls).toEqual([[[ALL]]]);
+	});
+
+	it.each([
+		['no row', []],
+		['the rows of the last query', SERVICES],
+	])('is not what Enter picks while the answer is loading over %s', async (_, items) => {
+		render(<Harness items={items} searchInputProps={{ ...PART_SEARCH, loading: true }} />);
+		await open();
+		await userEvent.keyboard('All services');
+
+		expect(screen.queryByRole('option', { name: 'All services' })).toBeNull();
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange).not.toHaveBeenCalledWith([ALL]);
+	});
+
+	it('is found once the answer has arrived', async () => {
+		const { rerender } = render(
+			<Harness items={[]} searchInputProps={{ ...PART_SEARCH, loading: true }} />,
+		);
+		await open();
+		await userEvent.keyboard('All services');
+		rerender(<Harness items={[]} searchInputProps={{ ...PART_SEARCH, loading: false }} />);
+
+		expect(screen.getAllByRole('option')).toEqual([allRow()]);
+	});
+
+	it('leads the list while loading without a query', async () => {
+		render(<Harness searchInputProps={{ ...PART_SEARCH, loading: true }} />);
+		await open();
+
+		expect(screen.getAllByRole('option')[0]).toBe(allRow());
+	});
+
+	it('is found while a list filtered here is loading more', async () => {
+		render(<Harness searchInputProps={{ placeholder: 'Search', loading: true }} />);
+		await open();
+		await userEvent.keyboard('All services');
+
+		expect(allRow()).toBeInTheDocument();
 	});
 
 	it('draws the rows unticked, and picks the one pressed', async () => {

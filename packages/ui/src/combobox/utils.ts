@@ -398,6 +398,10 @@ type BuildEntriesOptions = {
 	 * The texts the user knows `allItem` by, from `allItemNames`.
 	 */
 	allNames: readonly string[];
+	/**
+	 * Whether a server is still answering, so `items` may belong to an earlier query.
+	 */
+	isAnswerPending: boolean;
 };
 
 function toEntries(
@@ -536,6 +540,7 @@ export function buildComboboxEntries({
 	lock,
 	allValue,
 	allNames,
+	isAnswerPending,
 }: BuildEntriesOptions): ComboboxEntry[] {
 	const trimmed = query.trim();
 	const normalizedQuery = normalizeSearchText(trimmed);
@@ -633,7 +638,8 @@ export function buildComboboxEntries({
 	const isMatch = allNames.some((name) => normalizeSearchText(name).includes(normalizedQuery));
 
 	// Last, since `Enter` picks the first row: a short query must not select everything.
-	return hasRows && isMatch
+	// Before the answer it could be the only row, and `Enter` would do just that.
+	return hasRows && isMatch && !isAnswerPending
 		? cleanupSeparators([...listed, separator, all], isSeparatorEntry)
 		: listed;
 }

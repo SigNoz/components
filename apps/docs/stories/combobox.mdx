@@ -269,7 +269,8 @@ A `removeDisabled` row stays selected whatever turns the row off.
 
 The row can be searched by its label and its `displayValue`. It is listed after the other matches, so
 `Enter` picks it only when nothing else matches, and a query that does not match hides it. With
-`allowCreate`, typing its label turns it on instead of creating a value. `createOnBlur` adds nothing
+`filter: false`, a query also hides it while `searchInputProps.loading` is true, so `Enter` cannot
+select everything before the answer arrives. With `allowCreate`, typing its label turns it on instead of creating a value. `createOnBlur` adds nothing
 while it is on.
 
 Store `ALL`, and expand it when the request is made:

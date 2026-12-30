@@ -503,7 +503,8 @@ type ComboboxMultipleShared = {
 	 * @note A `removeDisabled` row stays selected whatever turns this off.
 	 *
 	 * @note A query that matches its label or `displayValue` lists it after the other matches, so
-	 * `Enter` picks it only when nothing else matches. Any other query hides it.
+	 * `Enter` picks it only when nothing else matches. Any other query hides it, and with
+	 * `filter: false` so does every query while `searchInputProps.loading` is true.
 	 *
 	 * @note Pass it from the first render. Adding or removing it later remounts the trigger, which
 	 * drops its focus.
