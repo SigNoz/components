@@ -1,5 +1,6 @@
 import { useInsertionEffect, useState, useSyncExternalStore } from 'react';
 import type { LayerSource } from './layer-z-index.js';
+import { pressStart } from './press-start.js';
 
 /**
  * What a popup is positioned against when it is shown imperatively: an element, a rectangle, or
@@ -206,7 +207,7 @@ function noopSubscribe(): () => void {
 }
 
 /**
- * Where a dismissal is heading: the element pressed, or for a focus move the element focus is
+ * Where a dismissal is heading: the element the press began on, or for a focus move the element focus is
  * going to. A `focus-out` event names the element *losing* focus, which is the anchor itself, so
  * reading `target` there would call every focus move a move inside the anchor.
  *
@@ -223,7 +224,7 @@ export function dismissedTowards(details: {
 		return (details.event as FocusEvent | undefined)?.relatedTarget;
 	}
 
-	return details.reason === 'outside-press' ? details.event?.target : undefined;
+	return details.reason === 'outside-press' ? pressStart(details.event) : undefined;
 }
 
 /**
@@ -233,7 +234,13 @@ export function dismissedTowards(details: {
  */
 export type PopupAnchorSource = PopupAnchorTarget | LayerSource;
 
-function resolveAnchorElement(source: PopupAnchorSource): Element | null {
+/**
+ * The element behind an anchor, or `null` for a rectangle, a point or an empty ref. Call it from an
+ * event handler or an effect and never while rendering: a ref is empty on the first render.
+ *
+ * @access private
+ */
+export function resolveAnchorElement(source: PopupAnchorSource): Element | null {
 	if (typeof source === 'function') {
 		return resolveAnchorElement(source());
 	}
@@ -246,8 +253,7 @@ function resolveAnchorElement(source: PopupAnchorSource): Element | null {
 }
 
 /**
- * Whether an event landed inside the element a popup was shown at. A ref or a getter is read here,
- * so call it from an event handler and never while rendering: a ref is empty on the first render.
+ * Whether an event landed inside the element a popup was shown at.
  *
  * The anchor is neither the trigger nor the popup, so Base UI reports a press on it as a press
  * outside. For the field a typeahead belongs to, or the row a card follows, it is the surface the
