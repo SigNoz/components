@@ -539,6 +539,41 @@ describe('popup event boundary in a Dialog', () => {
 		expect(onDocument).toHaveBeenCalledTimes(times);
 	});
 
+	it.each([
+		['Dialog', 0],
+		['page', 1],
+	])(
+		'an arrow key in an Autocomplete popup reaches document from the %s %i times',
+		async (place, times) => {
+			const autocomplete = (
+				<Autocomplete
+					aria-label="Service"
+					testId="trigger"
+					items={[...SERVICES]}
+					footerAction={{ label: 'New service', onClick: noop }}
+				/>
+			);
+			render(
+				place === 'Dialog' ? (
+					<Dialog open onClose={noop} title="Edit service">
+						{autocomplete}
+					</Dialog>
+				) : (
+					autocomplete
+				),
+			);
+			await pressTrigger();
+			const action = await screen.findByRole('button', { name: 'New service' });
+			action.focus();
+			expect(action).toHaveFocus();
+			const onDocument = listenOnDocument('keydown');
+
+			await browserUser.keyboard('{ArrowDown}');
+
+			expect(onDocument).toHaveBeenCalledTimes(times);
+		},
+	);
+
 	it('a press in a Popover does not reach a handler in the Dialog content', async () => {
 		const onClick = vi.fn();
 		render(
