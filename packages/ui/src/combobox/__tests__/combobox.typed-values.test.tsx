@@ -495,6 +495,299 @@ describe('Combobox createOnBlur', () => {
 	});
 });
 
+type SingleHarnessProps = Pick<
+	HarnessProps,
+	'items' | 'onBlur' | 'onSearch' | 'filter' | 'rejects' | 'disabled' | 'readOnly' | 'onFooter'
+> & {
+	initial?: string | null;
+	onChange?: (value: string | null) => void;
+	createOnBlur?: boolean;
+	loading?: boolean;
+};
+
+function SingleHarness({
+	items = ROWS,
+	initial = null,
+	onChange,
+	onBlur,
+	onSearch,
+	filter,
+	createOnBlur = true,
+	rejects = false,
+	disabled = false,
+	readOnly = false,
+	loading = false,
+	onFooter,
+}: SingleHarnessProps): ReactElement {
+	const [value, setValue] = useState(initial);
+
+	return (
+		<div>
+			<p>Outside text</p>
+			<Combobox
+				allowCreate
+				allowClear
+				nullable
+				aria-label="Framework"
+				placeholder="Pick one"
+				testId="tags"
+				items={items}
+				searchInputProps={{ placeholder: 'Search', onChange: onSearch, filter }}
+				createOnBlur={createOnBlur}
+				value={value}
+				onChange={(next) => {
+					onChange?.(next);
+
+					if (!rejects) {
+						setValue(next);
+					}
+				}}
+				onBlur={onBlur}
+				loading={loading}
+				disabled={disabled}
+				disabledTooltip={undefined}
+				readOnly={readOnly}
+				readOnlyTooltip={undefined}
+				footerAction={onFooter && { label: 'Manage', onClick: onFooter }}
+			/>
+			<button type="button">After</button>
+		</div>
+	);
+}
+
+describe('Combobox createOnBlur, single', () => {
+	it.each(LEAVES)('replaces the value with the typed text once on %s', async (_name, leave) => {
+		const onChange = vi.fn();
+		const onSearch = vi.fn();
+		render(<SingleHarness initial="vue" onChange={onChange} onSearch={onSearch} />);
+
+		await openCombobox();
+		await userEvent.keyboard(' foo ');
+		await leave();
+		await waitForClosed();
+
+		expect(onChange.mock.calls).toEqual([['foo']]);
+		expect(onSearch.mock.calls.filter(([query]) => query === '')).toHaveLength(1);
+		expect(screen.getByTestId('tags')).toHaveTextContent('foo');
+
+		await openCombobox();
+
+		expect(searchInput()).toHaveValue('');
+	});
+
+	it.each(LEAVES)('drops the typed text on %s without the prop', async (_name, leave) => {
+		const onChange = vi.fn();
+		render(<SingleHarness createOnBlur={false} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('foo');
+		await leave();
+		await waitForClosed();
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('takes the text before the footer action runs', async () => {
+		const calls: string[] = [];
+		render(
+			<SingleHarness
+				onChange={(next) => calls.push(String(next))}
+				onFooter={() => calls.push('footer')}
+			/>,
+		);
+
+		await openCombobox();
+		await userEvent.keyboard('foo');
+		await userEvent.click(screen.getByRole('button', { name: 'Manage' }));
+		await waitForClosed();
+
+		expect(calls).toEqual(['foo', 'footer']);
+	});
+
+	it('runs onChange before onBlur', async () => {
+		const calls: string[] = [];
+		render(
+			<SingleHarness
+				onChange={(next) => calls.push(String(next))}
+				onBlur={() => calls.push('blur')}
+			/>,
+		);
+
+		await openCombobox();
+		await userEvent.keyboard('foo');
+		await userEvent.tab();
+		await waitForClosed();
+
+		expect(calls).toEqual(['foo', 'blur']);
+	});
+
+	it.each([
+		['a row, ignoring case', 'vue', 'ember', 'Ember'],
+		['a row that differs from a custom value only in case', 'REACT', 'react', 'react'],
+		['a custom value in another case', 'Foo', 'foo', 'foo'],
+	])('takes text that is %s', async (_name, initial, text, expected) => {
+		const onChange = vi.fn();
+		render(<SingleHarness initial={initial} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard(text);
+		await userEvent.tab();
+		await waitForClosed();
+
+		expect(onChange.mock.calls).toEqual([[expected]]);
+	});
+
+	it.each([
+		['the current value', 'vue', 'vue'],
+		['the current row in another case', 'vue', 'VUE'],
+		['the current custom value, over a row in another case', 'REACT', 'REACT'],
+		['nothing but spaces', 'vue', '   '],
+		['a disabled row', 'vue', 'solid'],
+		['a hint', 'vue', 'team'],
+		['the text of a hint', 'vue', 'team:'],
+		['typed over a locked row', 'core', 'foo'],
+	])('does nothing with text that is %s', async (_name, initial, text) => {
+		const onChange = vi.fn();
+		render(<SingleHarness initial={initial} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard(text);
+		await userEvent.tab();
+		await waitForClosed();
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('discards the text on Escape, also when the focus then leaves', async () => {
+		const onChange = vi.fn();
+		render(<SingleHarness initial="vue" onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('foo{Escape}');
+		await userEvent.tab();
+		await waitForClosed();
+
+		expect(onChange).not.toHaveBeenCalled();
+		expect(screen.getByTestId('tags')).toHaveTextContent('Vue');
+	});
+
+	it.each([
+		[
+			'a row with the mouse',
+			'sve',
+			() => userEvent.click(screen.getByRole('option', { name: 'Svelte' })),
+			'svelte',
+		],
+		['a row with Enter', 'sve', () => userEvent.keyboard('{ArrowDown}{Enter}'), 'svelte'],
+		['the create row', 'foo', () => userEvent.keyboard('{Enter}'), 'foo'],
+	])('reports only the pick after picking %s', async (_name, text, pick, expected) => {
+		const onChange = vi.fn();
+		render(<SingleHarness onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard(text);
+		await pick();
+		await userEvent.tab();
+		await waitForClosed();
+
+		expect(onChange.mock.calls).toEqual([[expected]]);
+	});
+
+	it('drops the text when a parent rejects the pick', async () => {
+		const onChange = vi.fn();
+		render(<SingleHarness rejects onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('sve');
+		await userEvent.click(screen.getByRole('option', { name: 'Svelte' }));
+		await userEvent.tab();
+		await waitForClosed();
+
+		expect(onChange.mock.calls).toEqual([['svelte']]);
+	});
+
+	it.each([
+		['while loading', { loading: true }],
+		['before a server has answered', { items: [], filter: false }],
+	])('takes the text as typed %s', async (_name, props) => {
+		const onChange = vi.fn();
+		render(<SingleHarness {...props} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('foo');
+		await userEvent.tab();
+		await waitForClosed();
+
+		expect(onChange.mock.calls).toEqual([['foo']]);
+	});
+
+	it('leaves the typeahead of the closed trigger alone', async () => {
+		const onChange = vi.fn();
+		render(<SingleHarness onChange={onChange} />);
+
+		await userEvent.tab();
+		await userEvent.keyboard('v');
+		await userEvent.tab();
+		await settle();
+
+		expect(onChange.mock.calls).toEqual([['vue']]);
+	});
+
+	it.each(['disabled', 'readOnly'] as const)('drops the text when %s closes it', async (prop) => {
+		const onChange = vi.fn();
+		const { rerender } = render(<SingleHarness onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('foo');
+		rerender(<SingleHarness onChange={onChange} {...{ [prop]: true }} />);
+		await waitForClosed();
+		rerender(<SingleHarness onChange={onChange} />);
+		await userEvent.tab();
+		await settle();
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('ends with null when the clear button is pressed over the text', async () => {
+		const onChange = vi.fn();
+		render(<SingleHarness initial="vue" onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('foo');
+		await userEvent.click(screen.getByTestId('tags-clear'));
+		await userEvent.click(screen.getByText('Outside text'));
+		await waitForClosed();
+
+		expect(onChange).toHaveBeenLastCalledWith(null);
+	});
+
+	it('takes the whole text of an IME cut by the blur, once', async () => {
+		const onChange = vi.fn();
+		render(<SingleHarness onChange={onChange} />);
+
+		await openCombobox();
+		await compose('서');
+		await cdp().send('Input.insertText', { text: '서' });
+		await compose('울');
+		await browserUser.click(screen.getByText('Outside text'));
+		await waitForClosed();
+
+		expect(onChange.mock.calls).toEqual([['서울']]);
+	});
+
+	it('gives the focus back to a trigger that holds the new value', async () => {
+		render(<SingleHarness />);
+
+		await openCombobox();
+		await userEvent.keyboard('foo');
+		await userEvent.click(screen.getByTestId('tags'));
+		await waitForClosed();
+
+		expect(screen.getByRole('combobox', { name: 'Framework' })).toHaveFocus();
+		expect(screen.getByTestId('tags')).toHaveTextContent('foo');
+	});
+});
+
 describe('Combobox createSeparators', () => {
 	const SEPARATORS = [',', ' '];
 

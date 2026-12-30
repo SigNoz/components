@@ -38,6 +38,7 @@ import {
 	isComboboxMarker,
 	keepLockedValues,
 	lockedValues,
+	replaceWithTypedValue,
 	splitTypedText,
 } from './utils.js';
 
@@ -87,9 +88,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 		const field = useFieldContext();
 
-		const canAddTyped = multiple && allowCreate !== false;
-		const addsOnLeave = canAddTyped && createOnBlur;
-		const separators = canAddTyped ? createSeparators : undefined;
+		const addsOnLeave = allowCreate !== false && createOnBlur;
+		const separators = multiple && allowCreate !== false ? createSeparators : undefined;
 
 		const { rootRef, popupRef, handleBlur, trackOpenChange } = useControlBlur(
 			addsOnLeave ? handleControlBlur : onBlur,
@@ -202,10 +202,19 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		}
 
 		function addTyped(texts: readonly string[]): void {
-			const nextValues = addTypedValues(selectedValues, texts, items, options);
+			if (multiple) {
+				const nextValues = addTypedValues(selectedValues, texts, items, options);
 
-			if (nextValues.length > selectedValues.length) {
-				commit(nextValues);
+				if (nextValues.length > selectedValues.length) {
+					commit(nextValues);
+				}
+			} else if (singleLock === undefined) {
+				const [text = ''] = texts;
+				const nextValues = replaceWithTypedValue(selectedValues, text, items, options);
+
+				if (nextValues[0] !== selectedValues[0]) {
+					commit(nextValues);
+				}
 			}
 
 			changeQuery('');
@@ -375,7 +384,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 
 			if (!nextOpen) {
-				if (eventDetails.reason === 'escape-key') {
+				// A single pick closes the popup with the query still in the search row.
+				if (eventDetails.reason === 'escape-key' || eventDetails.reason === 'item-press') {
 					typedTextRef.current = '';
 				} else {
 					addTypedOnLeave();
@@ -721,6 +731,21 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *   noContent="Type an address"
  *   value={recipients}
  *   onChange={setRecipients}
+ * />
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // One value, where a name typed and not picked is kept when the user leaves the field
+ * <Combobox
+ *   allowCreate
+ *   createOnBlur
+ *   aria-label="Service"
+ *   placeholder="Pick or type a service..."
+ *   searchInputProps={{ placeholder: 'Search services' }}
+ *   items={services}
+ *   value={service}
+ *   onChange={setService}
  * />
  * ```
  *

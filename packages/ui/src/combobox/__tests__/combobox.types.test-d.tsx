@@ -662,9 +662,8 @@ describe('createOnBlur and createSeparators', () => {
 		);
 	});
 
-	test('are rejected without multiple', () => {
+	test('createOnBlur is accepted without multiple', () => {
 		assertType(
-			// @ts-expect-error - a single combobox has no list to add `createOnBlur` text to
 			<Combobox
 				allowCreate
 				createOnBlur
@@ -673,6 +672,18 @@ describe('createOnBlur and createSeparators', () => {
 				items={ONE}
 			/>,
 		);
+		assertType(
+			<Combobox
+				allowCreate={isOn}
+				createOnBlur
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('createSeparators is rejected without multiple', () => {
 		assertType(
 			// @ts-expect-error - a single combobox has no list to add `createSeparators` parts to
 			<Combobox
@@ -686,6 +697,15 @@ describe('createOnBlur and createSeparators', () => {
 	});
 
 	test('are rejected without allowCreate', () => {
+		assertType(
+			// @ts-expect-error - a single `createOnBlur` creates a value, so `allowCreate` has to be on
+			<Combobox
+				createOnBlur
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
 		assertType(
 			// @ts-expect-error - `createOnBlur` creates values, so `allowCreate` has to be on
 			<Combobox

@@ -92,7 +92,7 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 	createOnBlur: {
 		control: 'boolean',
 		description:
-			'Adds the text left in the search row as a value when the user leaves the field. `Escape` discards it. Needs `multiple` and `allowCreate`.',
+			'Turns the text left in the search row into a value when the user leaves the field: added with `multiple`, in place of the value without it. `Escape` discards it. Needs `allowCreate`.',
 		table: {
 			category: 'Behavior',
 			type: { summary: 'boolean' },

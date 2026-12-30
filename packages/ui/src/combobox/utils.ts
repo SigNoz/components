@@ -571,3 +571,27 @@ export function addTypedValues(
 
 	return next;
 }
+
+/**
+ * The value of a single combobox once a typed text takes its place, or the same one when the text
+ * adds nothing. Unlike a list, it has no duplicate to avoid, so the current value in another case
+ * is a new value.
+ *
+ * @access private
+ */
+export function replaceWithTypedValue(
+	selectedValues: readonly string[],
+	text: string,
+	items: readonly ComboboxItemType[],
+	options: ReadonlyMap<string, ComboboxOptionItemType>,
+): string[] {
+	const current = [...selectedValues];
+
+	if (current.includes(text.trim())) {
+		return current;
+	}
+
+	const typed = addTypedValues([], [text], items, options);
+
+	return typed.length === 0 ? current : typed;
+}
