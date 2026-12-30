@@ -63,10 +63,9 @@ export type ComboboxPopupProps = {
 	incompleteRef: MutableRefObject<HTMLDivElement | null>;
 	footerAction: ComboboxFooterActionType | undefined;
 	/**
-	 * Runs before the footer action's own `onClick`, so that `onClick` can still change the value.
+	 * Runs the footer action's own `onClick` and closes the popup.
 	 */
 	onFooterPress: () => void;
-	onFooterAction: () => void;
 	multiple: boolean;
 	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
@@ -105,7 +104,6 @@ export function ComboboxPopup({
 	incompleteRef,
 	footerAction,
 	onFooterPress,
-	onFooterAction,
 	multiple,
 	checkboxAtStart,
 	createLabel,
@@ -289,8 +287,7 @@ export function ComboboxPopup({
 						<ComboboxFooterAction
 							action={footerAction}
 							comboboxTestId={testId}
-							onBeforePress={onFooterPress}
-							onPress={onFooterAction}
+							onPress={onFooterPress}
 						/>
 					)}
 				</BaseCombobox.Popup>

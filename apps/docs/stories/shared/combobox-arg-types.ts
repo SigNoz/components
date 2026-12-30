@@ -149,6 +149,12 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 		description: 'Called with the new value: `string | undefined`, or `string[]` with `multiple`.',
 		table: { category: 'Events', type: { summary: '(value) => void' } },
 	},
+	onAfterChange: {
+		control: false,
+		description:
+			'Called once when a change ends, with the value `onChange` last reported: when the popup closes over a selection that differs from the one it opened with, and right after `onChange` for a change made while the popup is closed. With it, `value` may be updated here only.',
+		table: { category: 'Events', type: { summary: '(value) => void' } },
+	},
 	onRenderedItemsChange: {
 		control: false,
 		description:

@@ -136,6 +136,28 @@ const [tags, setTags] = useState<string[]>([]);
 />;
 ```
 
+Use `onAfterChange` for work that should run once, when the user is done, such as a request. It gets
+the same value as `onChange`, when the popup closes over a selection that differs from the one it
+opened with. A chip removed, or a value cleared, while the popup is closed is reported right away.
+
+```tsx
+const [applied, setApplied] = useState<string[]>([]);
+
+<Combobox
+	multiple
+	aria-label="Created by"
+	placeholder="Created by"
+	searchInputProps={{ placeholder: 'Search people' }}
+	items={people}
+	value={applied}
+	onAfterChange={setApplied}
+/>;
+```
+
+With it, `value` may be updated there only: the open combobox shows what the user picked, and `value`
+again once it closes. A new `value` that arrives while it is open replaces the picks. `Escape` closes
+the popup and keeps the picks.
+
 A multiple combobox shows a chip per value. `maxDisplayedPills` folds the rest into a `+N` chip,
 whose tooltip lists them. Chips that do not fit wrap, and the trigger grows to hold them. The
 chevron stays on the first row.

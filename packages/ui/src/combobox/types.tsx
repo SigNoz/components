@@ -362,6 +362,22 @@ interface ComboboxSingleNullableProps extends ComboboxSingleShared, ComboboxNull
 	 * Called with the new value. `null` when the value is cleared.
 	 */
 	onChange?: (value: string | null) => void;
+	/**
+	 * Called once when a change ends, with the same value `onChange` last reported: when the popup
+	 * closes over a selection that differs from the one it opened with, and right after `onChange`
+	 * for a change made while the popup is closed (the clear button, `Delete`, or a letter typed on
+	 * the trigger).
+	 *
+	 * @note For work that should not run on every pick, such as a request.
+	 *
+	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
+	 * what the user picked, and `value` again once it closes. A new `value` that arrives while it is
+	 * open replaces the picks.
+	 *
+	 * @note Not called when the popup closes because `disabled` or `readOnly` turned on, or when the
+	 * combobox unmounts. Picks `value` does not hold are dropped then.
+	 */
+	onAfterChange?: (value: string | null) => void;
 }
 
 interface ComboboxSingleProps extends ComboboxSingleShared, ComboboxNullableOff {
@@ -379,6 +395,22 @@ interface ComboboxSingleProps extends ComboboxSingleShared, ComboboxNullableOff 
 	 * Called with the new value. `undefined` when the value is cleared.
 	 */
 	onChange?: (value: string | undefined) => void;
+	/**
+	 * Called once when a change ends, with the same value `onChange` last reported: when the popup
+	 * closes over a selection that differs from the one it opened with, and right after `onChange`
+	 * for a change made while the popup is closed (the clear button, `Delete`, or a letter typed on
+	 * the trigger).
+	 *
+	 * @note For work that should not run on every pick, such as a request.
+	 *
+	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
+	 * what the user picked, and `value` again once it closes. A new `value` that arrives while it is
+	 * open replaces the picks.
+	 *
+	 * @note Not called when the popup closes because `disabled` or `readOnly` turned on, or when the
+	 * combobox unmounts. Picks `value` does not hold are dropped then.
+	 */
+	onAfterChange?: (value: string | undefined) => void;
 }
 
 type ComboboxMultipleShared = {
@@ -417,6 +449,22 @@ interface ComboboxMultipleNullableProps extends ComboboxMultipleShared, Combobox
 	 * Called with the new values. `[]` when every value is removed, never `null`.
 	 */
 	onChange?: (value: string[]) => void;
+	/**
+	 * Called once when a change ends, with the same value `onChange` last reported: when the popup
+	 * closes over a selection that differs from the one it opened with, and right after `onChange`
+	 * for a change made while the popup is closed (a chip's remove button, the clear button, or
+	 * `Delete`).
+	 *
+	 * @note For work that should not run on every tick, such as a request.
+	 *
+	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
+	 * what the user picked, and `value` again once it closes. A new `value` that arrives while it is
+	 * open replaces the picks.
+	 *
+	 * @note Not called when the popup closes because `disabled` or `readOnly` turned on, or when the
+	 * combobox unmounts. Picks `value` does not hold are dropped then.
+	 */
+	onAfterChange?: (value: string[]) => void;
 }
 
 interface ComboboxMultipleProps extends ComboboxMultipleShared, ComboboxNullableOff {
@@ -432,6 +480,22 @@ interface ComboboxMultipleProps extends ComboboxMultipleShared, ComboboxNullable
 	 * Called with the new values. `[]` when every value is removed.
 	 */
 	onChange?: (value: string[]) => void;
+	/**
+	 * Called once when a change ends, with the same value `onChange` last reported: when the popup
+	 * closes over a selection that differs from the one it opened with, and right after `onChange`
+	 * for a change made while the popup is closed (a chip's remove button, the clear button, or
+	 * `Delete`).
+	 *
+	 * @note For work that should not run on every tick, such as a request.
+	 *
+	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
+	 * what the user picked, and `value` again once it closes. A new `value` that arrives while it is
+	 * open replaces the picks.
+	 *
+	 * @note Not called when the popup closes because `disabled` or `readOnly` turned on, or when the
+	 * combobox unmounts. Picks `value` does not hold are dropped then.
+	 */
+	onAfterChange?: (value: string[]) => void;
 }
 
 interface ADisabledComboboxMustSayWhy {

@@ -812,3 +812,78 @@ describe('createOnBlur and createSeparators', () => {
 		);
 	});
 });
+
+describe('onAfterChange', () => {
+	test('takes the value onChange takes, in each shape', () => {
+		assertType(
+			<Combobox
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				onAfterChange={(value: string | undefined) => value}
+			/>,
+		);
+		assertType(
+			<Combobox
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				nullable
+				onAfterChange={(value: string | null) => value}
+			/>,
+		);
+		assertType(
+			<Combobox
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				multiple
+				value={['a']}
+				onAfterChange={(value: string[]) => value}
+			/>,
+		);
+		assertType(
+			<Combobox
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				multiple
+				nullable
+				value={null}
+				onAfterChange={(value: string[]) => value}
+			/>,
+		);
+	});
+
+	test('rejects the shape of another mode', () => {
+		assertType(
+			// @ts-expect-error - a single combobox reports one value
+			<Combobox
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				onAfterChange={(value: string[]) => value}
+			/>,
+		);
+		assertType(
+			// @ts-expect-error - a multiple combobox reports an array
+			<Combobox
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				multiple
+				onAfterChange={(value: string | undefined) => value}
+			/>,
+		);
+		assertType(
+			// @ts-expect-error - a nullable combobox reports `null` once cleared
+			<Combobox
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				nullable
+				onAfterChange={(value: string | undefined) => value}
+			/>,
+		);
+	});
+});

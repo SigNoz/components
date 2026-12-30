@@ -19,7 +19,7 @@ import { mergeRefs } from '../lib/merge-refs.js';
 import { fieldGroupTriggerAria, useFieldContext } from '../lib/field-context.js';
 import { useControlBlur } from '../lib/use-control-blur.js';
 import { useLabelFor } from '../lib/use-label-for.js';
-import { useSelectionValue } from '../lib/use-selection-value.js';
+import { toReportedValue, useSelectionValue } from '../lib/use-selection-value.js';
 import type { RejectedProps } from '../lib/utils.js';
 import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provider.js';
 import { COMBOBOX_CLEAR_LABEL, COMBOBOX_CUSTOM_GROUP_LABEL } from './constants.js';
@@ -29,6 +29,7 @@ import { ComboboxTrigger } from './subcomponents/combobox-trigger.js';
 import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-rows.js';
 import type { ComboboxProps, ValidateComboboxProps } from './types.js';
 import { useKnownOptions } from './use-known-options.js';
+import { useSelectionDraft } from './use-selection-draft.js';
 import {
 	addTypedValues,
 	buildComboboxEntries,
@@ -55,6 +56,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			value,
 			defaultValue,
 			onChange,
+			onAfterChange,
 			displayValue,
 			maxDisplayedPills,
 			checkboxPosition = 'end',
@@ -103,7 +105,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			addsOnLeave ? handleControlBlur : onBlur,
 		);
 
-		const { selectedValues, commit } = useSelectionValue({
+		const selection = useSelectionValue({
 			component: 'Combobox',
 			multiple,
 			nullable,
@@ -138,6 +140,18 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				setOpenState(false);
 			}
 		}
+
+		const { selectedValues, commit, finishChange } = useSelectionDraft({
+			...selection,
+			onAfterChange:
+				onAfterChange &&
+				((values) =>
+					(onAfterChange as (value: unknown) => void)(
+						toReportedValue(values, { multiple, nullable }),
+					)),
+			open,
+			formResetRef: rootRef,
+		});
 
 		const [query, setQuery] = useState('');
 		const rowQuery = separators === undefined ? query : unquoteTypedQuery(query);
@@ -402,6 +416,26 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			commit(nextValues);
 		}
 
+		// Every close the user causes ends here. `beforeClose` runs once the change is reported.
+		function finishClose({
+			discardsTyped = false,
+			beforeClose,
+		}: { discardsTyped?: boolean; beforeClose?: () => void } = {}): void {
+			if (discardsTyped) {
+				typedTextRef.current = '';
+			} else {
+				addTypedOnLeave();
+			}
+
+			// Held open, the popup does not close, so the change goes on.
+			if (!forcedOpen) {
+				finishChange();
+			}
+
+			beforeClose?.();
+			setOpenState(false);
+		}
+
 		function handleOpenChange(nextOpen: boolean, eventDetails: ComboboxChangeDetails): void {
 			if (nextOpen && isInert) {
 				eventDetails.cancel();
@@ -420,18 +454,19 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				return;
 			}
 
-			if (!nextOpen) {
+			trackOpenChange(nextOpen, eventDetails.reason);
+
+			if (nextOpen) {
+				setOpenState(true);
+			} else {
 				// A single pick closes the popup with the query still in the search row.
-				if (eventDetails.reason === 'escape-key' || eventDetails.reason === 'item-press') {
-					typedTextRef.current = '';
-				} else {
-					addTypedOnLeave();
-				}
+				finishClose({
+					discardsTyped:
+						eventDetails.reason === 'escape-key' || eventDetails.reason === 'item-press',
+				});
 			}
 
 			ignoresEnterRef.current = false;
-			trackOpenChange(nextOpen, eventDetails.reason);
-			setOpenState(nextOpen);
 		}
 
 		function handleTriggerKeyDown(event: KeyboardEvent<HTMLElement>): void {
@@ -600,8 +635,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						incompleteContent={incompleteContent}
 						incompleteRef={incompleteRef}
 						footerAction={footerAction}
-						onFooterPress={addTypedOnLeave}
-						onFooterAction={() => setOpenState(false)}
+						onFooterPress={() => finishClose({ beforeClose: () => footerAction?.onClick() })}
 						multiple={multiple}
 						checkboxAtStart={checkboxAtStart}
 						createLabel={typeof allowCreate === 'function' ? allowCreate : undefined}
@@ -650,6 +684,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * A selected value `items` does not have still shows, as itself, in the trigger and in a `Custom`
  * group at the top of the list, so it can be unselected. `allowCreate` adds a `Create "<query>"`
  * row that selects the query.
+ *
+ * `onAfterChange` runs once when a change ends: as the popup closes over a selection that differs
+ * from the one it opened with, or right after `onChange` while the popup is closed. With it, a
+ * `value` updated only there is enough: the open combobox shows the picks until it closes.
  *
  * After `createSeparators` or `createOnBlur` empties the search row of an open popup, `Enter` does
  * nothing until the user moves the highlight, clicks a row or types a new query.
