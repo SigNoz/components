@@ -13,7 +13,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 import { allModes } from '../.storybook/modes.js';
 import styles from './select.stories.module.css';
 import { selectArgTypes } from './shared/select-arg-types.js';
-import { waitForEffects } from './shared/play.js';
+import { findPressableRow, waitForEffects } from './shared/play.js';
 
 const meta: Meta<typeof Select> = {
 	title: 'Composed Components/Select',
@@ -653,12 +653,14 @@ export const EmptyValueRow: Story = {
 		await expect(trigger).toHaveTextContent('All services');
 
 		await userEvent.click(trigger);
-		await userEvent.click(await screen.findByRole('option', { name: 'checkout' }));
+		await userEvent.click(
+			await findPressableRow(() => screen.getByRole('option', { name: 'checkout' })),
+		);
 		await waitFor(() => expect(trigger).toHaveTextContent('checkout'));
 		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 
 		await userEvent.click(trigger);
-		await userEvent.click(await screen.findByTestId('service-all'));
+		await userEvent.click(await findPressableRow(() => screen.getByTestId('service-all')));
 		await waitFor(() => expect(trigger).toHaveTextContent('All services'));
 		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 
