@@ -43,6 +43,8 @@
  * | `--autocomplete-item-font-family` | `var(--label-base-400-font-family)` |
  * | `--autocomplete-item-font-size` | `var(--label-base-400-font-size)` |
  * | `--autocomplete-item-font-weight` | `var(--label-base-400-font-weight)` |
+ * | `--autocomplete-item-forced-colors-outline` | `2px solid Highlight` |
+ * | `--autocomplete-item-forced-colors-outline-offset` | `-2px` |
  * | `--autocomplete-item-gap` | `var(--spacing-2)` |
  * | `--autocomplete-item-highlighted-background-color` | `var(--l3-background-60)` |
  * | `--autocomplete-item-highlighted-color` | `var(--l1-foreground-hover)` |

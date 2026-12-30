@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { Autocomplete } from '../index.js';
 import type { AutocompleteProps } from '../types.js';
@@ -154,5 +154,31 @@ describe('Autocomplete highlight', () => {
 
 		await expect.poll(() => field().value).toBe('日');
 		await expect.poll(highlightedRow).toBe('日本');
+	});
+});
+
+describe('Autocomplete in forced colors', () => {
+	function emulate(value: 'active' | ''): Promise<unknown> {
+		return (
+			cdp() as unknown as { send: (method: string, params: object) => Promise<unknown> }
+		).send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value }] });
+	}
+
+	afterEach(async () => {
+		await emulate('');
+	});
+
+	it('outlines the highlighted row, and only that one', async () => {
+		await emulate('active');
+		expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+
+		render(<Autocomplete aria-label="Metric" items={METRICS} />);
+		await userEvent.click(field());
+		await userEvent.keyboard('{ArrowDown}');
+
+		const [first, second] = screen.getAllByRole('option').map((row) => getComputedStyle(row));
+
+		expect(first?.outlineStyle).toBe('solid');
+		expect(second?.outlineStyle).toBe('none');
 	});
 });

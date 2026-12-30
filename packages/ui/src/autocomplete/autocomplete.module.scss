@@ -170,6 +170,14 @@
   }
 }
 
+// Forced colors paints every background alike, so the highlight needs a line.
+@media (forced-colors: active) {
+  .autocomplete__item[data-highlighted] {
+    outline: var(--autocomplete-item-forced-colors-outline, 2px solid Highlight);
+    outline-offset: var(--autocomplete-item-forced-colors-outline-offset, -2px);
+  }
+}
+
 .autocomplete__item-affix {
   display: var(--autocomplete-item-affix-display, inline-grid);
   align-items: var(--autocomplete-item-affix-align-items, center);
