@@ -39,6 +39,23 @@ export const COMBOBOX_SIDE_OFFSET = 4;
 export const COMBOBOX_CLEAR_LABEL = 'Clear selection';
 
 /**
+ * @access private
+ */
+export const COMBOBOX_RETRY_LABEL = 'Retry';
+
+/**
+ * @access private
+ */
+export const COMBOBOX_LOADING_ANNOUNCEMENT = 'Loading results';
+
+/**
+ * How long a search runs before a screen reader hears about it, in milliseconds.
+ *
+ * @access private
+ */
+export const COMBOBOX_LOADING_ANNOUNCEMENT_DELAY = 1000;
+
+/**
  * The virtual list estimates every row with it, then measures.
  *
  * @access private

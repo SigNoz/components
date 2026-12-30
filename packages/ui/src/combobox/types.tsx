@@ -282,6 +282,21 @@ export type ComboboxFooterActionType = {
 	testId?: string;
 };
 
+/**
+ * Says the rows could not be loaded, in a line pinned under the list. Rows that did load stay.
+ */
+export type ComboboxLoadErrorType = {
+	/**
+	 * What went wrong, in one sentence.
+	 */
+	message: ReactNode;
+	/**
+	 * Called when the user presses the retry button. The popup stays open. Leave it out for an error
+	 * that trying again cannot fix, and no button shows.
+	 */
+	onRetry?: () => void;
+};
+
 type ComboboxNullableOn = {
 	/**
 	 * Makes `value` also take `null`: nothing selected, and the combobox is controlled. For a field
@@ -495,7 +510,8 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * children to compose.
 		 *
 		 * @note An empty list renders the `noContent` row, and logs a warning unless `noContent` is
-		 * set, `allowCreate` is on, `loading` is true or `searchInputProps.filter` is `false`.
+		 * or `loadError` is set, `allowCreate` is on, `loading` is true or `searchInputProps.filter`
+		 * is `false`.
 		 */
 		items: ComboboxItemType[];
 		/**
@@ -602,6 +618,24 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 */
 		noContent?: ReactNode;
 		/**
+		 * Says the rows could not be loaded, in a line pinned under the list, with a retry button
+		 * when it has an `onRetry`. Rows that did load stay.
+		 *
+		 * @note Hidden while `loading` or `searchInputProps.loading` is true, so a retry clears it at
+		 * once.
+		 *
+		 * @note With no rows it takes the place of `noContent`.
+		 */
+		loadError?: ComboboxLoadErrorType;
+		/**
+		 * What the popup shows after the last row when the server holds more rows than `items`, such
+		 * as how to find them. It scrolls with the rows, so it is read at the end of the list.
+		 *
+		 * @note Set it only while the list is incomplete. Not shown when there are no rows, nor while
+		 * `loading` is true.
+		 */
+		incompleteContent?: ReactNode;
+		/**
 		 * A row pinned under the list for an action that is not a value, such as creating a record
 		 * somewhere else.
 		 */
@@ -698,7 +732,8 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * How tall the rows may get before they scroll, written as
 		 * `--combobox-internal-max-block-size`. A number is written as `px`.
 		 *
-		 * @note The search row and the footer action stay pinned whatever this is.
+		 * @note The search row, the `loadError` line and the footer action stay pinned whatever this
+		 * is.
 		 *
 		 * @default '20rem'
 		 */

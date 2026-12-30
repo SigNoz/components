@@ -109,6 +109,15 @@
  * | `--combobox-icon-justify-content` | `center` |
  * | `--combobox-icon-readonly-visibility` | `hidden` |
  * | `--combobox-icon-size` | `14px` |
+ * | `--combobox-incomplete-color` | `var(--combobox-group-label)` |
+ * | `--combobox-incomplete-font-family` | `var(--paragraph-small-400-font-family)` |
+ * | `--combobox-incomplete-font-size` | `var(--paragraph-small-400-font-size)` |
+ * | `--combobox-incomplete-font-weight` | `var(--paragraph-small-400-font-weight)` |
+ * | `--combobox-incomplete-letter-spacing` | `var(--paragraph-small-400-letter-spacing)` |
+ * | `--combobox-incomplete-line-height` | `var(--paragraph-small-400-line-height)` |
+ * | `--combobox-incomplete-overflow-wrap` | `anywhere` |
+ * | `--combobox-incomplete-padding` | `var(--spacing-4) var(--spacing-6)` |
+ * | `--combobox-incomplete-text-transform` | `var(--paragraph-small-400-text-transform)` |
  * | `--combobox-item-affix-align-items` | `center` |
  * | `--combobox-item-affix-display` | `inline-grid` |
  * | `--combobox-item-affix-flex-shrink` | `0` |
@@ -196,6 +205,31 @@
  * | `--combobox-list-display` | `flex` |
  * | `--combobox-list-flex-direction` | `column` |
  * | `--combobox-list-focus-visible-outline` | `none` |
+ * | `--combobox-load-error-align-items` | `flex-start` |
+ * | `--combobox-load-error-border-color` | `var(--combobox-internal-footer-border)` |
+ * | `--combobox-load-error-border-style` | `solid` |
+ * | `--combobox-load-error-border-width` | `1px` |
+ * | `--combobox-load-error-color` | `var(--field-danger-message)` |
+ * | `--combobox-load-error-display` | `flex` |
+ * | `--combobox-load-error-flex-shrink` | `0` |
+ * | `--combobox-load-error-font-family` | `var(--paragraph-small-400-font-family)` |
+ * | `--combobox-load-error-font-size` | `var(--paragraph-small-400-font-size)` |
+ * | `--combobox-load-error-font-weight` | `var(--paragraph-small-400-font-weight)` |
+ * | `--combobox-load-error-gap` | `var(--spacing-4)` |
+ * | `--combobox-load-error-icon-color` | `var(--field-danger-message)` |
+ * | `--combobox-load-error-icon-display` | `inline-flex` |
+ * | `--combobox-load-error-icon-flex-shrink` | `0` |
+ * | `--combobox-load-error-icon-offset` | `var(--spacing-1)` |
+ * | `--combobox-load-error-icon-size` | `14px` |
+ * | `--combobox-load-error-letter-spacing` | `var(--paragraph-small-400-letter-spacing)` |
+ * | `--combobox-load-error-line-height` | `var(--paragraph-small-400-line-height)` |
+ * | `--combobox-load-error-list-empty-border-width` | `0` |
+ * | `--combobox-load-error-message-flex-grow` | `1` |
+ * | `--combobox-load-error-message-min-inline-size` | `0` |
+ * | `--combobox-load-error-message-overflow-wrap` | `anywhere` |
+ * | `--combobox-load-error-padding` | `var(--spacing-4) var(--spacing-6)` |
+ * | `--combobox-load-error-retry-block-size` | `var(--paragraph-small-400-line-height)` |
+ * | `--combobox-load-error-text-transform` | `var(--paragraph-small-400-text-transform)` |
  * | `--combobox-loading-align-items` | `center` |
  * | `--combobox-loading-color` | `var(--combobox-loading-label)` |
  * | `--combobox-loading-display` | `flex` |
@@ -343,6 +377,14 @@
  * | `--combobox-virtual-row-inset-block-start` | `0` |
  * | `--combobox-virtual-row-inset-inline` | `0` |
  * | `--combobox-virtual-row-position` | `absolute` |
+ * | `--combobox-visually-hidden-block-size` | `1px` |
+ * | `--combobox-visually-hidden-clip-path` | `inset(50%)` |
+ * | `--combobox-visually-hidden-inline-size` | `1px` |
+ * | `--combobox-visually-hidden-margin` | `-1px` |
+ * | `--combobox-visually-hidden-overflow` | `hidden` |
+ * | `--combobox-visually-hidden-padding` | `0` |
+ * | `--combobox-visually-hidden-position` | `absolute` |
+ * | `--combobox-visually-hidden-white-space` | `nowrap` |
  * | `--combobox-width` | `var(--combobox-internal-width, 100%)` |
  * | `--combobox-z-index` | `50` |
  */
@@ -366,6 +408,7 @@ export type {
 	ComboboxItemKindType,
 	ComboboxItemRemoveDisabledType,
 	ComboboxItemType,
+	ComboboxLoadErrorType,
 	ComboboxOptionItemType,
 	ComboboxProps,
 	ComboboxSearchInputProps,

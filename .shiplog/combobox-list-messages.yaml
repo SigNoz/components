@@ -1,0 +1,5 @@
+change_type: feature
+component: combobox
+note: "`Combobox` takes `loadError` and `incompleteContent`, so a failed or partial list says so without losing its rows."
+subtext: While `searchInputProps.loading` is true, the list is also marked busy for screen readers, and a search that takes longer than a second is announced.
+prs: []

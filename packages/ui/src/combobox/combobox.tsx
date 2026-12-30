@@ -67,6 +67,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			loading = false,
 			loadingContent,
 			noContent,
+			loadError,
+			incompleteContent,
 			footerAction,
 			disabled = false,
 			disabledTooltip,
@@ -180,7 +182,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		);
 
 		const isEmptyByMistake =
-			items.length === 0 && !loading && filter && allowCreate === false && noContent === undefined;
+			items.length === 0 &&
+			!loading &&
+			filter &&
+			allowCreate === false &&
+			noContent === undefined &&
+			loadError === undefined;
 
 		useEffect(() => {
 			if (isEmptyByMistake) {
@@ -561,6 +568,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						loading={loading}
 						loadingContent={loadingContent}
 						noContent={noContent}
+						loadError={loadError}
+						incompleteContent={incompleteContent}
 						footerAction={footerAction}
 						onFooterPress={addTypedOnLeave}
 						onFooterAction={() => setOpenState(false)}
@@ -654,8 +663,16 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * destructive colour, hovered or not. It changes nothing else.
  *
  * `loading` swaps the trigger's chevron for a spinner and the rows for `loadingContent`. It blocks
- * nothing: the popup opens and the search row takes a query. `searchInputProps.loading` only swaps
- * the search glyph.
+ * nothing: the popup opens and the search row takes a query. `searchInputProps.loading` swaps the
+ * search glyph and keeps the rows. The listbox is `aria-busy` meanwhile, and a screen reader hears
+ * "Loading results" once a search takes longer than a second.
+ *
+ * ### Failed and incomplete lists
+ *
+ * `loadError` pins an error line under the rows that did load, announced as an alert. Its retry
+ * button comes after the search row in the `Tab` order, and pressing it gives the focus back to the
+ * search row. The trigger shows nothing: a list that failed to load is not an invalid value.
+ * `incompleteContent` is a line after the last row, and the description of the search row.
  *
  * ### Inside a `Field`
  *
@@ -684,9 +701,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `` `${testId}-item-${value}` ``, a hint `` `${testId}-hint-${value}` ``, a group
  * `` `${testId}-group-${value}` ``, a custom value `` `${testId}-custom-${value}` ``, a chip
  * `` `${testId}-chip-${value}` `` and its button `` `${testId}-chip-${value}-remove` ``. The single
- * parts are `` `${testId}-create` ``, `-chip-overflow`, `-clear`, `-search`, `-loading`, `-empty`
- * and `-footer-action`. A row's own `testId` wins. Otherwise use the data attributes, never the
- * hashed class names.
+ * parts are `` `${testId}-create` ``, `-chip-overflow`, `-clear`, `-search`, `-loading`, `-empty`,
+ * `-load-error`, `-load-error-retry`, `-incomplete` and `-footer-action`. A row's own `testId` wins.
+ * Otherwise use the data attributes, never the hashed class names.
  *
  * | root attribute | value |
  * |---|---|
@@ -713,6 +730,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | `combobox-item-control-slot` | with `checkboxPosition="start"`, in place of the checkbox on a hint and on the create row |
  * | `combobox-group`, `combobox-group-label`, `combobox-separator` | one per group and separator |
  * | `combobox-loading`, `combobox-empty` | while loading, and when there is nothing to show |
+ * | `combobox-loading-status` | while `searchInputProps.loading` is true, for screen readers only |
+ * | `combobox-incomplete` | after the last row, with `incompleteContent` |
+ * | `combobox-load-error`, `combobox-load-error-message` | with `loadError`, `data-list-empty` when there are no rows |
  * | `combobox-footer`, `combobox-footer-action`, `combobox-footer-action-prefix`, `combobox-footer-action-label` | with `footerAction`, the prefix only when given |
  *
  * @example

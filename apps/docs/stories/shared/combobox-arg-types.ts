@@ -8,7 +8,7 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 	items: {
 		control: false,
 		description:
-			'The rows, in render order. Four kinds, told apart by a required `type`: `item`, `hint`, `group` and `separator`. An empty list renders the `noContent` row, and warns unless `noContent` or `allowCreate` is set.',
+			'The rows, in render order. Four kinds, told apart by a required `type`: `item`, `hint`, `group` and `separator`. An empty list renders the `noContent` row, and warns unless `noContent`, `loadError` or `allowCreate` is set.',
 		table: { category: 'Content', type: { summary: 'ComboboxItemType[]' } },
 	},
 	placeholder: {
@@ -35,6 +35,18 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 			type: { summary: 'ReactNode' },
 			defaultValue: { summary: "'No results found :/'" },
 		},
+	},
+	loadError: {
+		control: 'object',
+		description:
+			'Says the rows could not be loaded, in a line pinned under the list. Holds `message` and `onRetry`, which adds a retry button. Rows that did load stay. With no rows it takes the place of `noContent`. Hidden while `loading` or `searchInputProps.loading` is true.',
+		table: { category: 'Content', type: { summary: 'ComboboxLoadErrorType' } },
+	},
+	incompleteContent: {
+		control: 'text',
+		description:
+			'What the popup shows after the last row when the server holds more rows than `items`. Not shown when there are no rows, nor while `loading` is true.',
+		table: { category: 'Content', type: { summary: 'ReactNode' } },
 	},
 	footerAction: {
 		control: false,
