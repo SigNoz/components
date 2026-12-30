@@ -710,7 +710,8 @@ function isHintText(items: readonly ComboboxItemType[], text: string): boolean {
  * The rows the list renders for this query, in order: the "all" row, the create row, the selected
  * values and the `keptValues` that `items` does not have (the rows a server-side query left out,
  * then custom values), then `items` filtered. A query that matches the "all" row moves it to the
- * end, and any other hides it. While `leadValues` apply, a `Selected` group takes the place of those
+ * end, and any other hides it. A query a server answers moves the values `items` does not have to
+ * the end too, before the "all" row, and hides the ones it does not match. While `leadValues` apply, a `Selected` group takes the place of those
  * values and holds the rows of `leadValues` too.
  *
  * @access private
@@ -796,30 +797,32 @@ export function buildComboboxEntries({
 	}
 
 	const ungroupedValues = leadEntries.length > 0 ? [] : unlistedValues;
+	const kept: ComboboxEntry[] = [];
 
 	for (const value of ungroupedValues) {
 		const item = options.get(value);
-		const selected = picked.has(value);
 
 		if (
 			item !== undefined &&
 			!inItems.has(value) &&
-			matches(item) &&
-			// A server filters `items`, not this row. Unticked over the answer, `Enter` would tick it.
-			(selected || rowSearchText(item).includes(normalizedQuery))
+			rowSearchText(item).includes(normalizedQuery)
 		) {
-			lead.push({ kind: 'remembered', key: `remembered:${value}`, value, item, selected });
+			kept.push({
+				kind: 'remembered',
+				key: `remembered:${value}`,
+				value,
+				item,
+				selected: picked.has(value),
+			});
 		}
 	}
 
 	const custom = ungroupedValues.filter(
-		(value) =>
-			!options.has(value) &&
-			normalizeSearchText(value).includes(picked.has(value) ? normalized : normalizedQuery),
+		(value) => !options.has(value) && normalizeSearchText(value).includes(normalizedQuery),
 	);
 
 	if (custom.length > 0) {
-		lead.push({
+		kept.push({
 			kind: 'group',
 			// Outside the `group:` and `separator:` key spaces of `items`, so a group or a separator
 			// whose `value` is `custom` or `lead` cannot share a React key with these.
@@ -831,13 +834,25 @@ export function buildComboboxEntries({
 		});
 	}
 
-	const listed =
-		lead.length === 0
-			? rows
-			: cleanupSeparators(
-					[...lead, { kind: 'separator', key: 'lead-separator' }, ...rows],
-					isSeparatorEntry,
-				);
+	// A server filters `items`, not these rows. `Enter` picks the first row, so above the answer they
+	// would have it untick a value, and before the answer they could be the only rows there are.
+	const isServerQuery = !filter && trimmed !== '';
+
+	if (!isServerQuery) {
+		lead.push(...kept);
+	}
+
+	const listed = cleanupSeparators(
+		[
+			...lead,
+			{ kind: 'separator', key: 'lead-separator' },
+			...rows,
+			...(isServerQuery && !isAnswerPending
+				? [{ kind: 'separator' as const, key: 'kept-separator' }, ...kept]
+				: []),
+		],
+		isSeparatorEntry,
+	);
 
 	// An empty one can never be on, and would be a second copy of the row that holds `''`.
 	if (allValue === undefined || (allValue === '' && options.has(''))) {

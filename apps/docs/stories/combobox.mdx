@@ -383,6 +383,14 @@ splits it, and a non-empty one is reported to `onChange` as `''`.
 `searchInputProps.onChange`, and show the request with `searchInputProps.loading`, which swaps the
 search glyph for a spinner and keeps the rows.
 
+A selected value the server left out keeps its chip, its label and its lock. With a query, its row is
+listed after the ones the server sent, and only when its own text matches the query, so `Enter` picks
+the first match. While `searchInputProps.loading` is true it is not listed.
+
+When an answer changes the rows, the row the user reached with a key or the pointer stays
+highlighted. If the answer does not have it, no row is highlighted and `Enter` picks nothing. A user
+who only typed gets the first row.
+
 ```tsx
 <Combobox
 	aria-label="Billing model"
@@ -449,7 +457,7 @@ function words the row.
 
 A selected value that `items` does not have shows as itself in the trigger, and under a `Custom`
 group at the top of the list, where it can be unselected. With `selectedFirst` it is in the `Selected`
-group instead.
+group instead. With `filter: false` and a query, the group goes to the end.
 
 With `allowCreate`, two props create values without picking the row. `createOnBlur` adds the text left
 in the search row when the user leaves the field, and `Escape` discards it. Without `multiple`, the

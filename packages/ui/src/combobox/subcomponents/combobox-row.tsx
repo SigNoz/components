@@ -39,10 +39,10 @@ export type ComboboxRowProps = {
 	rowToHighlight: string | null;
 	onRowHighlighted: () => void;
 	/**
-	 * The row's position among the rows the user can pick. Only the virtual list passes it: Base UI
-	 * reads the index off the DOM otherwise.
+	 * The row's position among the rows the user can pick. Without it Base UI reads it off the DOM,
+	 * and learns of a reorder only after the commit.
 	 */
-	index?: number;
+	index: number | undefined;
 	/**
 	 * How many rows the user can pick in the whole list, for the virtual list, where most of them
 	 * are not mounted.

@@ -252,7 +252,8 @@ export type ComboboxSearchInputProps = {
 	 * `onChange`.
 	 *
 	 * @note Turn it off for rows that come from a server and are already filtered by the time they
-	 * arrive.
+	 * arrive. Selected values the answer leaves out are still matched against the query here, and
+	 * listed after its rows.
 	 *
 	 * @default true
 	 */

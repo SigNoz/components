@@ -38,11 +38,13 @@ import styles from './combobox.module.scss';
 import { selectedValueText } from './labels.js';
 import { ComboboxPopup } from './subcomponents/combobox-popup.js';
 import { ComboboxTrigger } from './subcomponents/combobox-trigger.js';
+import type { ComboboxHighlighter } from './subcomponents/combobox-list-box.js';
 import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-rows.js';
 import type { ComboboxProps, ValidateComboboxProps } from './types.js';
 import { useChipSelection } from './use-chip-selection.js';
 import { useKnownOptions } from './use-known-options.js';
 import { useSelectionDraft } from './use-selection-draft.js';
+import { useReachedRow } from './use-reached-row.js';
 import {
 	addTypedValues,
 	allItemNames,
@@ -245,6 +247,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const hasErasedQueryRef = useRef(false);
 		const isAnswerPending = !filter && searchInputProps.loading === true;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
+		const highlighterRef = useRef<ComboboxHighlighter>(null);
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
 		// `selectedFirst` holds the rows of its group in the same way, whatever unselects them.
@@ -314,6 +317,16 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			() => (virtualized ? flatOptions.map((option) => option.value) : undefined),
 			[virtualized, flatOptions],
 		);
+		const { trackQuery, trackHighlight, onVirtualRowsCommit } = useReachedRow({
+			rows: flatOptions,
+			open,
+			loading,
+			hasValue: selectedValues.length > 0,
+			virtualized,
+			popupRef,
+			highlighterRef,
+			scrollerRef,
+		});
 
 		// The row that takes the highlight once the list that holds it is rendered. After an "only" press
 		// on a query Base UI would go to the first selected row, which can be a locked one above it. On a
@@ -372,6 +385,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		}, [isAllValueEmpty]);
 
 		function changeQuery(next: string, eventDetails?: ComboboxChangeDetails): void {
+			trackQuery(next, eventDetails?.reason !== 'input-clear');
 			typedTextRef.current = next;
 			setQuery(next);
 			setRowToHighlight(null);
@@ -851,12 +865,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					autoHighlight
 					modal={false}
 					onItemHighlighted={(_, eventDetails) => {
-						if (eventDetails.reason !== 'none') {
+						const isMovedByUser = trackHighlight(eventDetails.index, eventDetails.reason);
+
+						if (isMovedByUser) {
 							setRowToHighlight(null);
 						}
 
-						// `none` is Base UI moving the highlight on its own, as after a query change.
-						if (eventDetails.reason !== 'none' && eventDetails.index >= 0) {
+						if (isMovedByUser && eventDetails.index >= 0) {
 							ignoresEnterRef.current = false;
 							hasErasedQueryRef.current = false;
 						}
@@ -971,6 +986,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						open={open}
 						onRenderedItemsChange={onRenderedItemsChange}
 						scrollerRef={scrollerRef}
+						highlighterRef={highlighterRef}
+						onVirtualRowsCommit={onVirtualRowsCommit}
 						loading={loading}
 						loadingContent={loadingContent}
 						noContent={noContent}
@@ -1078,7 +1095,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *
  * `searchInputProps.filter: false` turns the filtering off for rows a server already filtered. The
  * query still reaches `searchInputProps.onChange`, with `''` when the popup closes over one or
- * `createSeparators` turns it into values.
+ * `createSeparators` turns it into values. With a query, the selected values the answer leaves out
+ * come after its rows, and only the ones that match the query. While `searchInputProps.loading` is
+ * true they do not show.
  *
  * A `hint` row writes its `insertValue` into the search row instead of selecting. Hints hide once
  * the query starts with one of them, case and accent insensitive.
@@ -1087,10 +1106,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *
  * `Enter`, `Space` and the arrow keys on the trigger open the popup. In the search row, the arrow
  * keys move the highlight and wrap, and the first match is highlighted while typing, so `Enter`
- * picks it. A single combobox closes on a pick. A multiple one stays open and clears the query.
- * `Esc` closes and returns the focus to the trigger. With `allowClear`, `Delete` and `Backspace`
- * on the trigger clear the value, except while the user is on the chips. With `allowOnly`,
- * `Alt+Enter` selects the highlighted row alone.
+ * picks it. A row reached with a key or the pointer stays highlighted when `items` change. Once it is
+ * gone no row is highlighted, and `Enter` picks nothing until the user moves or types. A single
+ * combobox closes on a pick. A multiple one stays open and clears the query. `Esc` closes and returns
+ * the focus to the trigger. With `allowClear`, `Delete` and `Backspace` on the trigger clear the
+ * value, except while the user is on the chips. With `allowOnly`, `Alt+Enter` selects the highlighted
+ * row alone.
  *
  * On the closed trigger of a multiple combobox, `ArrowLeft` and `ArrowRight` walk the shown chips,
  * and `Home` and `End` jump to the first and last one. `Shift` with those selects, and `Ctrl+A`

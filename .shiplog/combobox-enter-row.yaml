@@ -1,0 +1,5 @@
+change_type: fix
+component: combobox
+note: "`Enter` in a `Combobox` with `searchInputProps.filter: false` no longer removes a selected value the server left out of its answer."
+subtext: With a query, those values are listed after the rows of the answer, and only when they match. The highlight also stays on the row the user reached when the rows change, and is dropped when that row is gone. Before, `Enter` picked whichever row took its place.
+prs: []
