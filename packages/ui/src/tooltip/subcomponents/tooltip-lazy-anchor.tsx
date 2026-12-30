@@ -30,7 +30,7 @@ export type TooltipLazyAnchorProps = Pick<TooltipAnchorProps, 'content' | 'conte
 	 * The trigger element. It keeps its own element and props, with the hover handlers and
 	 * `aria-describedby` added.
 	 */
-	children: React.ReactElement<TriggerChildProps>;
+	children: React.ReactElement;
 	/**
 	 * Opens at once when the trigger takes the focus from the keyboard, and closes when it loses
 	 * it. For a trigger that is focusable.
@@ -78,18 +78,19 @@ function TooltipLazyAnchorParts({
 	openOnFocus = false,
 	children,
 }: TooltipLazyAnchorProps): React.ReactNode {
+	const child = children as React.ReactElement<TriggerChildProps>;
 	const hasStackedEntries = useHasTooltipContentStackEntries();
 	const hasContent = hasTooltipContent(content) || hasStackedEntries;
 	const generatedId = React.useId();
 	const contentId = contentProps?.id ?? generatedId;
 	const tooltip = useTooltipLazyOpen(hasContent);
 	const pointerTypeRef = React.useRef<string | undefined>(undefined);
-	const childProps = children.props;
+	const childProps = child.props;
 
 	// Touch has no hover: a tap sends the mouse events too, after a touch pointer.
 	const isTouch = (): boolean => pointerTypeRef.current === 'touch';
 
-	const trigger = React.cloneElement(children, {
+	const trigger = React.cloneElement(child, {
 		'aria-describedby': joinIdRefs(
 			childProps['aria-describedby'],
 			tooltip.open ? contentId : undefined,
