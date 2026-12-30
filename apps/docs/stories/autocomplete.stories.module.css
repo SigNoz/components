@@ -1,0 +1,37 @@
+/* The playground opens downwards, so it needs room under its field. */
+.playground {
+  padding: 2rem;
+  width: 100%;
+  max-width: 24rem;
+  min-height: 20rem;
+}
+
+.columnLayout {
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 18rem);
+  align-items: start;
+  gap: 1.5rem 4rem;
+  margin-top: 1rem;
+}
+
+/* The showcase holds every popup open at once, so each one needs a cell of its own to open into. */
+.popupGrid {
+  composes: fieldGrid;
+}
+
+.popupGrid > * {
+  min-block-size: 19rem;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  inline-size: 100%;
+}

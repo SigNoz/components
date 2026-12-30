@@ -1,5 +1,6 @@
 export * from './alert-dialog/index.js';
 export * from './alert-strip/index.js';
+export * from './autocomplete/index.js';
 export * from './avatar/index.js';
 export * from './badge/index.js';
 export * from './breadcrumb/index.js';

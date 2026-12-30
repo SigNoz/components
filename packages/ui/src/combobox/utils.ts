@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cleanupSeparators, toSearchText } from '../lib/search-text.js';
+import { cleanupSeparators, normalizeSearchText, toSearchText } from '../lib/search-text.js';
 import { ComboboxItemKind } from './constants.js';
 import type {
 	ComboboxGroupItemType,
@@ -91,18 +91,6 @@ export type ComboboxVirtualRow =
 	| ComboboxOptionEntry
 	| ComboboxSeparatorEntry
 	| { kind: 'group-label'; key: string; label: ReactNode };
-
-/**
- * Case and accent insensitive, so `cafe` finds `Café`.
- *
- * @access private
- */
-export function normalizeSearchText(text: string): string {
-	return text
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.toLowerCase();
-}
 
 // Keyed by the row object, like every other memo of `items`, so a list of thousands of rows is read
 // and normalized once rather than on every keystroke.

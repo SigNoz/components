@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, type Ref } from 'react';
 import { partTestId, type RejectedProps } from '../../lib/utils.js';
 import styles from '../input.module.scss';
 import type { InputProps } from '../types.js';
@@ -12,6 +12,10 @@ import { InputFrame, type InputMemberType } from './input-frame.js';
  */
 export type InputBaseProps = InputProps & {
 	member?: InputMemberType;
+	/**
+	 * The bordered row around the `<input>`, for a member that places a popup against it.
+	 */
+	frameRef?: Ref<HTMLDivElement>;
 };
 
 /**
@@ -36,6 +40,7 @@ export const InputBase = forwardRef<HTMLInputElement, InputBaseProps>(function I
 		maxWidth,
 		testId,
 		member,
+		frameRef,
 		id,
 		required,
 		'aria-required': ariaRequired,
@@ -89,6 +94,7 @@ export const InputBase = forwardRef<HTMLInputElement, InputBaseProps>(function I
 			suffix={suffix}
 			reason={reason}
 			hasReasonAnchor={hasReasonAnchor}
+			frameRef={frameRef}
 		>
 			<input
 				{...control}

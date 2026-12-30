@@ -30,6 +30,18 @@ export function toSearchText(node: ReactNode): string {
 }
 
 /**
+ * Case and accent insensitive, so `cafe` finds `Café`.
+ *
+ * @access private
+ */
+export function normalizeSearchText(text: string): string {
+	return text
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.toLowerCase();
+}
+
+/**
  * Drops the separators that have nothing to separate: one that would land first, one that would
  * land last, and the second of any two in a row.
  *

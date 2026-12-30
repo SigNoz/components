@@ -1,0 +1,4 @@
+change_type: feature
+component: autocomplete
+note: "`Autocomplete` is a text field with a list of suggestions, for a value the user may pick or write."
+prs: []

@@ -1,8 +1,8 @@
 import { type RefCallback, useCallback, useId, useRef, useState } from 'react';
 
 function findLabel(field: HTMLElement, id: string | undefined): HTMLLabelElement | null {
-	if (field instanceof HTMLButtonElement) {
-		return field.labels[0] ?? null;
+	if (field instanceof HTMLButtonElement || field instanceof HTMLInputElement) {
+		return field.labels?.[0] ?? null;
 	}
 
 	// A `<div>` is not a labelable element, so the browser does not link a `<label for>` to it and
@@ -55,7 +55,7 @@ export function useLabelFor(
 
 			setLabelId(label.id);
 
-			if (!(field instanceof HTMLButtonElement)) {
+			if (!(field instanceof HTMLButtonElement || field instanceof HTMLInputElement)) {
 				const focusField = (): void => field.focus();
 
 				label.addEventListener('click', focusField);
