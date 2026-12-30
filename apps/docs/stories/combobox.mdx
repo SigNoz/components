@@ -385,8 +385,9 @@ search glyph for a spinner and keeps the rows.
 
 Pass `loading` from the keystroke until the answer lands, any debounce included. Until then the rows
 belong to an earlier query, so none is highlighted and `Enter` picks nothing and keeps the popup
-open. A row the user moves to can still be picked, and so can the `Create` row. Without `loading`,
-the combobox cannot tell, and `Enter` picks the first row of the old list.
+open. Clearing the query counts as a keystroke. A row the user moves to can still be picked, and so
+can the `Create` row. Without `loading`, the combobox cannot tell, and `Enter` picks the first row of
+the old list.
 
 A selected value the server left out keeps its chip, its label and its lock. With a query, its row is
 listed after the ones the server sent, and only when its own text matches the query, so `Enter` picks
@@ -606,7 +607,10 @@ field spread onto `ComboboxField`.
 - `Enter`, `Space` and the arrow keys on the trigger open the popup and move the focus to the
   search row.
 - The arrow keys move the highlight and wrap. The first match is highlighted while typing, so
-  `Enter` picks it.
+  `Enter` picks it, even when a selected value further down matches too.
+- Picking a hint highlights the first row. So does clearing the query, unless a value is selected:
+  the first selected row is highlighted then, as it is when the popup opens.
+- `Enter` over an empty list does nothing: the popup stays open and keeps the query.
 - A single combobox closes on a pick. A multiple one stays open and clears the query.
 - With `allowOnly`, `Alt+Enter` selects the highlighted row and nothing else.
 - `Escape` closes the popup and gives the focus back to the trigger. Inside a `Dialog`, it closes

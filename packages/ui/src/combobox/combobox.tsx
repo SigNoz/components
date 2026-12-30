@@ -246,7 +246,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		// "all" row again: the first row, or the selected one.
 		const hasErasedQueryRef = useRef(false);
 		const isAnswerPending = !filter && searchInputProps.loading === true;
-		const isQueryPending = isAnswerPending && query.trim() !== '';
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
 		const highlighterRef = useRef<ComboboxHighlighter>(null);
 		const incompleteRef = useRef<HTMLDivElement>(null);
@@ -318,17 +317,19 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			() => (virtualized ? flatOptions.map((option) => option.value) : undefined),
 			[virtualized, flatOptions],
 		);
-		const { trackQuery, trackHighlight, onVirtualRowsCommit } = useReachedRow({
-			rows: flatOptions,
-			open,
-			loading,
-			isQueryPending,
-			hasValue: selectedValues.length > 0,
-			virtualized,
-			popupRef,
-			highlighterRef,
-			scrollerRef,
-		});
+		const { trackQuery, trackPick, trackHighlight, onVirtualRowsCommit, isQueryPending } =
+			useReachedRow({
+				rows: flatOptions,
+				selectedValues,
+				open,
+				loading,
+				query,
+				isAnswerPending,
+				virtualized,
+				popupRef,
+				highlighterRef,
+				scrollerRef,
+			});
 
 		// The row that takes the highlight once the list that holds it is rendered. After an "only" press
 		// on a query Base UI would go to the first selected row, which can be a locked one above it. On a
@@ -521,6 +522,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				setRowToHighlight(pressed);
 			}
 
+			trackPick();
 			ignoresEnterRef.current = false;
 		}
 
@@ -560,6 +562,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			if (eventDetails.reason === 'item-press') {
 				ignoresEnterRef.current = false;
 				hasErasedQueryRef.current = false;
+				trackPick();
 			}
 
 			const marker = Array.isArray(next)
@@ -758,8 +761,11 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				'key' in eventDetails.event &&
 				eventDetails.event.key === 'Enter';
 
-			// The rows are still to come, and the answer would land on a closed list.
-			if (isEnterClose && (ignoresEnterRef.current || isQueryPending || loading)) {
+			// The close would drop a query that has no match, or whose rows are on their way.
+			if (
+				isEnterClose &&
+				(ignoresEnterRef.current || isQueryPending() || loading || flatOptions.length === 0)
+			) {
 				eventDetails.cancel();
 				// Nor does it submit a form around the popup, which stays open.
 				eventDetails.event.preventDefault();

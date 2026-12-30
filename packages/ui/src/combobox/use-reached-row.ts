@@ -18,16 +18,25 @@ type HighlightState = {
 	 */
 	row: string | undefined;
 	/**
-	 * Whether the user has typed and not moved since, which highlights the first row, whichever it is.
-	 * While a query waits for its answer, only the create row: the others belong to an earlier query.
+	 * Whether the user has typed and not moved since, so the highlight is the component's to place.
 	 */
-	isFirstRow: boolean;
+	isTyping: boolean;
 	/**
 	 * Whether Base UI may place the highlight, as it does on the selected row of a list that opens or
-	 * whose query was cleared. `next` until the rows of that list are in, `done` once a row is
+	 * whose query a pick cleared. `next` until the rows of that list are in, `done` once a row is
 	 * highlighted and they change. Base UI also moves there each time the selected row changes place.
 	 */
 	anchor: 'next' | 'open' | 'done';
+	/**
+	 * Whether the user cleared the query and no answer has landed since. An open with a blank query
+	 * looks the same, but its rows are the ones to show.
+	 */
+	isCleared: boolean;
+	isAnswerPending: boolean;
+	/**
+	 * The row the user last picked, by `rowId`, until they move.
+	 */
+	picked: string | undefined;
 	/**
 	 * Whether the highlight waits for a virtual list to mount its row.
 	 */
@@ -51,6 +60,13 @@ function rowId(row: ComboboxOptionEntry | undefined): string | undefined {
 }
 
 /**
+ * Whether a row is listed only because its value is, or was, selected.
+ */
+function isKept(row: ComboboxOptionEntry | undefined): boolean {
+	return row?.kind === 'remembered' || row?.kind === 'custom';
+}
+
+/**
  * Keeps the highlight on its row when the rows change. Base UI holds it by index, so `Enter` would
  * pick whichever row took the place of the one the user reached. A row that is gone leaves nothing
  * highlighted until the user moves or types.
@@ -59,23 +75,22 @@ function rowId(row: ComboboxOptionEntry | undefined): string | undefined {
  */
 export function useReachedRow({
 	rows,
+	selectedValues,
 	open,
 	loading,
-	isQueryPending,
-	hasValue,
+	query,
+	isAnswerPending,
 	virtualized,
 	popupRef,
 	highlighterRef,
 	scrollerRef,
 }: {
 	rows: readonly ComboboxOptionEntry[];
+	selectedValues: readonly string[];
 	open: boolean;
 	loading: boolean;
-	/**
-	 * Whether `rows` are not the answer to the query yet.
-	 */
-	isQueryPending: boolean;
-	hasValue: boolean;
+	query: string;
+	isAnswerPending: boolean;
 	virtualized: boolean;
 	popupRef: MutableRefObject<HTMLElement | null>;
 	highlighterRef: MutableRefObject<ComboboxHighlighter | null>;
@@ -87,6 +102,10 @@ export function useReachedRow({
 	 */
 	trackQuery: (query: string, isTyped: boolean) => void;
 	/**
+	 * Takes every press on a row.
+	 */
+	trackPick: () => void;
+	/**
 	 * Takes every highlight Base UI reports, and returns whether the user caused it.
 	 */
 	trackHighlight: (index: number, reason: string) => boolean;
@@ -94,28 +113,64 @@ export function useReachedRow({
 	 * Runs after each commit of the virtual rows, which mount on their own as the list scrolls.
 	 */
 	onVirtualRowsCommit: () => void;
+	/**
+	 * Whether the rows are not the answer to what the user typed or cleared yet.
+	 */
+	isQueryPending: () => boolean;
 } {
 	const stateRef = useRef<HighlightState>({
 		rows,
 		index: -1,
 		row: undefined,
-		isFirstRow: false,
+		isTyping: false,
 		anchor: 'next',
+		isCleared: false,
+		isAnswerPending,
+		picked: undefined,
 		isWaiting: false,
 		isShifted: false,
 		isMoving: false,
 	});
 
+	function isQueryPending(): boolean {
+		return isAnswerPending && (query.trim() !== '' || stateRef.current.isCleared);
+	}
+
 	function findTarget(): number {
-		const { isFirstRow, row } = stateRef.current;
+		const { rows: previousRows, isTyping, row, picked } = stateRef.current;
 
-		if (isFirstRow) {
-			const [first] = rows;
+		if (isTyping) {
+			// The other rows belong to an earlier query, and `Enter` would pick from it.
+			if (isQueryPending()) {
+				return rows[0]?.kind === 'create' ? 0 : -1;
+			}
 
-			return first === undefined || (isQueryPending && first.kind !== 'create') ? -1 : 0;
+			// The selected row leads a whole list, as it does on open. By value: the "all" row draws the
+			// rows it covers as selected too.
+			const selected =
+				query.trim() === ''
+					? rows.findIndex(
+							({ value }) => typeof value === 'string' && selectedValues.includes(value),
+						)
+					: -1;
+
+			return selected === -1 && rows.length > 0 ? 0 : selected;
 		}
 
-		return row === undefined ? -1 : rows.findIndex((entry) => rowId(entry) === row);
+		if (row === undefined) {
+			return -1;
+		}
+
+		const index = rows.findIndex((entry) => rowId(entry) === row);
+
+		if (index !== -1 || row !== picked) {
+			return index;
+		}
+
+		// The user unticked the row, which took it off the list, so the one below takes its place.
+		const previous = previousRows.findIndex((entry) => rowId(entry) === row);
+
+		return isKept(previousRows[previous]) ? Math.min(previous, rows.length - 1) : -1;
 	}
 
 	function findElement(index: number): Element | undefined {
@@ -156,10 +211,16 @@ export function useReachedRow({
 	useIsomorphicLayoutEffect(() => {
 		const state = stateRef.current;
 
+		if (!open || (state.isAnswerPending && !isAnswerPending)) {
+			state.isCleared = false;
+		}
+
+		state.isAnswerPending = isAnswerPending;
+
 		if (!open) {
 			state.rows = rows;
 			state.row = undefined;
-			state.isFirstRow = false;
+			state.isTyping = false;
 			state.anchor = 'next';
 			state.isWaiting = false;
 			return;
@@ -176,7 +237,7 @@ export function useReachedRow({
 			state.anchor = 'done';
 		}
 
-		if (state.isFirstRow || state.row !== undefined) {
+		if (state.isTyping || state.row !== undefined) {
 			highlight(findTarget());
 		}
 
@@ -189,11 +250,16 @@ export function useReachedRow({
 	});
 
 	return {
-		trackQuery(query, isTyped) {
+		trackQuery(next, isTyped) {
 			const state = stateRef.current;
-			// With a blank query Base UI highlights the selected row, when there is one.
-			state.isFirstRow = isTyped && (query.trim() !== '' || !hasValue);
-			state.anchor = state.isFirstRow ? 'done' : 'next';
+			state.isTyping = isTyped;
+			state.anchor = isTyped ? 'done' : 'next';
+			state.isCleared = isTyped && next.trim() === '' && (query.trim() !== '' || state.isCleared);
+		},
+		trackPick() {
+			const state = stateRef.current;
+			state.picked = state.row;
+			state.isTyping = false;
 		},
 		trackHighlight(index, reason) {
 			const state = stateRef.current;
@@ -227,17 +293,25 @@ export function useReachedRow({
 			}
 
 			// An empty list has no highlight, and none to reach either.
-			if (state.isFirstRow && index === -1 && (!isMovedByUser || rows.length === 0 || loading)) {
+			if (state.isTyping && index === -1 && (!isMovedByUser || rows.length === 0 || loading)) {
 				return isMovedByUser;
 			}
 
+			// A pick that leaves no highlight: Base UI would still count the next arrow key from its row.
+			if (!isMovedByUser && index === -1 && state.picked !== undefined) {
+				state.isMoving = true;
+				highlighterRef.current?.drop();
+				state.isMoving = false;
+			}
+
 			state.row = rowId(rows[index]);
-			state.isFirstRow = false;
+			state.isTyping = false;
 			state.isWaiting = false;
 
 			if (isMovedByUser) {
 				state.anchor = 'done';
 				state.isShifted = false;
+				state.picked = undefined;
 			}
 
 			return isMovedByUser;
@@ -251,5 +325,6 @@ export function useReachedRow({
 				}
 			}
 		},
+		isQueryPending,
 	};
 }

@@ -45,14 +45,16 @@ function renderServer(
 		allowCreate?: boolean;
 		start?: string[];
 		filter?: boolean;
+		inForm?: () => void;
 	} = {},
 ): { onChange: ReturnType<typeof vi.fn>; answer: (next: Answer) => void } {
 	const onChange = vi.fn();
-	const { multiple = true, start = [], filter = false, ...rest } = props;
+	const { multiple = true, start = [], filter = false, inForm, ...rest } = props;
 	let land: (next: Answer) => void = () => {};
 
 	function Server(): ReactNode {
 		const [{ items, loading, rootLoading }, setAnswer] = useState(first);
+		const [host, setHost] = useState<HTMLElement | null>(null);
 		land = setAnswer;
 
 		const shared = {
@@ -63,13 +65,29 @@ function renderServer(
 			loading: rootLoading,
 			items,
 			testId: 'cb',
+			container: inForm === undefined ? undefined : host,
 			onChange,
 		};
 
-		return multiple ? (
+		const combobox = multiple ? (
 			<Combobox {...shared} multiple defaultValue={start} />
 		) : (
 			<Combobox {...shared} defaultValue={start[0]} />
+		);
+
+		return inForm === undefined ? (
+			combobox
+		) : (
+			<form
+				onSubmit={(event) => {
+					event.preventDefault();
+					inForm();
+				}}
+			>
+				{combobox}
+				<div ref={setHost} />
+				<button type="submit">Save</button>
+			</form>
 		);
 	}
 
@@ -566,6 +584,259 @@ describe.each([
 				);
 			});
 			expect(onChange).not.toHaveBeenCalled();
+		});
+	},
+);
+
+describe.each([
+	{ virtualized: false, multiple: true },
+	{ virtualized: false, multiple: false },
+	{ virtualized: true, multiple: true },
+	{ virtualized: true, multiple: false },
+])(
+	'Combobox Enter after a cleared query, virtualized: $virtualized, multiple: $multiple',
+	({ virtualized, multiple }) => {
+		it.each([{ start: [] }, { start: ['billing'] }])(
+			'picks nothing until the answer lands, selected: $start',
+			async ({ start }) => {
+				const { onChange, answer } = renderServer(
+					{ items: SERVICES.map(row) },
+					{ virtualized, multiple, start },
+				);
+				await openCombobox();
+				await userEvent.keyboard('b');
+				answer({ items: ['billing', 'bin'].map(row) });
+				await userEvent.keyboard('{Backspace}');
+				answer({ items: ['billing', 'bin'].map(row), loading: true });
+
+				expect(highlighted()).toEqual([]);
+
+				await userEvent.keyboard('{Enter}');
+
+				expect(onChange).not.toHaveBeenCalled();
+				expect(searchInput()).toHaveFocus();
+
+				answer({ items: SERVICES.map(row) });
+
+				expect(highlighted()).toEqual([start[0] ?? 'checkout']);
+			},
+		);
+
+		it('picks a row the user reaches before it lands', async () => {
+			const { onChange } = renderServer(
+				{ items: SERVICES.map(row), loading: true },
+				{ virtualized, multiple },
+			);
+			await openCombobox();
+			await userEvent.keyboard('b{Backspace}');
+
+			expect(highlighted()).toEqual([]);
+
+			await userEvent.keyboard('{ArrowDown}{Enter}');
+
+			expect(onChange).toHaveBeenCalledWith(multiple ? ['checkout'] : 'checkout');
+		});
+
+		it('leaves the selected row highlighted on an open that is still loading', async () => {
+			renderServer(
+				{ items: SERVICES.map(row), loading: true },
+				{ virtualized, multiple, start: ['billing'] },
+			);
+			await openCombobox();
+
+			await waitFor(() => {
+				expect(highlighted()).toEqual(['billing']);
+			});
+		});
+	},
+);
+
+describe.each([
+	{ virtualized: false, filter: true },
+	{ virtualized: false, filter: false },
+	{ virtualized: true, filter: true },
+	{ virtualized: true, filter: false },
+])(
+	'Combobox Enter on a settled list, virtualized: $virtualized, filter: $filter',
+	({ virtualized, filter }) => {
+		it.each([{ multiple: true }, { multiple: false }])(
+			'keeps the popup and the query over an empty list, multiple: $multiple',
+			async ({ multiple }) => {
+				const onSubmit = vi.fn();
+				const { onChange, answer } = renderServer(
+					{ items: SERVICES.map(row) },
+					{ virtualized, filter, multiple, inForm: onSubmit },
+				);
+				await openCombobox();
+				await userEvent.keyboard('zz');
+
+				if (!filter) {
+					answer({ items: [] });
+				}
+
+				expect(rowTexts()).toEqual([]);
+
+				// A real key, since only that one submits a form.
+				await realUserEvent.keyboard('{Enter}');
+
+				expect(searchInput()).toHaveValue('zz');
+				expect(searchInput()).toHaveFocus();
+				expect(onChange).not.toHaveBeenCalled();
+				expect(onSubmit).not.toHaveBeenCalled();
+			},
+		);
+
+		it('moves to the next row when the user unticks one that leaves with it', async () => {
+			const { onChange } = renderServer(
+				{ items: SERVICES.map(row) },
+				{ virtualized, filter, start: ['aa', 'bb', 'cc', 'cart'] },
+			);
+			await openCombobox();
+			await reach('bb');
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenLastCalledWith(['aa', 'cc', 'cart']);
+			expect(highlighted()).toEqual(['cc']);
+
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenLastCalledWith(['aa', 'cart']);
+			expect(highlighted()).toEqual(['checkout']);
+
+			await userEvent.keyboard('{ArrowDown}');
+
+			expect(highlighted()).toEqual(['billing']);
+		});
+
+		it('moves to the last row when that one was the last', async () => {
+			const { onChange } = renderServer(
+				{ items: [] },
+				{ virtualized, filter, start: ['aa', 'bb'] },
+			);
+			await openCombobox();
+			await reach('bb');
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenLastCalledWith(['aa']);
+			expect(highlighted()).toEqual(['aa']);
+
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenLastCalledWith([]);
+		});
+
+		it.each([{ multiple: true }, { multiple: false }])(
+			'picks the first match over the selected one, multiple: $multiple',
+			async ({ multiple }) => {
+				const { onChange } = renderServer(
+					{ items: ['search', 'sea'].map(row) },
+					{ virtualized, filter, multiple, start: ['sea'] },
+				);
+				await openCombobox();
+				await userEvent.keyboard('s');
+
+				expect(highlighted()).toEqual(['search']);
+
+				await userEvent.keyboard('{Enter}');
+
+				expect(onChange).toHaveBeenCalledWith(multiple ? ['sea', 'search'] : 'search');
+			},
+		);
+
+		it('highlights the first row after a hint is picked', async () => {
+			renderServer(
+				{
+					items: [
+						{ type: 'hint', value: 'h1', label: 'H1', insertValue: 'zz' },
+						{ type: 'hint', value: 'h2', label: 'H2', insertValue: 'c' },
+						...['cart', 'carbon', 'card'].map(row),
+					],
+				},
+				{ virtualized, filter },
+			);
+			await openCombobox();
+			await reach('H2');
+			await userEvent.keyboard('{Enter}');
+
+			expect(searchInput()).toHaveValue('c');
+			expect(highlighted()).toEqual(['cart']);
+		});
+
+		it('highlights the first row after the query is cleared', async () => {
+			renderServer({ items: SERVICES.map(row) }, { virtualized, filter });
+			await openCombobox();
+			await userEvent.keyboard('c{ArrowDown}');
+
+			expect(highlighted()).not.toEqual(['checkout']);
+
+			await userEvent.keyboard('{Backspace}');
+
+			expect(highlighted()).toEqual(['checkout']);
+		});
+
+		it('stays on a row unticked after the query is cleared', async () => {
+			const { onChange } = renderServer(
+				{ items: SERVICES.map(row) },
+				{ virtualized, filter, start: ['cart'] },
+			);
+			await openCombobox();
+			await userEvent.keyboard('c{Backspace}');
+
+			expect(highlighted()).toEqual(['cart']);
+
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenLastCalledWith([]);
+			expect(highlighted()).toEqual(['cart']);
+		});
+
+		it('starts at the top after a query is used to untick the only value', async () => {
+			const { onChange, answer } = renderServer(
+				{ items: SERVICES.map(row) },
+				{ virtualized, filter, start: ['cart'] },
+			);
+			await openCombobox();
+			await userEvent.keyboard('cart');
+
+			if (!filter) {
+				answer({ items: [row('cart')] });
+			}
+
+			expect(highlighted()).toEqual(['cart']);
+
+			await userEvent.keyboard('{Enter}');
+			answer({ items: SERVICES.map(row) });
+
+			expect(onChange).toHaveBeenLastCalledWith([]);
+			expect(highlighted()).toEqual([]);
+
+			await userEvent.keyboard('{ArrowDown}');
+
+			expect(highlighted()).toEqual(['checkout']);
+		});
+
+		it('moves on the first arrow key after a keystroke', async () => {
+			const { answer } = renderServer(
+				{
+					items: [
+						{ type: 'group', value: 'g', label: 'G', items: ['cart', 'bill'].map(row) },
+						row('carbon'),
+					],
+				},
+				{ virtualized, filter },
+			);
+			await openCombobox();
+			await userEvent.keyboard('b');
+
+			if (!filter) {
+				answer({ items: ['bill', 'carbon'].map(row) });
+			}
+
+			expect(highlighted()).toEqual(['bill']);
+
+			await userEvent.keyboard('{ArrowDown}');
+
+			expect(highlighted()).toEqual(['carbon']);
 		});
 	},
 );
