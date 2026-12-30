@@ -266,9 +266,11 @@
   flex-shrink: var(--combobox-chip-overflow-flex-shrink, 0);
 }
 
-// Its own formatting context, so the six-line clamp of the tooltip cannot drop a name that wraps.
-.combobox__chip-overflow-list {
-  display: var(--combobox-chip-overflow-list-display, flow-root);
+// The tooltip clamps at six lines, which cuts names that wrap. The list is short already, so the
+// popup that holds it does not clamp. On the popup, because WebKit clamps through a flex or a
+// `flow-root` child.
+[data-slot='tooltip-content']:has(.combobox__chip-overflow-list) {
+  --tooltip-max-lines: var(--combobox-chip-overflow-max-lines, none);
 }
 
 // Long names often differ only at the end, so they wrap instead of ending in an ellipsis.

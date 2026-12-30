@@ -33,7 +33,7 @@
  * | `--combobox-chip-overflow-item-overflow-wrap` | `anywhere` |
  * | `--combobox-chip-overflow-item-text-overflow` | `clip` |
  * | `--combobox-chip-overflow-item-white-space` | `normal` |
- * | `--combobox-chip-overflow-list-display` | `flow-root` |
+ * | `--combobox-chip-overflow-max-lines` | `none` |
  * | `--combobox-chip-padding-inline` | `var(--spacing-3)` |
  * | `--combobox-chip-remove-align-items` | `center` |
  * | `--combobox-chip-remove-background-color` | `transparent` |

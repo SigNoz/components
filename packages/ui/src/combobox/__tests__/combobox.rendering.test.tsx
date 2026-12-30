@@ -403,6 +403,27 @@ describe('Combobox chip tooltips', () => {
 		});
 	}
 
+	// WebKit clamps through the list where Chromium does not, so this reads the clamp itself.
+	it.each<[string, Partial<ComboboxMultipleProps>]>([
+		['no reason', {}],
+		['a disabled reason', { disabled: true, disabledTooltip: 'Pick a project first' }],
+		['a read-only reason', { readOnly: true, readOnlyTooltip: 'Pick a project first' }],
+	])('does not clamp the hidden names with %s', async (_name, state) => {
+		renderServices(4, { ...state, maxDisplayedPills: 1 });
+
+		await hoverOverflow();
+
+		expect(getComputedStyle(screen.getByRole('tooltip')).webkitLineClamp).toBe('none');
+	});
+
+	it('keeps the clamp on a tooltip that names no hidden value', async () => {
+		renderServices(1);
+
+		await userEvent.hover(await findCutChip('cb-chip-checkout'));
+
+		expect(getComputedStyle(await screen.findByRole('tooltip')).webkitLineClamp).toBe('6');
+	});
+
 	it.each([2, 6, 7])(
 		'wraps the long names of %s hidden values and shows each in full',
 		async (count) => {
