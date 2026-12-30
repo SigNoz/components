@@ -29,6 +29,7 @@ import { PopoverHandleTrigger } from './subcomponents/popover-handle-trigger.js'
 import { PopoverPopup } from './subcomponents/popover-popup.js';
 import { PopoverPositioner } from './subcomponents/popover-positioner.js';
 import { PopoverTrigger } from './subcomponents/popover-trigger.js';
+import { usePopoverFocusOut } from './use-popover-focus-out.js';
 import type {
 	PopoverProps,
 	PopoverTriggerProps,
@@ -46,6 +47,8 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 			delay = POPOVER_HOVER_DELAY,
 			closeDelay = POPOVER_HOVER_CLOSE_DELAY,
 			onOpenChange,
+			open,
+			onClose,
 			side,
 			align,
 			anchor,
@@ -72,14 +75,14 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 		// State, not a ref: the positioner reads the layer the trigger sits in when it mounts.
 		const [triggerElement, setTriggerElement] = useState<HTMLElement | null>(null);
 		const triggerRef = useMemo(() => mergeRefs(ref, setTriggerElement), [ref]);
-		// Controlled only under a `ForceOpenProvider`. Everywhere else the consumer or Base UI owns it.
+		// A `ForceOpenProvider` wins over every other owner of the open state.
 		const forcedOpen = useForceOpen() ? true : undefined;
 
 		// Two ways in, one open state. With a handle the handle owns it, so a press on the trigger
 		// and `showAt` cannot disagree and `close()` works whichever opened it.
 		const handleState = usePopupHandleState(handle);
 		const [pressedOpen, setPressedOpen] = useState(false);
-		const isOpen = forcedOpen ?? (handle ? handleState.open : pressedOpen);
+		const isOpen = forcedOpen ?? open ?? (handle ? handleState.open : pressedOpen);
 		// The `Popover.Trigger`s of a handle register with its Base UI handle, which hands the Root
 		// the trigger the pointer or the focus is on, along with its payload.
 		const triggerHandle = handle instanceof PopoverHandle ? handle : undefined;
@@ -120,10 +123,12 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 		const hasContent = isSwapping || hasRenderableContent(children);
 
 		const { onKeyDownCapture, escapeRef, yieldEscape } = useOpenAnchor(
-			handleState.anchor,
+			open === undefined ? handleState.anchor : anchor,
 			popupElement,
 			isOpen && hasContent,
 		);
+
+		const focusOut = usePopoverFocusOut(anchor, open ? () => onClose?.('focus-out') : undefined);
 
 		if (!hasContent) {
 			return <>{trigger}</>;
@@ -136,6 +141,22 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 				modal={false}
 				onOpenChange={(nextOpen, eventDetails) => {
 					if (yieldEscape(eventDetails)) {
+						return;
+					}
+
+					if (open !== undefined) {
+						// Only `open` changes the state. Accepted here, Base UI would take the popover as
+						// closed whatever `onClose` decides.
+						eventDetails.cancel();
+						if (
+							!nextOpen &&
+							// `usePopoverFocusOut` reports the focus.
+							(eventDetails.reason === 'escape-key' || eventDetails.reason === 'outside-press') &&
+							!isEventInsideAnchor(anchor, dismissedTowards(eventDetails))
+						) {
+							onClose?.(eventDetails.reason);
+						}
+
 						return;
 					}
 
@@ -224,6 +245,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 										{...props}
 										escapeRef={escapeRef}
 										onKeyDownCapture={onKeyDownCapture}
+										{...(open === undefined ? {} : focusOut)}
 									>
 										{content}
 									</PopoverPopup>
@@ -257,8 +279,8 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
  * focus to the trigger. It also closes on an outside press and when focus leaves it.
  * `initialFocus` and `finalFocus` redirect the focus on the way in and out.
  *
- * The popover owns its open state; `onOpenChange` reports it. There is no `open` prop: a surface
- * the application needs to drive uses a `handle` instead.
+ * With a `trigger` or a `handle` the popover owns its open state and `onOpenChange` reports it.
+ * With `open` your state owns it, and `onClose` asks for the change.
  *
  * With `openOnHover` it also opens while the pointer rests on the trigger. The popup stays
  * interactive (the pointer can travel into it to read, select or click), and the trigger still
@@ -271,7 +293,8 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
  * says whether that element renders a native `<button>`. Set it to `false` for anything else; it
  * belongs to the trigger, so a popover shown from a handle alone does not take it.
  *
- * It is required unless a `handle` is passed, since otherwise nothing could ever open the popup.
+ * It is required unless a `handle` or `open` is passed, since otherwise nothing could ever open the
+ * popup.
  *
  * It cannot be a `Tooltip`. A Tooltip routes every prop it does not recognise to its own popup, so
  * the press handlers merged into `trigger` land there instead of on the element underneath, and
@@ -288,6 +311,14 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
  *
  * Pass `children` as a function to receive the payload of the most recent `showAt`, so one
  * declared popover serves many rows instead of one popup each.
+ *
+ * ### Following your own state
+ *
+ * `open` is for a popup whose visibility you already hold in state, such as one that follows a
+ * field. It needs `anchor` and `onClose`, and takes no `trigger`, `handle` or `onOpenChange`. The
+ * popover never opens or closes itself: `onClose(reason)` asks, and it stays until `open` is
+ * `false`. A press or a focus move inside `anchor` asks for nothing. The field is yours, so its
+ * `aria-expanded` and `aria-controls` are too.
  *
  * ### Many triggers, one popup
  *
@@ -371,6 +402,31 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
  *
  * @example
  * ```tsx
+ * // A list that follows a field, and stays while the typed value is wrong
+ * <div ref={field}>
+ *   <Input aria-label="Time range" onFocus={() => setIsOpen(true)} />
+ * </div>
+ *
+ * <Popover
+ *   aria-label="Time ranges"
+ *   open={isOpen}
+ *   anchor={field}
+ *   side="bottom"
+ *   align="end"
+ *   initialFocus={false}
+ *   finalFocus={false}
+ *   onClose={(reason) => {
+ *     if (reason === 'escape-key' || isValid) {
+ *       setIsOpen(false);
+ *     }
+ *   }}
+ * >
+ *   <RangeList />
+ * </Popover>
+ * ```
+ *
+ * @example
+ * ```tsx
  * // One card for every row, shown where the pointer is
  * const card = usePopoverHandle<Span>();
  *
@@ -388,7 +444,7 @@ const PopoverRoot = PopoverImpl as <Payload, T extends PopoverProps<Payload>>(
 	// `handle` is restated so `Payload` has somewhere to be inferred from, which is what types
 	// `children` as a function of whatever that handle shows. That restating also takes `handle`
 	// back out of `T`, so the trigger-or-handle rule is told the payload separately.
-	props: T & { handle?: PopupHandle<Payload> } & ValidatePopoverProps<T, Payload> &
+	props: T & { handle?: PopupHandle<Payload> } & ValidatePopoverProps<T, NoInfer<Payload>> &
 		Record<Exclude<keyof T, keyof PopoverProps | keyof RefAttributes<HTMLButtonElement>>, never> &
 		RefAttributes<HTMLButtonElement>,
 ) => ReactElement;

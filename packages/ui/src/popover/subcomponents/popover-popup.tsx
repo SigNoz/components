@@ -2,6 +2,7 @@ import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import {
 	type AriaAttributes,
 	type CSSProperties,
+	type FocusEvent,
 	forwardRef,
 	type HTMLAttributes,
 	type KeyboardEvent,
@@ -37,6 +38,8 @@ export type PopoverPopupProps = {
 	shared: boolean;
 	onKeyDownCapture: (event: KeyboardEvent) => void;
 	escapeRef: Ref<PopupKeyDown>;
+	onFocus?: () => void;
+	onBlur?: (event: FocusEvent<HTMLElement>) => void;
 	children: ReactNode;
 } & AriaAttributes & { [key: `data-${string}`]: unknown };
 

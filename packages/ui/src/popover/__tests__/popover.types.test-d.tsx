@@ -15,10 +15,11 @@
  * broken one per line, the error moves off the line the comment covers.
  */
 import { createRef } from 'react';
-import { assertType, describe, test } from 'vitest';
+import { assertType, describe, expectTypeOf, test } from 'vitest';
 import { PopupHandle } from '../../lib/popup-handle.js';
 import { Popover } from '../popover.js';
 import { PopoverHandle } from '../popover-handle.js';
+import type { PopoverProps } from '../types.js';
 
 const body = <p>Body</p>;
 const btn = <button type="button">Open</button>;
@@ -65,7 +66,7 @@ describe('root props', () => {
 		);
 	});
 
-	test('rejects a popover with no trigger and no handle', () => {
+	test('rejects a popover with no trigger, no handle and no open', () => {
 		assertType(
 			// @ts-expect-error - nothing could ever open it
 			<Popover nativeButton side="bottom" align="start">
@@ -226,21 +227,6 @@ describe('hover mode', () => {
 		);
 	});
 
-	test('rejects a controlled open', () => {
-		assertType(
-			<Popover
-				nativeButton
-				side="bottom"
-				align="start"
-				trigger={btn}
-				// @ts-expect-error - visibility the app owns is driven by a handle
-				open
-			>
-				{body}
-			</Popover>,
-		);
-	});
-
 	test('rejects defaultOpen', () => {
 		assertType(
 			<Popover
@@ -293,7 +279,7 @@ describe('anchor', () => {
 		);
 	});
 
-	test('rejects a popover with neither a trigger nor a handle', () => {
+	test('rejects a popover with none of trigger, handle and open', () => {
 		assertType(
 			// @ts-expect-error - nothing could ever open it
 			<Popover nativeButton side="bottom" align="start" anchor={virtualAnchor}>
@@ -342,6 +328,131 @@ describe('anchor', () => {
 				{body}
 			</Popover>,
 		);
+	});
+});
+
+describe('open', () => {
+	const plain = new PopupHandle();
+	const maybe: boolean = Math.random() > 0.5;
+	const optional: boolean | undefined = maybe ? true : undefined;
+	const noop = (): void => {};
+
+	test('accepts open with an anchor and onClose', () => {
+		assertType(
+			<Popover side="bottom" align="start" open={maybe} anchor={ref} onClose={noop}>
+				{body}
+			</Popover>,
+		);
+		assertType(
+			<Popover
+				side="bottom"
+				align="start"
+				open
+				anchor={virtualAnchor}
+				onClose={(reason) => reason.length}
+			>
+				{body}
+			</Popover>,
+		);
+		assertType(
+			<Popover
+				side="bottom"
+				align="start"
+				open={optional}
+				anchor={() => ref.current}
+				initialFocus={false}
+				finalFocus={false}
+				onClose={noop}
+			>
+				{body}
+			</Popover>,
+		);
+	});
+
+	test('rejects open with a handle', () => {
+		assertType(
+			// @ts-expect-error - both say whether it is shown
+			<Popover side="bottom" align="start" handle={plain} open anchor={ref} onClose={noop}>
+				{body}
+			</Popover>,
+		);
+	});
+
+	test('rejects open with a trigger', () => {
+		assertType(
+			// @ts-expect-error - the trigger opens it already
+			<Popover
+				side="bottom"
+				align="start"
+				trigger={btn}
+				nativeButton
+				open
+				anchor={ref}
+				onClose={noop}
+			>
+				{body}
+			</Popover>,
+		);
+	});
+
+	test('rejects open with nativeButton', () => {
+		assertType(
+			// @ts-expect-error - `nativeButton` describes a trigger, and there is none
+			<Popover side="bottom" align="start" nativeButton open anchor={ref} onClose={noop}>
+				{body}
+			</Popover>,
+		);
+	});
+
+	test('rejects open with the hover props', () => {
+		assertType(
+			// @ts-expect-error - only `open` opens it
+			<Popover side="bottom" align="start" openOnHover delay={100} open anchor={ref} onClose={noop}>
+				{body}
+			</Popover>,
+		);
+	});
+
+	test('rejects open without an anchor', () => {
+		assertType(
+			// @ts-expect-error - there is nothing to hang from
+			<Popover side="bottom" align="start" open onClose={noop}>
+				{body}
+			</Popover>,
+		);
+	});
+
+	test('rejects open without onClose', () => {
+		assertType(
+			// @ts-expect-error - nothing could close it
+			<Popover side="bottom" align="start" open anchor={ref}>
+				{body}
+			</Popover>,
+		);
+	});
+
+	test('rejects open with onOpenChange', () => {
+		assertType(
+			// @ts-expect-error - it only asks to close, through `onClose`
+			<Popover side="bottom" align="start" open anchor={ref} onOpenChange={noop}>
+				{body}
+			</Popover>,
+		);
+	});
+
+	test('rejects onClose without open', () => {
+		assertType(
+			// @ts-expect-error - a popover that owns its state reports `onOpenChange`
+			<Popover side="bottom" align="start" trigger={btn} nativeButton onClose={noop}>
+				{body}
+			</Popover>,
+		);
+	});
+
+	test('gives onClose the three reasons', () => {
+		expectTypeOf<NonNullable<PopoverProps['onClose']>>()
+			.parameter(0)
+			.toEqualTypeOf<'escape-key' | 'outside-press' | 'focus-out'>();
 	});
 });
 

@@ -1,4 +1,5 @@
 import { useInsertionEffect, useState, useSyncExternalStore } from 'react';
+import type { LayerSource } from './layer-z-index.js';
 
 /**
  * What a popup is positioned against when it is shown imperatively: an element, a rectangle, or
@@ -226,7 +227,27 @@ export function dismissedTowards(details: {
 }
 
 /**
- * Whether an event landed inside the element a popup was shown at.
+ * What a popup is placed against, from a handle's `showAt` or from an `anchor` prop.
+ *
+ * @access private
+ */
+export type PopupAnchorSource = PopupAnchorTarget | LayerSource;
+
+function resolveAnchorElement(source: PopupAnchorSource): Element | null {
+	if (typeof source === 'function') {
+		return resolveAnchorElement(source());
+	}
+
+	if (source instanceof Element) {
+		return source;
+	}
+
+	return source != null && 'current' in source ? source.current : null;
+}
+
+/**
+ * Whether an event landed inside the element a popup was shown at. A ref or a getter is read here,
+ * so call it from an event handler and never while rendering: a ref is empty on the first render.
  *
  * The anchor is neither the trigger nor the popup, so Base UI reports a press on it as a press
  * outside. For the field a typeahead belongs to, or the row a card follows, it is the surface the
@@ -235,10 +256,10 @@ export function dismissedTowards(details: {
  * @access private
  */
 export function isEventInsideAnchor(
-	anchor: PopupAnchorTarget | null | undefined,
+	anchor: PopupAnchorSource,
 	target: EventTarget | null | undefined,
 ): boolean {
-	return anchor instanceof Element && target instanceof Node && anchor.contains(target);
+	return target instanceof Node && resolveAnchorElement(anchor)?.contains(target) === true;
 }
 
 /**

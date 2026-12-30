@@ -68,6 +68,7 @@ export type { PopupAnchorTarget as PopoverAnchorTargetType } from '../lib/popup-
 export type { PopoverHandle as PopoverHandleType } from './popover-handle.js';
 export type {
 	PopoverAnchorType,
+	PopoverCloseReasonType,
 	PopoverProps,
 	PopoverSideType,
 	PopoverTriggerProps,

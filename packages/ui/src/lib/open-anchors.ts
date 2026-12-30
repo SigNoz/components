@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type Ref, type RefObject, useEffect, useRef } from 'react';
-import { isEventInsideAnchor, type PopupAnchorTarget } from './popup-handle.js';
+import { isEventInsideAnchor, type PopupAnchorSource } from './popup-handle.js';
 
 // A popover shown at a field leaves the focus in that field, so `Escape` starts in the `Dialog`,
 // `Drawer` or outer popover the field is in, which is asked to close before the popover hears the
@@ -9,7 +9,7 @@ const PANEL =
 	'[data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="drawer-popup"]';
 
 type OpenPopover = {
-	target: PopupAnchorTarget | null;
+	target: PopupAnchorSource;
 	popup: RefObject<HTMLElement | null>;
 	/**
 	 * Asks the popover to close on a key it does not hear itself, once per key. Returns `false` when
@@ -113,7 +113,7 @@ export function yieldEscapeToPopover(details: CloseDetails): boolean {
  * @access private
  */
 export function useOpenAnchor(
-	target: PopupAnchorTarget | null,
+	target: PopupAnchorSource,
 	popup: RefObject<HTMLElement | null>,
 	open: boolean,
 ): {

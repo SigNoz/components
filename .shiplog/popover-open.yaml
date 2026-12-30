@@ -1,0 +1,3 @@
+change_type: feature
+component: popover
+note: "`Popover` takes `open` with `anchor` and `onClose`, for a popup whose visibility your state decides, such as one that follows a field."

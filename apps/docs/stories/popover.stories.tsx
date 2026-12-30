@@ -68,7 +68,7 @@ const meta: Meta<typeof Popover> = {
 		trigger: {
 			control: false,
 			description:
-				'The trigger. Rendered as the element you pass, with the popover props merged into it. Required unless a `handle` is passed, since otherwise nothing could open the popup.',
+				'The trigger. Rendered as the element you pass, with the popover props merged into it. Required unless a `handle` or `open` is passed, since otherwise nothing could open the popup.',
 			table: { category: 'Content', type: { summary: 'ReactNode' } },
 		},
 		side: {
@@ -94,8 +94,14 @@ const meta: Meta<typeof Popover> = {
 		handle: {
 			control: false,
 			description:
-				'A handle from `usePopoverHandle()`, for showing the popup from application state: `showAt(target, payload)` places it against an element, a rect or a point, and `close()` dismisses it. There is no `open` prop.',
+				'A handle from `usePopoverHandle()`, for showing the popup from application state: `showAt(target, payload)` places it against an element, a rect or a point, and `close()` dismisses it. Not with `open`.',
 			table: { category: 'State', type: { summary: 'PopoverHandle<Payload>' } },
+		},
+		open: {
+			control: false,
+			description:
+				'Whether the popover shows, for a popup whose visibility your state decides. Needs `anchor` and `onClose`, and takes no `trigger` or `handle`.',
+			table: { category: 'State', type: { summary: 'boolean' } },
 		},
 		openOnHover: {
 			control: 'boolean',
@@ -154,6 +160,15 @@ const meta: Meta<typeof Popover> = {
 		initialFocus: { control: false, table: { category: 'Behavior' } },
 		finalFocus: { control: false, table: { category: 'Behavior' } },
 		onOpenChange: { control: false, table: { category: 'Events' } },
+		onClose: {
+			control: false,
+			description:
+				'Called with the reason when the user asks a popover with `open` to close. It stays open until you set `open` to `false`.',
+			table: {
+				category: 'Events',
+				type: { summary: "(reason: 'escape-key' | 'outside-press' | 'focus-out') => void" },
+			},
+		},
 		testId: { control: 'text', table: { category: 'Testing' } },
 	},
 	parameters: {
@@ -889,7 +904,7 @@ export const SuggestionsOnFocus: Story = {
 		chromatic: { disableSnapshot: true },
 	},
 	render: function SuggestionsOnFocusStory() {
-		const suggestions = usePopoverHandle();
+		const [isOpen, setIsOpen] = useState(false);
 		const [query, setQuery] = useState('');
 		const field = useRef<HTMLInputElement>(null);
 
@@ -909,22 +924,27 @@ export const SuggestionsOnFocus: Story = {
 						aria-label="Query"
 						placeholder="Type to filter variables"
 						testId="query"
+						aria-expanded={isOpen}
+						aria-controls="variable-suggestions"
 						value={query}
 						// Focus is the way in, but a field that is already focused fires no focus
 						// event, so a press and a keystroke have to reopen it too. Otherwise the
 						// list is gone for good once it has been dismissed.
-						onFocus={(event) => suggestions.showAt(event.currentTarget)}
-						onClick={(event) => suggestions.showAt(event.currentTarget)}
+						onFocus={() => setIsOpen(true)}
+						onClick={() => setIsOpen(true)}
 						onChange={(event) => {
 							setQuery(event.target.value);
-							suggestions.showAt(event.currentTarget);
+							setIsOpen(true);
 						}}
 					/>
 				</div>
 				<Popover
 					side="bottom"
 					align="start"
-					handle={suggestions}
+					id="variable-suggestions"
+					open={isOpen}
+					anchor={field}
+					onClose={() => setIsOpen(false)}
 					// Both: on close Base UI restores focus to the field, and a focus event there
 					// is what opens the list, so without `finalFocus` it reopens itself the moment
 					// an outside press dismisses it.
@@ -959,8 +979,8 @@ export const SuggestionsOnFocus: Story = {
 									type="button"
 									onClick={() => {
 										setQuery(`{{${variable}}}`);
-										suggestions.close();
 										field.current?.focus();
+										setIsOpen(false);
 									}}
 								>
 									{variable}
@@ -1007,6 +1027,112 @@ export const SuggestionsOnFocus: Story = {
 		await waitFor(() =>
 			expect(within(popup('popover-suggestions')).getAllByRole('button')).toHaveLength(4),
 		);
+	},
+};
+
+const RANGES = ['Last 15 minutes', 'Last 30 minutes', 'Last 1 hour', 'Last 6 hours'];
+
+/**
+ * A field that owns whether its list shows. Pressing outside applies a valid value and closes the
+ * list, and keeps it open on one that is not, which `open` allows by ignoring the request.
+ */
+export const ControlledByField: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: false, modes: allModes },
+	},
+	render: function ControlledByFieldStory() {
+		const [isOpen, setIsOpen] = useState(false);
+		const [applied, setApplied] = useState('Last 30 minutes');
+		const [draft, setDraft] = useState(applied);
+		const [isRejected, setIsRejected] = useState(false);
+		const field = useRef<HTMLDivElement>(null);
+
+		const apply = (range: string): void => {
+			setApplied(range);
+			setDraft(range);
+			setIsRejected(false);
+			setIsOpen(false);
+		};
+
+		return (
+			<div className={styles.roomBelow}>
+				<Hint>
+					Focus the field: the list opens and the caret stays. Type <code>45m</code> and press
+					outside to apply it. Type <code>abc</code> and press outside: the field is marked and the
+					list stays. <kbd>Esc</kbd> always closes it.
+				</Hint>
+				<div ref={field} className={styles.inputRow}>
+					<Input
+						aria-label="Time range"
+						aria-expanded={isOpen}
+						aria-controls="time-ranges"
+						status={isRejected ? 'danger' : undefined}
+						value={draft}
+						onFocus={() => setIsOpen(true)}
+						onClick={() => setIsOpen(true)}
+						onChange={(event) => {
+							setDraft(event.target.value);
+							setIsRejected(false);
+							setIsOpen(true);
+						}}
+					/>
+				</div>
+				<Popover
+					id="time-ranges"
+					aria-label="Time ranges"
+					testId="popover-controlled"
+					open={isOpen}
+					anchor={field}
+					side="bottom"
+					align="start"
+					initialFocus={false}
+					finalFocus={false}
+					onClose={(reason) => {
+						if (reason === 'escape-key') {
+							apply(applied);
+						} else if (RANGES.includes(draft) || /^\d+[mhd]$/.test(draft)) {
+							apply(draft);
+						} else {
+							setIsRejected(true);
+						}
+					}}
+				>
+					<ul className={styles.list}>
+						{RANGES.map((range) => (
+							<li key={range} className={styles.suggestion}>
+								<Button
+									variant={ButtonVariant.Ghost}
+									color={ButtonColor.Secondary}
+									size="md"
+									width="100%"
+									type="button"
+									onClick={() => apply(range)}
+								>
+									{range}
+								</Button>
+							</li>
+						))}
+					</ul>
+				</Popover>
+				<Result>{`Showing “${applied}”.`}</Result>
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await waitForEffects();
+		const field = canvas.getByRole('textbox', { name: 'Time range' });
+		field.focus();
+		await waitFor(() => expect(popup('popover-controlled')).toBeVisible());
+		expect(field).toHaveFocus();
+
+		fireEvent.change(field, { target: { value: 'abc' } });
+		fireEvent.pointerDown(document.body);
+		fireEvent.click(document.body);
+
+		await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'));
+		expect(popup('popover-controlled')).toBeVisible();
 	},
 };
 
