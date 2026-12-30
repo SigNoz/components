@@ -2,6 +2,7 @@ import type { Drawer } from '@base-ui/react/drawer';
 import { isValidElement, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { hasTitle } from '../breadcrumb/utils.js';
+import { PAGE_KEYS } from '../lib/page-keys.js';
 import type {
 	AskedDrawers,
 	CloseAnswer,
@@ -24,15 +25,6 @@ const CLOSE_REASONS: ReadonlySet<string> = new Set<DrawerCloseReasonType>([
 
 const NO_TITLE = '<No title>';
 
-const PAGE_KEYS: ReadonlySet<string> = new Set([
-	'ArrowUp',
-	'ArrowDown',
-	'ArrowLeft',
-	'ArrowRight',
-	'Home',
-	'End',
-]);
-
 /**
  * Keeps the arrow keys, `Home` and `End` on their way to the page. Base UI stops them at the popup
  * of every dialog and drawer, so a composite the popup is declared in keeps its roving focus, and
@@ -46,24 +38,6 @@ export function letPageKeysThrough(
 ): void {
 	if (PAGE_KEYS.has(event.key)) {
 		event.preventBaseUIHandler();
-	}
-}
-
-/**
- * Lets the arrow keys, `Home` and `End` through a modal drawer when they come from a drawer nested
- * in it. Every drawer between that one and this one has let them through already, and a nested
- * `task` stops them before they get here. Keys from this drawer's own panel, or from a popup
- * portalled out of it such as a menu, stay stopped.
- *
- * @access private
- */
-export function letNestedDrawerKeysThrough(
-	event: Parameters<NonNullable<Drawer.Popup.Props['onKeyDown']>>[0],
-): void {
-	const panel =
-		event.target instanceof Element ? event.target.closest('[data-slot="drawer-popup"]') : null;
-	if (panel !== null && panel !== event.currentTarget) {
-		letPageKeysThrough(event);
 	}
 }
 

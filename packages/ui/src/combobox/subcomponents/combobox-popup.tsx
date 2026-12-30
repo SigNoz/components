@@ -9,6 +9,7 @@ import {
 import { toCssLength } from '../../lib/css-length.js';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
+import { popupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { useScrollEdges } from '../../lib/use-scroll-edges.js';
 import { partTestId } from '../../lib/utils.js';
 import { Spinner } from '../../spinner/spinner.js';
@@ -112,7 +113,10 @@ export function ComboboxPopup({
 	const rowProps = { comboboxTestId: testId, multiple, createLabel };
 
 	return (
-		<BaseCombobox.Portal container={container === undefined ? popupContainer : container}>
+		<BaseCombobox.Portal
+			{...popupEventBoundary}
+			container={container === undefined ? popupContainer : container}
+		>
 			<ComboboxPositioner trigger={trigger}>
 				<BaseCombobox.Popup
 					ref={popupRef}
@@ -196,6 +200,7 @@ function ComboboxPositioner({
 
 	return (
 		<BaseCombobox.Positioner
+			{...popupEventBoundary}
 			side="bottom"
 			align="start"
 			sideOffset={COMBOBOX_SIDE_OFFSET}

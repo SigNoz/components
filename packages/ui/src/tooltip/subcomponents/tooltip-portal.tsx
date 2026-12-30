@@ -1,6 +1,7 @@
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import type * as React from 'react';
 import { usePopupContainer } from '../../lib/popup-container.js';
+import { popupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { useTooltipConfig } from '../tooltip-config-context.js';
 
 /**
@@ -20,6 +21,7 @@ export function TooltipPortal({ container, ...props }: TooltipPortalProps): Reac
 
 	return (
 		<TooltipPrimitive.Portal
+			{...popupEventBoundary}
 			container={container === undefined ? inherited : container}
 			{...props}
 		/>

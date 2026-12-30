@@ -14,6 +14,7 @@ import { fieldInvalidDataProps, useFieldContext } from '../lib/field-context.js'
 import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { usePopupContainer } from '../lib/popup-container.js';
+import { popupEventBoundary } from '../lib/popup-event-boundary.js';
 import { useControlBlur } from '../lib/use-control-blur.js';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import { joinIdRefs, type RejectedProps } from '../lib/utils.js';
@@ -239,7 +240,7 @@ const ColorPickerImpl = forwardRef<HTMLElement, ColorPickerProps & RejectedProps
 						onReset={state.reset}
 					/>
 				)}
-				<PopoverPrimitive.Portal container={portalContainer}>
+				<PopoverPrimitive.Portal {...popupEventBoundary} container={portalContainer}>
 					<ColorPickerPositioner trigger={triggerElement} side={side} align={align}>
 						<ColorPickerPopup
 							popupRef={popupRef}

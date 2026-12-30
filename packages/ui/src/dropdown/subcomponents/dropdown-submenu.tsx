@@ -1,6 +1,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { ChevronRight } from '@signozhq/icons';
 import { type ReactNode, useEffect, useState } from 'react';
+import { popupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { useDropdownContext } from '../dropdown-context.js';
 import styles from '../dropdown.module.scss';
 import type { DropdownSubmenuItemType } from '../types.js';
@@ -86,7 +87,7 @@ export function DropdownSubmenu({ item, side, children }: DropdownSubmenuProps):
 					/>
 				</Menu.SubmenuTrigger>
 			</DropdownRowTooltip>
-			<Menu.Portal container={container}>
+			<Menu.Portal {...popupEventBoundary} container={container}>
 				<DropdownPositioner trigger={trigger} side="inline-end" align="start">
 					<Menu.Popup
 						data-slot="dropdown-popup"

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useOpenerLayerZIndex } from '../../lib/layer-z-index.js';
+import { popupEventBoundary } from '../../lib/popup-event-boundary.js';
 import styles from '../command.module.scss';
 
 /**
@@ -17,7 +18,12 @@ export function CommandLayer({ children }: { children: ReactNode }): ReactNode {
 	const layerStyle = useOpenerLayerZIndex('var(--command-z-index, 50)');
 
 	return (
-		<div data-slot="command-layer" className={styles['command__layer']} style={layerStyle}>
+		<div
+			{...popupEventBoundary}
+			data-slot="command-layer"
+			className={styles['command__layer']}
+			style={layerStyle}
+		>
 			{children}
 		</div>
 	);

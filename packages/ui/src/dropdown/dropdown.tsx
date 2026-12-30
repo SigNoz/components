@@ -16,6 +16,7 @@ import { toCssLength } from '../lib/css-length.js';
 import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { usePopupContainer } from '../lib/popup-container.js';
+import { popupEventBoundary } from '../lib/popup-event-boundary.js';
 import { TooltipAnchor } from '../tooltip/subcomponents/tooltip-anchor.js';
 import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provider.js';
 import { hasTooltipContent } from '../tooltip/tooltip-content-stack-context.js';
@@ -199,7 +200,7 @@ const DropdownImpl = forwardRef<HTMLButtonElement, DropdownProps>(function Dropd
 					{trigger}
 				</TooltipAnchor>
 			)}
-			<Menu.Portal container={portalContainer}>
+			<Menu.Portal {...popupEventBoundary} container={portalContainer}>
 				<DropdownPositioner trigger={triggerElement} side={side} align={align}>
 					<Menu.Popup
 						{...props}

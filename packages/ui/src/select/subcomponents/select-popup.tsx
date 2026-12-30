@@ -3,6 +3,7 @@ import type { CSSProperties, FocusEvent, ReactNode, MutableRefObject } from 'rea
 import { toCssLength } from '../../lib/css-length.js';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
+import { popupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { useScrollEdges } from '../../lib/use-scroll-edges.js';
 import { partTestId } from '../../lib/utils.js';
 import { Spinner } from '../../spinner/spinner.js';
@@ -65,7 +66,10 @@ export function SelectPopup({
 	} as CSSProperties;
 
 	return (
-		<BaseSelect.Portal container={container === undefined ? popupContainer : container}>
+		<BaseSelect.Portal
+			{...popupEventBoundary}
+			container={container === undefined ? popupContainer : container}
+		>
 			<SelectPositioner trigger={trigger}>
 				<BaseSelect.Popup
 					ref={popupRef}
@@ -126,6 +130,7 @@ function SelectPositioner({
 
 	return (
 		<BaseSelect.Positioner
+			{...popupEventBoundary}
 			side="bottom"
 			align="start"
 			sideOffset={SELECT_SIDE_OFFSET}

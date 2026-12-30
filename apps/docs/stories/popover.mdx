@@ -1,4 +1,4 @@
-import { Meta, Controls, Primary } from '@storybook/addon-docs/blocks';
+import { Canvas, Meta, Controls, Primary } from '@storybook/addon-docs/blocks';
 import * as PopoverStories from './popover.stories';
 import * as PopoverComponentsStories from './popover-components.stories';
 
@@ -161,6 +161,13 @@ leaves, the content scrolls.
 `anchor` points the popup at something that is not the trigger, such as the input row of a
 typeahead, for a popover that still has a trigger. A handle's `showAt` target wins over it while
 the handle is showing. `initialFocus={false}` leaves the caret where it was.
+
+## Inside a clickable row
+
+A press inside the popup does not reach the element around the trigger. A press on the trigger
+does: in a row that opens on click, ignore presses that start on a control.
+
+<Canvas of={PopoverStories.RowWithPopover} />
 
 ## Inside a dialog
 

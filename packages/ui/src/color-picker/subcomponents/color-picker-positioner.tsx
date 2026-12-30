@@ -1,6 +1,7 @@
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import type { ReactNode } from 'react';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
+import { popupEventBoundary } from '../../lib/popup-event-boundary.js';
 import styles from '../color-picker.module.scss';
 import { COLOR_PICKER_SIDE_OFFSET } from '../constants.js';
 import type { ColorPickerAlignType, ColorPickerSideType } from '../types.js';
@@ -31,6 +32,7 @@ export function ColorPickerPositioner({
 
 	return (
 		<PopoverPrimitive.Positioner
+			{...popupEventBoundary}
 			side={side}
 			align={align}
 			sideOffset={COLOR_PICKER_SIDE_OFFSET}

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useOpenerLayerZIndex } from '../../lib/layer-z-index.js';
+import { popupEventBoundary } from '../../lib/popup-event-boundary.js';
 
 /**
  * The one stacking layer of a dialog, shared by `Dialog`, `AlertDialog` and `Drawer`. The backdrop
@@ -29,7 +30,7 @@ export function DialogLayer({
 	const layerStyle = useOpenerLayerZIndex(zIndex);
 
 	return (
-		<div data-slot={slot} className={className} style={layerStyle}>
+		<div {...popupEventBoundary} data-slot={slot} className={className} style={layerStyle}>
 			{children}
 		</div>
 	);
