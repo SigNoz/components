@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, type RenderResult, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Combobox } from '../index.js';
+import { Combobox, ComboboxField, type ComboboxProps } from '../index.js';
 import { required } from '../../__tests__/test-utils.js';
 import { FRAMEWORKS, openCombobox } from './combobox.test-utils.js';
 
@@ -382,4 +382,194 @@ describe('Combobox trigger focus ring', () => {
 		expect(getComputedStyle(trigger()).outlineStyle).toBe('solid');
 		expect(getComputedStyle(trigger()).outlineColor).toBe(RING);
 	});
+});
+
+const BORDER = 'rgb(1, 2, 3)';
+const BORDER_HOVER = 'rgb(4, 5, 6)';
+const BACKGROUND = 'rgb(7, 8, 9)';
+const INVALID = 'rgb(200, 0, 0)';
+
+describe('Combobox variant', () => {
+	beforeEach(() => {
+		tokens.textContent += `:root {
+			--combobox-trigger-border: ${BORDER};
+			--combobox-trigger-border-hover: ${BORDER_HOVER};
+			--combobox-trigger-background: ${BACKGROUND};
+			--combobox-trigger-focus-ring: ${RING};
+			--destructive: ${INVALID};
+		}`;
+	});
+
+	function trigger(): HTMLElement {
+		return screen.getByRole('combobox', { name: 'Framework' });
+	}
+
+	function root(): Element {
+		return required(document.querySelector('[data-slot="combobox"]'));
+	}
+
+	function renderCombobox(props: Partial<ComboboxProps> = {}): RenderResult {
+		const comboboxProps = {
+			'aria-label': 'Framework',
+			placeholder: 'Pick a framework',
+			searchInputProps: { placeholder: 'Search' },
+			items: FRAMEWORKS,
+			...props,
+		} as ComboboxProps;
+
+		return render(<Combobox {...comboboxProps} />);
+	}
+
+	it('draws the border and the background, and marks nothing, without the prop', () => {
+		renderCombobox();
+
+		expect(root()).not.toHaveAttribute('data-variant');
+		expect(getComputedStyle(trigger()).borderTopColor).toBe(BORDER);
+		expect(getComputedStyle(trigger()).backgroundColor).toBe(BACKGROUND);
+	});
+
+	it('marks nothing for the default variant', () => {
+		renderCombobox({ variant: 'default' });
+
+		expect(root()).not.toHaveAttribute('data-variant');
+		expect(getComputedStyle(trigger()).borderTopColor).toBe(BORDER);
+	});
+
+	it.each([
+		['single', { defaultValue: 'react' }],
+		['multiple', { multiple: true, defaultValue: ['react', 'vue'] }],
+	] as [string, Partial<ComboboxProps>][])(
+		'drops only the paint of an unstyled trigger, %s',
+		(_mode, props) => {
+			const { unmount } = renderCombobox(props);
+			const { height, width } = trigger().getBoundingClientRect();
+			const { padding, color } = getComputedStyle(trigger());
+
+			unmount();
+			renderCombobox({ ...props, variant: 'unstyled' });
+
+			expect(root()).toHaveAttribute('data-variant', 'unstyled');
+			expect(getComputedStyle(trigger()).borderTopColor).toBe(TRANSPARENT);
+			expect(getComputedStyle(trigger()).backgroundColor).toBe(TRANSPARENT);
+			expect(getComputedStyle(trigger()).padding).toBe(padding);
+			expect(getComputedStyle(trigger()).color).toBe(color);
+			expect(trigger().getBoundingClientRect().height).toBe(height);
+			expect(trigger().getBoundingClientRect().width).toBe(width);
+		},
+	);
+
+	it('draws no border while an unstyled trigger is hovered or open', async () => {
+		renderCombobox({ variant: 'unstyled' });
+
+		await userEvent.hover(trigger());
+		await settleTransitions(trigger());
+
+		expect(getComputedStyle(trigger()).borderTopColor).toBe(TRANSPARENT);
+
+		await openCombobox();
+		await settleTransitions(trigger());
+
+		expect(trigger()).toHaveAttribute('data-popup-open');
+		expect(getComputedStyle(trigger()).borderTopColor).toBe(TRANSPARENT);
+	});
+
+	it('keeps the destructive border of an invalid unstyled trigger, hovered or not', async () => {
+		renderCombobox({ variant: 'unstyled', 'aria-invalid': true });
+
+		expect(getComputedStyle(trigger()).borderTopColor).toBe(INVALID);
+
+		await userEvent.hover(trigger());
+		await settleTransitions(trigger());
+
+		expect(getComputedStyle(trigger()).borderTopColor).toBe(INVALID);
+	});
+
+	it('takes the variant through ComboboxField, and a danger field still draws the border', () => {
+		render(
+			<ComboboxField
+				label="Framework"
+				variant="unstyled"
+				error="Pick a framework"
+				placeholder="Pick a framework"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={FRAMEWORKS}
+			/>,
+		);
+
+		expect(root()).toHaveAttribute('data-variant', 'unstyled');
+		expect(getComputedStyle(trigger()).borderTopColor).toBe(INVALID);
+	});
+
+	it('keeps the focus ring of an unstyled trigger', async () => {
+		renderCombobox({ variant: 'unstyled' });
+
+		await userEvent.tab();
+		await settleTransitions(trigger());
+
+		expect(trigger()).toHaveFocus();
+		expect(getComputedStyle(trigger()).outlineColor).toBe(RING);
+	});
+
+	it.each([
+		['disabled', { disabled: true, disabledTooltip: undefined }, '0.6'],
+		['read-only', { readOnly: true, readOnlyTooltip: undefined }, '0.8'],
+	] as [string, Partial<ComboboxProps>, string][])(
+		'fades a %s unstyled trigger as usual, with no border on hover',
+		async (_state, props, opacity) => {
+			renderCombobox({ ...props, variant: 'unstyled' });
+
+			await userEvent.hover(trigger());
+			await settleTransitions(trigger());
+
+			expect(getComputedStyle(trigger()).opacity).toBe(opacity);
+			expect(getComputedStyle(trigger()).borderTopColor).toBe(TRANSPARENT);
+		},
+	);
+
+	it('opens a popup at least as wide as the trigger, not as the frame around it', async () => {
+		render(
+			<div style={{ display: 'flex', width: 600 }}>
+				<span style={{ flex: '0 0 200px' }}>service</span>
+				<Combobox
+					variant="unstyled"
+					aria-label="Framework"
+					placeholder="Pick a framework"
+					searchInputProps={{ placeholder: 'Search' }}
+					items={FRAMEWORKS}
+				/>
+			</div>,
+		);
+		await openCombobox();
+		const popup = required(document.querySelector<HTMLElement>('[data-slot="combobox-popup"]'));
+
+		// `offsetWidth` skips the scale of an opening animation.
+		expect(trigger().offsetWidth).toBe(400);
+		expect(popup.offsetWidth).toBe(400);
+	});
+
+	it('takes the unstyled colours from their variables', () => {
+		tokens.textContent += `:root {
+			--combobox-unstyled-border-color: rgb(11, 12, 13);
+			--combobox-unstyled-background: rgb(14, 15, 16);
+		}`;
+		renderCombobox({ variant: 'unstyled' });
+
+		expect(getComputedStyle(trigger()).borderTopColor).toBe('rgb(11, 12, 13)');
+		expect(getComputedStyle(trigger()).backgroundColor).toBe('rgb(14, 15, 16)');
+	});
+
+	it.each([undefined, 'unstyled'] as const)(
+		'does not let a data-variant of the caller replace the variant %s',
+		(variant) => {
+			renderCombobox({
+				variant,
+				'data-variant': variant === 'unstyled' ? 'default' : 'unstyled',
+			});
+
+			expect(root().getAttribute('data-variant')).toBe(variant ?? null);
+			expect(getComputedStyle(trigger()).borderTopColor).toBe(
+				variant === 'unstyled' ? TRANSPARENT : BORDER,
+			);
+		},
+	);
 });

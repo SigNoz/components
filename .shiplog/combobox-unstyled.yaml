@@ -1,0 +1,5 @@
+change_type: feature
+component: combobox
+note: "`Combobox` takes `variant=\"unstyled\"`, for a field inside a frame of its own."
+subtext: It drops the border and the background and keeps the padding, the height, the text and the focus ring. An invalid combobox still draws its destructive border.
+prs: []

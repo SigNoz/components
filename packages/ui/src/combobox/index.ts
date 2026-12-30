@@ -353,6 +353,9 @@
  * | `--combobox-trigger-transition-duration` | `150ms` |
  * | `--combobox-trigger-transition-property` | `border-color, opacity, outline-color` |
  * | `--combobox-trigger-transition-timing-function` | `ease-out` |
+ * | `--combobox-unstyled-background` | `transparent` |
+ * | `--combobox-unstyled-border-color` | `transparent` |
+ * | `--combobox-unstyled-forced-colors-border-color` | `Canvas` |
  * | `--combobox-value-flex-grow` | `1` |
  * | `--combobox-value-min-inline-size` | `0` |
  * | `--combobox-value-overflow` | `clip visible` |
@@ -413,5 +416,6 @@ export type {
 	ComboboxProps,
 	ComboboxSearchInputProps,
 	ComboboxSeparatorItemType,
+	ComboboxVariantType,
 	ValidateComboboxProps,
 } from './types.js';

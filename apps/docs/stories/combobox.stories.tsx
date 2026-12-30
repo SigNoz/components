@@ -209,6 +209,12 @@ const HOSTS: ComboboxItemType[] = [
 	},
 ];
 
+const FRAMED_SERVICES: ComboboxOptionItemType[] = [
+	option('checkout', 'checkout'),
+	option('cart', 'cart'),
+	option('billing', 'billing'),
+];
+
 type TriggerRow = {
 	id: string;
 	label: string;
@@ -218,6 +224,10 @@ type TriggerRow = {
 	 * Forced by `storybook-addon-pseudo-states`, for the states a snapshot cannot reach.
 	 */
 	pseudo?: 'hover' | 'focus';
+	/**
+	 * The name shown in the bordered frame the combobox sits in. No frame without it.
+	 */
+	frame?: string;
 };
 
 /**
@@ -504,6 +514,90 @@ const TRIGGER_ROWS: TriggerRow[] = [
 			readOnly: true,
 			readOnlyTooltip: 'Managed by your admin',
 		},
+	},
+	{
+		id: 'trigger-unstyled',
+		label: 'unstyled',
+		note: 'Inside a frame that draws the border. The height and the padding stay.',
+		props: {
+			items: FRAMED_SERVICES,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			variant: 'unstyled',
+			defaultValue: 'checkout',
+		},
+		frame: 'service',
+	},
+	{
+		id: 'trigger-unstyled-multiple',
+		label: 'unstyled, multiple',
+		note: 'The chips sit where they do in the default variant.',
+		props: {
+			items: FRAMED_SERVICES,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			variant: 'unstyled',
+			multiple: true,
+			defaultValue: ['checkout', 'cart'],
+		},
+		frame: 'service',
+	},
+	{
+		id: 'trigger-unstyled-hover',
+		label: 'unstyled, hovered',
+		note: 'Hover draws no border.',
+		props: {
+			items: FRAMED_SERVICES,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			variant: 'unstyled',
+			defaultValue: 'checkout',
+		},
+		pseudo: 'hover',
+		frame: 'service',
+	},
+	{
+		id: 'trigger-unstyled-focus',
+		label: 'unstyled, focus-visible',
+		note: 'The keyboard focus ring stays.',
+		props: {
+			items: FRAMED_SERVICES,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			variant: 'unstyled',
+			defaultValue: 'checkout',
+		},
+		pseudo: 'focus',
+		frame: 'service',
+	},
+	{
+		id: 'trigger-unstyled-invalid',
+		label: 'unstyled, aria-invalid',
+		note: 'The destructive border still shows, since nothing else says it.',
+		props: {
+			items: FRAMED_SERVICES,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			variant: 'unstyled',
+			defaultValue: 'checkout',
+			'aria-invalid': true,
+		},
+		frame: 'service',
+	},
+	{
+		id: 'trigger-unstyled-disabled',
+		label: 'unstyled, disabled',
+		note: 'The text and the chevron fade. The frame keeps its own colours.',
+		props: {
+			items: FRAMED_SERVICES,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			variant: 'unstyled',
+			defaultValue: 'checkout',
+			disabled: true,
+			disabledTooltip: 'Pick a project first',
+		},
+		frame: 'service',
 	},
 ];
 
@@ -997,7 +1091,7 @@ function ShowcaseCell({
 	);
 }
 
-function TriggerRowView({ id, label, note, props, pseudo }: TriggerRow): ReactElement {
+function TriggerRowView({ id, label, note, props, pseudo, frame }: TriggerRow): ReactElement {
 	return (
 		<>
 			<Typography
@@ -1010,7 +1104,19 @@ function TriggerRowView({ id, label, note, props, pseudo }: TriggerRow): ReactEl
 			>
 				{label}
 			</Typography>
-			<div data-pseudo={pseudo}>
+			<div data-pseudo={pseudo} className={frame === undefined ? undefined : styles.frame}>
+				{frame !== undefined && (
+					<Typography
+						as="span"
+						variant="label"
+						size="base"
+						weight="regular"
+						color="secondary"
+						textOverflow="visible"
+					>
+						{frame}
+					</Typography>
+				)}
 				<Combobox aria-label={label} {...props} testId={id} />
 			</div>
 			<Typography

@@ -118,6 +118,33 @@ describe('field props and combobox props together', () => {
 	});
 });
 
+describe('variant', () => {
+	test('accepts the variants of the combobox', () => {
+		assertType(
+			<ComboboxField
+				label="Framework"
+				variant="unstyled"
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('rejects a variant that does not exist', () => {
+		assertType(
+			<ComboboxField
+				label="Framework"
+				// @ts-expect-error - the variants are `default` and `unstyled`
+				variant="borderless"
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+});
+
 describe('onBlur', () => {
 	test('takes the blur event, or no parameter at all', () => {
 		assertType(

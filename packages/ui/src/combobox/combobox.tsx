@@ -59,6 +59,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			maxDisplayedPills,
 			checkboxPosition = 'end',
 			placeholder,
+			variant = 'default',
 			allowClear = false,
 			allowCreate = false,
 			createOnBlur = false,
@@ -526,6 +527,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					<div
 						ref={rootRef}
 						data-slot="combobox"
+						data-variant={variant === 'unstyled' ? variant : undefined}
 						data-multiple={multiple || undefined}
 						data-checkbox-position={checkboxAtStart ? 'start' : undefined}
 						data-disabled={disabled || undefined}
@@ -689,6 +691,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `aria-invalid` reaches the trigger like any other `aria-*` prop and paints its border in the
  * destructive colour, hovered or not. It changes nothing else.
  *
+ * `variant="unstyled"` drops the trigger's border and background, for a combobox inside a frame that
+ * draws them. The focus ring and the destructive border of an invalid trigger stay.
+ *
  * `loading` swaps the trigger's chevron for a spinner and the rows for `loadingContent`. It blocks
  * nothing: the popup opens and the search row takes a query. `searchInputProps.loading` swaps the
  * search glyph and keeps the rows. The listbox is `aria-busy` meanwhile, and a screen reader hears
@@ -740,6 +745,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | root attribute | value |
  * |---|---|
  * | `data-slot` | `"combobox"` |
+ * | `data-variant` | `"unstyled"` with `variant="unstyled"`, absent otherwise |
  * | `data-multiple`, `data-disabled`, `data-readonly`, `data-loading` | present while the prop is true |
  * | `data-checkbox-position` | `"start"` with `checkboxPosition="start"`, absent otherwise. The popup carries it too |
  * | `data-clearable` | present while the clear button can show |

@@ -24,6 +24,13 @@
 
   font-variant-numeric: normal;
   font-feature-settings: 'ss01' 1;
+
+  // On the root, so the pairs an invalid trigger re-points on itself still win.
+  &[data-variant='unstyled'] {
+    --combobox-internal-trigger-background: var(--combobox-unstyled-background, transparent);
+    --combobox-internal-trigger-border: var(--combobox-unstyled-border-color, transparent);
+    --combobox-internal-trigger-border-hover: var(--combobox-unstyled-border-color, transparent);
+  }
 }
 
 .combobox__trigger {
@@ -677,6 +684,16 @@
   .combobox__item[data-highlighted] {
     outline: var(--combobox-item-highlighted-forced-colors-outline, 2px solid Highlight);
     outline-offset: var(--combobox-item-highlighted-forced-colors-outline-offset, -2px);
+  }
+
+  // The transparent border is repainted too. A system color is left alone, and `Canvas` hides the
+  // border without moving the content by its width.
+  .combobox[data-variant='unstyled'] {
+    --combobox-internal-trigger-border: var(--combobox-unstyled-forced-colors-border-color, Canvas);
+    --combobox-internal-trigger-border-hover: var(
+      --combobox-unstyled-forced-colors-border-color,
+      Canvas
+    );
   }
 }
 
