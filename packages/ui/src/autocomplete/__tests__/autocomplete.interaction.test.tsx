@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { userEvent as browserUser } from 'vitest/browser';
 import { required } from '../../__tests__/test-utils.js';
 import { DialogHarness } from '../../dialog/__tests__/dialog.test-utils.js';
+import { Popover } from '../../popover/index.js';
 import { ForceOpenProvider } from '../../testing/index.js';
 import { Autocomplete } from '../index.js';
 import {
@@ -238,6 +239,35 @@ describe('Autocomplete keys', () => {
 		await userEvent.keyboard('{Escape}');
 		expect(field()).toHaveValue('http');
 		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('gives Escape on a closed list to the popover around it, not to the dialog behind', async () => {
+		render(
+			<DialogHarness defaultOpen>
+				<Popover
+					nativeButton
+					side="bottom"
+					align="start"
+					aria-label="Filter"
+					trigger={<button type="button">Filter</button>}
+				>
+					<Autocomplete aria-label="Metric" items={METRICS} />
+				</Popover>
+			</DialogHarness>,
+		);
+		await browserUser.click(screen.getByRole('button', { name: 'Filter' }));
+		await screen.findByRole('dialog', { name: 'Filter' });
+		await browserUser.click(field());
+		await browserUser.keyboard('{Escape}');
+		await expectClosed();
+		expect(field()).toHaveFocus();
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitFor(() => {
+			expect(screen.queryByRole('dialog', { name: 'Filter' })).toBeNull();
+		});
+		expect(screen.getByTestId('dialog')).toBeInTheDocument();
 	});
 
 	it.each([

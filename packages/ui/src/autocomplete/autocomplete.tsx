@@ -168,8 +168,16 @@ const AutocompleteImpl = forwardRef<
 	}
 
 	function handleValueChange(next: string, eventDetails: AutocompleteChangeDetails): void {
-		// Base UI clears the text on `Escape` over a closed list.
-		if (isInert || eventDetails.reason === 'escape-key') {
+		// Base UI clears the text and the last pick on `Escape` over a closed list, and stops the event.
+		// The key belongs to the layer around the field. `preventBaseUIHandler` would also skip the
+		// handler of a popover there, and the key would close the dialog behind it.
+		if (eventDetails.reason === 'escape-key') {
+			eventDetails.cancel();
+			eventDetails.allowPropagation();
+			return;
+		}
+
+		if (isInert) {
 			eventDetails.cancel();
 			return;
 		}
@@ -287,8 +295,6 @@ const AutocompleteImpl = forwardRef<
 		}
 
 		if (event.key === 'Escape' && !open) {
-			// Over a closed list Base UI clears the last pick, and stops the event when there is one.
-			event.preventBaseUIHandler();
 			close();
 			return;
 		}
