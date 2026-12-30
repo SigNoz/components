@@ -1,4 +1,4 @@
-import { type FocusEvent, type RefObject, useRef } from 'react';
+import { type FocusEvent, type MutableRefObject, useRef } from 'react';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 
 /**
@@ -20,7 +20,7 @@ export type PanelFocusProps = {
  */
 export function usePanelFocusReturn(
 	activeKey: string | undefined,
-	listRef: RefObject<HTMLDivElement>,
+	listRef: MutableRefObject<HTMLDivElement | null>,
 ): (key: string) => PanelFocusProps {
 	const focusedPanel = useRef<{ key: string; node: HTMLDivElement } | null>(null);
 
