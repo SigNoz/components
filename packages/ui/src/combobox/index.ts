@@ -403,6 +403,7 @@ export {
 	ComboboxItemKind,
 } from './constants.js';
 export type {
+	ComboboxAllItemType,
 	ComboboxFieldProps,
 	ComboboxFooterActionType,
 	ComboboxGroupChildType,

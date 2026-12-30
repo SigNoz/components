@@ -37,10 +37,14 @@ import {
 	flattenComboboxOptions,
 	hasRowWithBothAffixes,
 	indexComboboxOptions,
+	isAllSelected,
 	isComboboxMarker,
 	keepLockedValues,
 	lockedValues,
 	replaceWithTypedValue,
+	readAllSelection,
+	replaceAll,
+	resolveAllPress,
 	splitTypedText,
 	unquoteTypedQuery,
 } from './utils.js';
@@ -60,6 +64,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			displayValue,
 			maxDisplayedPills,
 			checkboxPosition = 'end',
+			allItem: allItemProp,
 			placeholder,
 			variant = 'default',
 			allowClear = false,
@@ -95,6 +100,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		} = props;
 
 		const field = useFieldContext();
+
+		const allItem = multiple ? allItemProp : undefined;
+		const allValue = allItem?.value;
 
 		const addsOnLeave = allowCreate !== false && createOnBlur;
 		const splitsTyped =
@@ -142,7 +150,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		}
 
 		const { selectedValues, awaitedValues, commit, finishChange } = useSelectionDraft({
-			...selection,
+			selectedValues: readAllSelection(selection.selectedValues, allValue),
+			commit: selection.commit,
 			onAfterChange:
 				onAfterChange &&
 				((values) =>
@@ -170,12 +179,14 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
 		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
+		const isAllOn = isAllSelected(selectedValues, allValue);
 		// The closed field shows `value` again when it did not take the picks, so its rows stay known too.
 		const options = useKnownOptions(
 			itemOptions,
 			selectedValues,
 			[...selection.selectedValues, ...awaitedValues],
 			!filter,
+			isAllOn,
 		);
 		// A selected value whose row is `removeDisabled` stays selected: the chips, the clear button,
 		// `Delete` and the popup all leave it in place.
@@ -195,8 +206,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					allowCreate: allowCreate !== false,
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
 					lock: singleLock,
+					allValue,
 				}),
-			[items, options, rowQuery, filter, selectedValues, allowCreate, singleLock],
+			[items, options, rowQuery, filter, selectedValues, allowCreate, singleLock, allValue],
 		);
 		const flatOptions = useMemo(() => flattenComboboxOptions(entries), [entries]);
 		const baseItems = useMemo(
@@ -256,10 +268,11 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 		function addTyped(texts: readonly string[]): void {
 			if (multiple) {
-				const nextValues = addTypedValues(selectedValues, texts, items, options);
+				const startValues = isAllOn ? [] : selectedValues;
+				const nextValues = addTypedValues(startValues, texts, items, options, allValue);
 
-				if (nextValues.length > selectedValues.length) {
-					commit(nextValues);
+				if (nextValues.length > startValues.length) {
+					commit(isAllOn ? replaceAll(nextValues, options) : nextValues);
 				}
 			} else if (singleLock === undefined) {
 				const [text = ''] = texts;
@@ -382,7 +395,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					return;
 				}
 
-				commit(multiple ? [...selectedValues, created] : [created]);
+				commit(
+					isAllOn
+						? replaceAll([created], options)
+						: multiple
+							? [...selectedValues, created]
+							: [created],
+				);
 				return;
 			}
 
@@ -391,6 +410,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				: typeof next === 'string'
 					? [next]
 					: [];
+
+			if (allValue !== undefined && (isAllOn || nextValues.includes(allValue))) {
+				commit(
+					resolveAllPress(nextValues, selectedValues, { allValue, isWholeList: filter, options }),
+				);
+				return;
+			}
 
 			// The typeahead of a closed trigger matches disabled rows, which the list itself refuses.
 			if (
@@ -484,7 +510,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				(event.key === 'Delete' || event.key === 'Backspace')
 			) {
 				event.preventDefault();
-				commit(locked);
+				commit(isAllOn ? replaceAll([], options) : locked);
 			}
 		}
 
@@ -597,6 +623,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 							displayValue={displayValue}
 							placeholder={placeholder}
 							maxDisplayedPills={maxDisplayedPills}
+							allItem={allItem}
 							disabled={disabled}
 							disabledTooltip={disabledTooltip}
 							readOnly={readOnly}
@@ -646,6 +673,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						multiple={multiple}
 						checkboxAtStart={checkboxAtStart}
 						createLabel={typeof allowCreate === 'function' ? allowCreate : undefined}
+						allItem={allItem}
 						testId={testId}
 					/>
 				</BaseCombobox.Root>
@@ -691,6 +719,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * A selected value `items` does not have still shows, as itself, in the trigger and in a `Custom`
  * group at the top of the list, so it can be unselected. `allowCreate` adds a `Create "<query>"`
  * row that selects the query.
+ *
+ * `allItem` adds a row above the list that selects everything as one value of its own,
+ * `allItem.value`, and `value` holds nothing else while it is on. The trigger then shows its
+ * `displayValue`, or its label, as text. Every row is drawn ticked, and pressing one reports every
+ * other row that is not `disabled`. With `searchInputProps.filter: false` the rows are drawn
+ * unticked, and pressing one picks it alone. A `removeDisabled` row stays selected either way.
  *
  * `onAfterChange` runs once when a change ends: as the popup closes over a selection that differs
  * from the one it opened with, or right after `onChange` while the popup is closed. With it, a
@@ -784,9 +818,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `` `${testId}-item-${value}` ``, a hint `` `${testId}-hint-${value}` ``, a group
  * `` `${testId}-group-${value}` ``, a custom value `` `${testId}-custom-${value}` ``, a chip
  * `` `${testId}-chip-${value}` `` and its button `` `${testId}-chip-${value}-remove` ``. The single
- * parts are `` `${testId}-create` ``, `-chip-overflow`, `-clear`, `-search`, `-loading`, `-empty`,
- * `-load-error`, `-load-error-retry`, `-incomplete` and `-footer-action`. A row's own `testId` wins.
- * Otherwise use the data attributes, never the hashed class names.
+ * parts are `` `${testId}-all` ``, `-create`, `-chip-overflow`, `-clear`, `-search`, `-loading`,
+ * `-empty`, `-load-error`, `-load-error-retry`, `-incomplete` and `-footer-action`. A row's own `testId` wins. Otherwise use the data attributes, never the hashed
+ * class names.
  *
  * | root attribute | value |
  * |---|---|
@@ -800,16 +834,16 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | `data-slot` | rendered |
  * |---|---|
  * | `combobox-trigger` | always, the field. `data-popup-open`, `data-disabled` and `data-readonly` as they apply |
- * | `combobox-value`, `combobox-placeholder` | inside a single trigger, one of the two |
+ * | `combobox-value`, `combobox-placeholder` | inside a single trigger, one of the two. Inside a multiple one, `combobox-value` while `allItem` is on and `combobox-placeholder` with no values |
  * | `combobox-value-prefix` | inside a single trigger, when the selected row has a `prefix` and there is no `displayValue` prop |
- * | `combobox-chips`, `combobox-chip`, `combobox-chip-remove`, `combobox-chip-overflow` | inside a multiple trigger with values |
+ * | `combobox-chips`, `combobox-chip`, `combobox-chip-remove`, `combobox-chip-overflow` | inside a multiple trigger with values, except while `allItem` is on |
  * | `combobox-icon`, `combobox-spinner` | the trailing glyph of the trigger, the spinner while `loading` |
  * | `combobox-clear` | with `allowClear` and a value, while the combobox is usable |
  * | `combobox-positioner`, `combobox-popup` | while the popup is open |
  * | `combobox-search`, `combobox-search-input`, `combobox-search-prefix`, `combobox-search-suffix` | the search row, the suffix only when given |
  * | `combobox-viewport`, `combobox-list` | the scrolling part and the listbox in it |
  * | `combobox-virtual-list` | inside the listbox with `virtualized` |
- * | `combobox-item` | one per row, `data-kind` (`item`, `hint`, `create`, `remembered`, `custom`), `data-highlighted`, `data-selected`, `data-disabled` |
+ * | `combobox-item` | one per row, `data-kind` (`item`, `all`, `hint`, `create`, `remembered`, `custom`), `data-highlighted`, `data-selected`, `data-disabled` |
  * | `combobox-item-prefix`, `combobox-item-label`, `combobox-item-suffix`, `combobox-item-indicator` | the parts of a row |
  * | `combobox-item-control-slot` | with `checkboxPosition="start"`, in place of the checkbox on a hint and on the create row |
  * | `combobox-group`, `combobox-group-label`, `combobox-separator` | one per group and separator |

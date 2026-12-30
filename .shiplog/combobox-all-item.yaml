@@ -1,0 +1,6 @@
+change_type: feature
+component: combobox
+note: "`Combobox` takes `allItem`, a row that selects everything as one value, so all of them is stored apart from the rows ticked today."
+subtext: |
+  While the row is on, `value` holds only `allItem.value` and the trigger shows its `displayValue`. Pressing another row reports every row but that one.
+  With `searchInputProps.filter: false` the list can be incomplete, so pressing a row picks it alone.

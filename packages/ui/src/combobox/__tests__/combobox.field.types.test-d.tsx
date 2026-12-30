@@ -668,3 +668,31 @@ describe('onAfterChange', () => {
 		);
 	});
 });
+
+describe('allItem', () => {
+	test('is accepted with multiple', () => {
+		assertType(
+			<ComboboxField
+				label="Framework"
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				multiple
+				allItem={{ value: '__all__', label: 'All' }}
+			/>,
+		);
+	});
+
+	test('is rejected without multiple', () => {
+		assertType(
+			// @ts-expect-error - a single combobox holds one value, so it has no row for all of them
+			<ComboboxField
+				label="Framework"
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				allItem={{ value: '__all__', label: 'All' }}
+			/>,
+		);
+	});
+});

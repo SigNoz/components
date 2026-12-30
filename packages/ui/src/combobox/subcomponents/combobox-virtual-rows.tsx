@@ -10,6 +10,7 @@ import {
 import { cn } from '../../lib/utils.js';
 import { COMBOBOX_ESTIMATED_ROW_SIZE } from '../constants.js';
 import styles from '../combobox.module.scss';
+import type { ComboboxAllItemType } from '../types.js';
 import type { RenderedItemsReport } from '../use-rendered-items-report.js';
 import { type ComboboxVirtualRow, itemRowValues } from '../utils.js';
 import { ComboboxRow } from './combobox-row.js';
@@ -36,6 +37,7 @@ export type ComboboxVirtualRowsProps = {
 	multiple: boolean;
 	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
+	allItem: ComboboxAllItemType | undefined;
 };
 
 /**

@@ -2,6 +2,7 @@ import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { type ReactNode, useEffect } from 'react';
 import { partTestId } from '../../lib/utils.js';
 import styles from '../combobox.module.scss';
+import type { ComboboxAllItemType } from '../types.js';
 import type { RenderedItemsReport } from '../use-rendered-items-report.js';
 import {
 	type ComboboxEntry,
@@ -20,6 +21,7 @@ export type ComboboxRowsProps = {
 	multiple: boolean;
 	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
+	allItem: ComboboxAllItemType | undefined;
 };
 
 /**

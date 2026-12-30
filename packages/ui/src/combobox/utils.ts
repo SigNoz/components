@@ -47,8 +47,13 @@ export type ComboboxOptionEntry =
 			value: string;
 			item: ComboboxOptionItemType;
 			selected: boolean;
+			/**
+			 * Drawn ticked because the "all" row is on, and not a value of the selection.
+			 */
+			coveredByAll: boolean;
 			lockedBy: ComboboxOptionItemType | undefined;
 	  }
+	| { kind: 'all'; key: string; value: string }
 	| { kind: 'hint'; key: string; value: ComboboxMarker; item: ComboboxHintItemType }
 	| {
 			kind: 'create';
@@ -258,6 +263,86 @@ export function shouldShowHints(items: readonly ComboboxItemType[], query: strin
 	return show;
 }
 
+/**
+ * Whether the "all" row is on. `allValue` is the `value` of `allItem`.
+ *
+ * @access private
+ */
+export function isAllSelected(
+	selectedValues: readonly string[],
+	allValue: string | undefined,
+): boolean {
+	return allValue !== undefined && selectedValues.includes(allValue);
+}
+
+/**
+ * The selection with everything next to `allValue` dropped, since it stands for every value.
+ *
+ * @access private
+ */
+export function readAllSelection(selectedValues: string[], allValue: string | undefined): string[] {
+	return allValue !== undefined && selectedValues.length > 1 && selectedValues.includes(allValue)
+		? [allValue]
+		: selectedValues;
+}
+
+/**
+ * What is selected once the "all" row is off and `picked` takes its place: every `removeDisabled`
+ * row, which was part of the whole and cannot be removed, then `picked`.
+ *
+ * @access private
+ */
+export function replaceAll(
+	picked: readonly string[],
+	options: ReadonlyMap<string, ComboboxOptionItemType>,
+): string[] {
+	const locked = [...options.values()]
+		.filter((row) => row.removeDisabled === true)
+		.map((row) => row.value);
+
+	return [...new Set([...locked, ...picked])];
+}
+
+/**
+ * The selection after a press in a combobox with an "all" row. `next` is `current` with the pressed
+ * value added or removed, as Base UI reports it.
+ *
+ * @access private
+ */
+export function resolveAllPress(
+	next: readonly string[],
+	current: readonly string[],
+	{
+		allValue,
+		isWholeList,
+		options,
+	}: {
+		allValue: string;
+		/**
+		 * Whether `options` holds every row there is, so "every other row" can be told.
+		 */
+		isWholeList: boolean;
+		options: ReadonlyMap<string, ComboboxOptionItemType>;
+	},
+): string[] {
+	if (!current.includes(allValue)) {
+		return next.includes(allValue) ? [allValue] : [...next];
+	}
+
+	const pressed = next.filter((value) => value !== allValue);
+
+	if (isWholeList && pressed.some((value) => options.has(value))) {
+		return [...options.values()]
+			.filter(
+				(row) =>
+					row.removeDisabled === true || (row.disabled !== true && !pressed.includes(row.value)),
+			)
+			.map((row) => row.value);
+	}
+
+	return replaceAll(pressed, options);
+}
+
 type BuildEntriesOptions = {
 	items: readonly ComboboxItemType[];
 	options: ReadonlyMap<string, ComboboxOptionItemType>;
@@ -271,6 +356,10 @@ type BuildEntriesOptions = {
 	 * row, carry it as `lockedBy`.
 	 */
 	lock: ComboboxOptionItemType | undefined;
+	/**
+	 * The `value` of `allItem`.
+	 */
+	allValue: string | undefined;
 };
 
 function toEntries(
@@ -278,6 +367,7 @@ function toEntries(
 	matches: (row: ComboboxOptionItemType | ComboboxHintItemType) => boolean,
 	showHints: boolean,
 	selected: ReadonlySet<string>,
+	coveredByAll: boolean,
 	lock: ComboboxOptionItemType | undefined,
 ): ComboboxEntry[] {
 	const entries: ComboboxEntry[] = [];
@@ -290,7 +380,7 @@ function toEntries(
 
 		if (item.type === ComboboxItemKind.Group) {
 			const children = cleanupSeparators(
-				toEntries(item.items, matches, showHints, selected, lock) as Array<
+				toEntries(item.items, matches, showHints, selected, coveredByAll, lock) as Array<
 					ComboboxOptionEntry | ComboboxSeparatorEntry
 				>,
 				isSeparatorEntry,
@@ -317,7 +407,7 @@ function toEntries(
 		}
 
 		if (matches(item)) {
-			const isSelected = selected.has(item.value);
+			const isSelected = coveredByAll || selected.has(item.value);
 
 			entries.push({
 				kind: 'item',
@@ -325,6 +415,7 @@ function toEntries(
 				value: item.value,
 				item,
 				selected: isSelected,
+				coveredByAll,
 				lockedBy: isSelected ? undefined : lock,
 			});
 		}
@@ -348,16 +439,19 @@ function groupEntry(
 }
 
 /**
- * Whether a query names a value the list already holds: the `value` of a row, hints included, or a
- * selected one. Case is ignored, so `react` is not offered as a new value next to `React`.
+ * Whether a query names a value the list already holds: the `value` of a row, hints and the "all"
+ * row included, or a selected one. Case is ignored, so `react` is not offered as a new value next to `React`.
  */
 function isKnownValue(
 	items: readonly ComboboxItemType[],
 	selectedValues: readonly string[],
 	query: string,
+	allValue: string | undefined,
 ): boolean {
 	const wanted = query.toLowerCase();
-	let known = selectedValues.some((value) => value.toLowerCase() === wanted);
+	let known =
+		allValue?.toLowerCase() === wanted ||
+		selectedValues.some((value) => value.toLowerCase() === wanted);
 
 	forEachRow(items, (row) => {
 		if (row.value.toLowerCase() === wanted) {
@@ -385,9 +479,9 @@ function isHintText(items: readonly ComboboxItemType[], text: string): boolean {
 }
 
 /**
- * The rows the list renders for this query, in order: the create row, the selected values `items`
- * does not have (the rows a server-side query left out, then custom values), then `items`
- * filtered.
+ * The rows the list renders for this query, in order: the "all" row, the create row, the selected
+ * values `items` does not have (the rows a server-side query left out, then custom values), then
+ * `items` filtered.
  *
  * @access private
  */
@@ -400,14 +494,25 @@ export function buildComboboxEntries({
 	allowCreate,
 	customGroupLabel,
 	lock,
+	allValue,
 }: BuildEntriesOptions): ComboboxEntry[] {
 	const trimmed = query.trim();
 	const normalized = filter ? normalizeSearchText(trimmed) : '';
 	const matches = (row: ComboboxOptionItemType | ComboboxHintItemType): boolean =>
 		normalized === '' || rowSearchText(row).includes(normalized);
 
+	const isAllOn = isAllSelected(selectedValues, allValue);
+	const pickedValues = isAllOn ? [] : selectedValues;
 	const rows = cleanupSeparators(
-		toEntries(items, matches, shouldShowHints(items, query), new Set(selectedValues), lock),
+		toEntries(
+			items,
+			matches,
+			shouldShowHints(items, query),
+			new Set(pickedValues),
+			// A list a server filters can hold a part of the rows, so "every row but one" cannot be told.
+			isAllOn && filter,
+			lock,
+		),
 		isSeparatorEntry,
 	);
 	const lead: ComboboxEntry[] = [];
@@ -417,7 +522,7 @@ export function buildComboboxEntries({
 		inItems.add(row.value);
 	});
 
-	if (allowCreate && trimmed !== '' && !isKnownValue(items, selectedValues, trimmed)) {
+	if (allowCreate && trimmed !== '' && !isKnownValue(items, pickedValues, trimmed, allValue)) {
 		lead.push({
 			kind: 'create',
 			key: 'create',
@@ -427,7 +532,7 @@ export function buildComboboxEntries({
 		});
 	}
 
-	for (const value of selectedValues) {
+	for (const value of pickedValues) {
 		const item = options.get(value);
 
 		if (item !== undefined && !inItems.has(value) && matches(item)) {
@@ -435,7 +540,7 @@ export function buildComboboxEntries({
 		}
 	}
 
-	const custom = selectedValues.filter(
+	const custom = pickedValues.filter(
 		(value) =>
 			!options.has(value) && (normalized === '' || normalizeSearchText(value).includes(normalized)),
 	);
@@ -453,12 +558,25 @@ export function buildComboboxEntries({
 		});
 	}
 
-	if (lead.length === 0) {
-		return rows;
+	const listed =
+		lead.length === 0
+			? rows
+			: cleanupSeparators(
+					[...lead, { kind: 'separator', key: 'lead-separator' }, ...rows],
+					isSeparatorEntry,
+				);
+
+	// With nothing to list there is nothing to select, but a row that is on can still be turned off.
+	if (allValue === undefined || trimmed !== '' || (listed.length === 0 && !isAllOn)) {
+		return listed;
 	}
 
 	return cleanupSeparators(
-		[...lead, { kind: 'separator', key: 'lead-separator' }, ...rows],
+		[
+			{ kind: 'all', key: 'all', value: allValue },
+			{ kind: 'separator', key: 'all-separator' },
+			...listed,
+		],
 		isSeparatorEntry,
 	);
 }
@@ -487,8 +605,8 @@ export function flattenComboboxOptions(entries: readonly ComboboxEntry[]): Combo
 }
 
 /**
- * The values of the `item` rows among `rows`, in order. Hints, the create row, custom values,
- * headings and separators are left out: none of them is a row of `items` the caller can act on.
+ * The values of the `item` rows among `rows`, in order. Hints, the "all" row, the create row, custom
+ * values, headings and separators are left out: none of them is a row of `items` the caller can act on.
  *
  * @access private
  */
@@ -621,7 +739,7 @@ export function splitTypedText(
 /**
  * The selected values plus each typed text the user could have added from the list: the value of
  * the row it names, or the text itself when the create row would have offered it. Every other text
- * is dropped, and so is the bare text of a hint.
+ * is dropped, and so are the bare text of a hint and the `value` of `allItem`.
  *
  * @access private
  */
@@ -630,6 +748,7 @@ export function addTypedValues(
 	texts: readonly string[],
 	items: readonly ComboboxItemType[],
 	options: ReadonlyMap<string, ComboboxOptionItemType>,
+	allValue: string | undefined,
 ): string[] {
 	const next = [...selectedValues];
 
@@ -654,7 +773,7 @@ export function addTypedValues(
 			if (row.disabled !== true && !isSelected) {
 				next.push(row.value);
 			}
-		} else if (!isKnownValue(items, next, trimmed) && !isHintText(items, trimmed)) {
+		} else if (!isKnownValue(items, next, trimmed, allValue) && !isHintText(items, trimmed)) {
 			next.push(trimmed);
 		}
 	}
@@ -681,7 +800,7 @@ export function replaceWithTypedValue(
 		return current;
 	}
 
-	const typed = addTypedValues([], [text], items, options);
+	const typed = addTypedValues([], [text], items, options, undefined);
 
 	return typed.length === 0 ? current : typed;
 }

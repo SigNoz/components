@@ -19,7 +19,8 @@ import {
 } from '../../tooltip/tooltip-content-stack-context.js';
 import { COMBOBOX_EMPTY_LABEL } from '../constants.js';
 import styles from '../combobox.module.scss';
-import type { ComboboxOptionItemType } from '../types.js';
+import type { ComboboxAllItemType, ComboboxOptionItemType } from '../types.js';
+import { isAllSelected } from '../utils.js';
 import { ComboboxChips } from './combobox-chips.js';
 
 /**
@@ -36,6 +37,7 @@ export type ComboboxTriggerProps = {
 	displayValue: ((item: ComboboxOptionItemType | undefined) => ReactNode) | undefined;
 	placeholder: string;
 	maxDisplayedPills: number | undefined;
+	allItem: ComboboxAllItemType | undefined;
 	disabled: boolean;
 	disabledTooltip: ReactNode;
 	readOnly: boolean;
@@ -45,6 +47,12 @@ export type ComboboxTriggerProps = {
 	onRemove: (value: string) => void;
 	onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 };
+
+function displayedLabel(row: ComboboxAllItemType | ComboboxOptionItemType): ReactNode {
+	const label = row.displayValue ?? row.label;
+
+	return hasRenderableContent(label) ? label : COMBOBOX_EMPTY_LABEL;
+}
 
 /**
  * The field: the selected row's prefix and value, or the chips, the trailing glyph, and the
@@ -65,6 +73,7 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 			displayValue,
 			placeholder,
 			maxDisplayedPills,
+			allItem,
 			disabled,
 			disabledTooltip,
 			readOnly,
@@ -82,25 +91,29 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 				return selected;
 			}
 
-			const label = option.displayValue ?? option.label;
-
-			return hasRenderableContent(label) ? label : COMBOBOX_EMPTY_LABEL;
+			return displayedLabel(option);
 		}
 
 		const selected = values[0];
-		const singleContent: ReactNode = displayValue
-			? displayValue(selected === undefined ? undefined : options.get(selected))
-			: selected === undefined
-				? undefined
-				: resolveLabel(selected);
-		const hasValue = multiple ? values.length > 0 : hasRenderableContent(singleContent);
+		// The "all" row is one value, so it reads as text in a multiple combobox too.
+		const isAllOn = isAllSelected(values, allItem?.value);
+		const hasChips = multiple && !isAllOn;
+		const textContent: ReactNode =
+			isAllOn && allItem !== undefined
+				? displayedLabel(allItem)
+				: displayValue
+					? displayValue(selected === undefined ? undefined : options.get(selected))
+					: selected === undefined
+						? undefined
+						: resolveLabel(selected);
+		const hasValue = hasChips ? values.length > 0 : hasRenderableContent(textContent);
 		// The `displayValue` prop decides the whole trigger, so it drops the row's prefix too.
 		const prefix =
 			multiple || displayValue || selected === undefined
 				? undefined
 				: options.get(selected)?.prefix;
 
-		const [isValueTruncated, valueRef] = useIsLabelTruncated(!multiple && hasValue);
+		const [isValueTruncated, valueRef] = useIsLabelTruncated(!hasChips && hasValue);
 		const hasDisabledTooltip = disabled && hasTooltipContent(disabledTooltip);
 		const hasReadOnlyTooltip = !disabled && readOnly && hasTooltipContent(readOnlyTooltip);
 
@@ -116,7 +129,7 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 			}
 
 			if (isValueTruncated) {
-				stack.push({ id: 'value', content: singleContent });
+				stack.push({ id: 'value', content: textContent });
 			}
 
 			return stack.length === 0 ? null : <TooltipStack items={stack} />;
@@ -126,10 +139,10 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 			hasReadOnlyTooltip,
 			readOnlyTooltip,
 			isValueTruncated,
-			singleContent,
+			textContent,
 		]);
 
-		const content = multiple ? (
+		const content = hasChips ? (
 			hasValue ? (
 				<ComboboxChips
 					values={values}
@@ -151,7 +164,7 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 				data-slot={hasValue ? 'combobox-value' : 'combobox-placeholder'}
 				className={hasValue ? styles['combobox__value'] : styles['combobox__placeholder']}
 			>
-				{hasValue ? singleContent : placeholder}
+				{hasValue ? textContent : placeholder}
 			</span>
 		);
 
@@ -193,7 +206,7 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 			</BaseCombobox.Trigger>
 		);
 
-		if (disabledTooltip == null && readOnlyTooltip == null && multiple) {
+		if (disabledTooltip == null && readOnlyTooltip == null && multiple && allItem === undefined) {
 			return trigger;
 		}
 

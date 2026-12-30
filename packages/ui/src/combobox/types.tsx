@@ -299,6 +299,30 @@ export type ComboboxLoadErrorType = {
 	onRetry?: () => void;
 };
 
+/**
+ * The row that stands for every value, in `allItem`.
+ */
+export type ComboboxAllItemType = {
+	/**
+	 * What `value` and `onChange` carry while the row is on, alone: `['__all__']`.
+	 *
+	 * @note Unique across `items`. It cannot be created with `allowCreate`.
+	 */
+	value: string;
+	/**
+	 * What the user reads on the row. Also its accessible name.
+	 */
+	label: ReactNode;
+	/**
+	 * The text the trigger shows while the row is on, in place of the label.
+	 */
+	displayValue?: string;
+	/**
+	 * Forwarded to the row as `data-testid`. Defaults to `` `${comboboxTestId}-all` ``.
+	 */
+	testId?: string;
+};
+
 type ComboboxNullableOn = {
 	/**
 	 * Makes `value` also take `null`: nothing selected, and the combobox is controlled. For a field
@@ -346,6 +370,7 @@ type ComboboxSingleShared = {
 	displayValue?: (item: ComboboxOptionItemType | undefined) => ReactNode;
 	maxDisplayedPills?: never;
 	checkboxPosition?: never;
+	allItem?: never;
 };
 
 interface ComboboxSingleNullableProps extends ComboboxSingleShared, ComboboxNullableOn {
@@ -460,6 +485,23 @@ type ComboboxMultipleShared = {
 	 * @default 'end'
 	 */
 	checkboxPosition?: 'start' | 'end';
+	/**
+	 * Adds a row above the list that selects everything, as a value of its own. Ticking every row by
+	 * hand is not the same: `onChange` then reports each value.
+	 *
+	 * @note While it is on, `value` holds only `allItem.value` and every row is drawn ticked.
+	 * Pressing a row unticks it: `onChange` reports every other row of `items` that is not
+	 * `disabled`.
+	 *
+	 * @note With `searchInputProps.filter: false`, `items` can be a part of the list, so "every other
+	 * row" is unknown. The rows are drawn unticked, and pressing one replaces `allItem.value` with
+	 * it.
+	 *
+	 * @note A `removeDisabled` row stays selected whatever turns this off.
+	 *
+	 * @note Hidden while the search row has a query.
+	 */
+	allItem?: ComboboxAllItemType;
 };
 
 interface ComboboxMultipleNullableProps extends ComboboxMultipleShared, ComboboxNullableOn {

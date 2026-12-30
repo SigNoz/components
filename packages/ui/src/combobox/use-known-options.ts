@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ComboboxOptionItemType } from './types.js';
-import { selectedRows } from './utils.js';
+import { replaceAll, selectedRows } from './utils.js';
 
 const NO_ROWS: ReadonlyMap<string, ComboboxOptionItemType> = new Map();
 
@@ -15,6 +15,9 @@ const NO_ROWS: ReadonlyMap<string, ComboboxOptionItemType> = new Map();
  *
  * `keptValues` are remembered like selected ones: `value` may still take them.
  *
+ * While the "all" row is on, no value names the rows it covers. The `removeDisabled` ones are
+ * remembered then, since they stay selected once it is turned off.
+ *
  * @access private
  */
 export function useKnownOptions(
@@ -22,11 +25,13 @@ export function useKnownOptions(
 	selectedValues: readonly string[],
 	keptValues: readonly string[],
 	remember: boolean,
+	isAllOn: boolean,
 ): ReadonlyMap<string, ComboboxOptionItemType> {
 	const [remembered, setRemembered] = useState(NO_ROWS);
-	const rows = remember
-		? selectedRows([...selectedValues, ...keptValues], options, remembered)
-		: NO_ROWS;
+	const wanted = isAllOn
+		? replaceAll(keptValues, new Map([...remembered, ...options]))
+		: [...selectedValues, ...keptValues];
+	const rows = remember ? selectedRows(wanted, options, remembered) : NO_ROWS;
 
 	// Adjusted while rendering, so no frame shows a selected value without the row it had.
 	if (
