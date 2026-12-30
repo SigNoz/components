@@ -268,6 +268,29 @@ describe('Autocomplete keys', () => {
 		},
 	);
 
+	it.each(['pointer', 'Enter'])('lets Escape close the dialog after a pick by %s', async (how) => {
+		render(
+			<DialogHarness defaultOpen>
+				<Autocomplete aria-label="Metric" items={METRICS} />
+			</DialogHarness>,
+		);
+		await browserUser.click(field());
+
+		if (how === 'pointer') {
+			await browserUser.click(screen.getByRole('option', { name: 'checkout.orders' }));
+		} else {
+			await browserUser.keyboard('{ArrowDown}{Enter}');
+		}
+
+		await expectClosed();
+		expect(screen.getByTestId('dialog')).toBeInTheDocument();
+
+		await browserUser.keyboard('{Escape}');
+		await waitFor(() => {
+			expect(screen.queryByTestId('dialog')).toBeNull();
+		});
+	});
+
 	it('closes on Tab and moves on', async () => {
 		render(
 			<>

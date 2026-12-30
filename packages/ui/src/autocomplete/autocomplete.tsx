@@ -287,6 +287,8 @@ const AutocompleteImpl = forwardRef<
 		}
 
 		if (event.key === 'Escape' && !open) {
+			// Over a closed list Base UI clears the last pick, and stops the event when there is one.
+			event.preventBaseUIHandler();
 			close();
 			return;
 		}
