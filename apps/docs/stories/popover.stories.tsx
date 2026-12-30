@@ -1127,6 +1127,14 @@ export const ControlledByField: Story = {
 		await waitFor(() => expect(popup('popover-controlled')).toBeVisible());
 		expect(field).toHaveFocus();
 
+		// The row clips its button, so a ring outside the button would not show.
+		const range = within(popup('popover-controlled')).getByRole('button', { name: RANGES[0] });
+		range.focus();
+		expect(getComputedStyle(range).outlineStyle).not.toBe('none');
+		expect(getComputedStyle(range).outlineOffset).toBe('-1px');
+		field.focus();
+		await waitForEffects();
+
 		fireEvent.change(field, { target: { value: 'abc' } });
 		fireEvent.pointerDown(document.body);
 		fireEvent.click(document.body);
