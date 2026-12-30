@@ -339,7 +339,8 @@ With `createOnBlur`, the text left in the search row becomes a value just before
 
 Use `variant="unstyled"` inside a frame that draws its own border. It drops the border and the
 background and keeps everything else: padding, height, text and the focus ring. An invalid combobox
-still draws its destructive border. The popup is as wide as the trigger, not as the frame.
+still draws its destructive border. The popup is at least as wide as the trigger, and does not follow
+the width of the frame.
 
 ```tsx
 <div className={styles.frame}>
