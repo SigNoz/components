@@ -19,6 +19,14 @@ type TimeRangeProps = {
 	 */
 	asGetter?: boolean;
 	focus?: Pick<ComponentProps<typeof Popover>, 'initialFocus' | 'finalFocus'>;
+	/**
+	 * Returns the focus to the field through a ref.
+	 */
+	returnsToField?: boolean;
+	/**
+	 * Declares the popover before its field, not after it.
+	 */
+	isFirst?: boolean;
 	children?: ReactNode;
 };
 
@@ -28,34 +36,45 @@ function TimeRange({
 	closes = true,
 	asGetter = false,
 	focus = { initialFocus: false, finalFocus: false },
+	returnsToField = false,
+	isFirst = true,
 	children = <button type="button">Last hour</button>,
 }: TimeRangeProps): JSX.Element {
 	const [isOpen, setIsOpen] = useState(defaultIsOpen);
 	const field = useRef<HTMLDivElement>(null);
+	const input = useRef<HTMLInputElement>(null);
 	const anchor: PopoverAnchorType = asGetter ? () => field.current : field;
+
+	const popover = (
+		<Popover
+			aria-label="Time ranges"
+			open={isOpen}
+			anchor={anchor}
+			side="bottom"
+			align="start"
+			{...focus}
+			{...(returnsToField && { finalFocus: input })}
+			onClose={(reason) => {
+				onClose?.(reason);
+				if (closes) {
+					setIsOpen(false);
+				}
+			}}
+		>
+			{children}
+		</Popover>
+	);
 
 	return (
 		<>
-			<Popover
-				aria-label="Time ranges"
-				open={isOpen}
-				anchor={anchor}
-				side="bottom"
-				align="start"
-				{...focus}
-				onClose={(reason) => {
-					onClose?.(reason);
-					if (closes) {
-						setIsOpen(false);
-					}
-				}}
-			>
-				{children}
-			</Popover>
+			<button type="button">Before</button>
+			{isFirst && popover}
 			<div ref={field} style={{ display: 'inline-block', marginInlineStart: 40 }}>
-				<input aria-label="Time range" onFocus={() => setIsOpen(true)} />
+				<input ref={input} aria-label="Time range" onFocus={() => setIsOpen(true)} />
 				<span>Icon</span>
 			</div>
+			{!isFirst && popover}
+			<button type="button">After</button>
 			<div style={{ marginBlockStart: 200 }}>
 				<button type="button">Elsewhere</button>
 			</div>
@@ -69,6 +88,15 @@ function popup(): HTMLElement | null {
 
 async function waitForOpen(): Promise<void> {
 	await waitFor(() => expect(popup()).toBeVisible());
+}
+
+// Past the task a focus move is judged in, and the exit of the popup.
+async function settle(): Promise<void> {
+	await act(async () => {
+		await new Promise((resolve) => {
+			setTimeout(resolve, 100);
+		});
+	});
 }
 
 async function openFromField(): Promise<HTMLElement> {
@@ -168,16 +196,181 @@ describe('Popover with open', () => {
 		expect(popup()).toBeVisible();
 	});
 
-	it('asks once to close when Tab leaves the popup', async () => {
-		const onClose = vi.fn();
-		render(<TimeRange onClose={onClose} />);
-		await openFromField();
+	it.each([
+		['before', true, true],
+		['after', false, true],
+		['before', true, false],
+		['after', false, false],
+	])(
+		'moves on to what follows the field when Tab leaves the popup, declared %s it, closes: %#',
+		async (_, isFirst, closes) => {
+			const onClose = vi.fn();
+			render(<TimeRange onClose={onClose} isFirst={isFirst} closes={closes} />);
+			await openFromField();
+			act(() => screen.getByRole('button', { name: 'Last hour' }).focus());
+
+			await browserUser.tab();
+
+			await waitFor(() => expect(onClose).toHaveBeenCalledExactlyOnceWith('focus-out'));
+			await waitFor(() => expect(popup() === null).toBe(closes));
+			await settle();
+			expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+		},
+	);
+
+	it('stays in the Dialog around it when Tab leaves the popup', async () => {
+		render(
+			<Dialog open title="Panel" onClose={() => {}}>
+				<div>
+					<TimeRange />
+				</div>
+			</Dialog>,
+		);
+		await waitFor(() => expect(document.body).not.toHaveFocus());
+		act(() => screen.getByRole('textbox', { name: 'Time range' }).focus());
+		await waitForOpen();
 		act(() => screen.getByRole('button', { name: 'Last hour' }).focus());
 
 		await browserUser.tab();
 
 		await waitFor(() => expect(popup()).toBeNull());
-		expect(onClose).toHaveBeenCalledExactlyOnceWith('focus-out');
+		await settle();
+		expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+	});
+
+	it.each([
+		['before', true],
+		['after', false],
+	])('goes back to the field on Shift+Tab, declared %s it', async (_, isFirst) => {
+		const onClose = vi.fn();
+		render(<TimeRange onClose={onClose} isFirst={isFirst} />);
+		const field = await openFromField();
+		act(() => screen.getByRole('button', { name: 'Last hour' }).focus());
+
+		await browserUser.tab({ shift: true });
+		await settle();
+
+		expect(field).toHaveFocus();
+		expect(onClose).not.toHaveBeenCalled();
+		expect(popup()).toBeVisible();
+	});
+
+	it('starts over from the top of the page when nothing follows the field', async () => {
+		function Last(): JSX.Element {
+			const [isOpen, setIsOpen] = useState(true);
+			const field = useRef<HTMLInputElement>(null);
+
+			return (
+				<>
+					<button type="button">First</button>
+					<Popover
+						aria-label="Time ranges"
+						open={isOpen}
+						anchor={field}
+						side="bottom"
+						align="start"
+						finalFocus={false}
+						onClose={() => setIsOpen(false)}
+					>
+						<button type="button">Last hour</button>
+					</Popover>
+					<input ref={field} aria-label="Time range" />
+				</>
+			);
+		}
+		render(<Last />);
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Last hour' })).toHaveFocus());
+
+		await browserUser.tab();
+
+		await waitFor(() => expect(popup()).toBeNull());
+		await settle();
+		expect(screen.getByRole('button', { name: 'First' })).toHaveFocus();
+	});
+
+	it('does not pull the focus back to `finalFocus` after it left', async () => {
+		render(<TimeRange returnsToField />);
+		await openFromField();
+		act(() => screen.getByRole('button', { name: 'Last hour' }).focus());
+		await browserUser.keyboard('a');
+
+		act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
+
+		await waitFor(() => expect(popup()).toBeNull());
+		await settle();
+		expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
+	});
+
+	it('returns the focus to `finalFocus` on a pick, after a focus that left was refused', async () => {
+		function Refusing(): JSX.Element {
+			const [isOpen, setIsOpen] = useState(true);
+			const field = useRef<HTMLInputElement>(null);
+
+			return (
+				<>
+					<input ref={field} aria-label="Time range" />
+					<button type="button">Elsewhere</button>
+					<Popover
+						aria-label="Time ranges"
+						open={isOpen}
+						anchor={field}
+						side="bottom"
+						align="start"
+						finalFocus={field}
+						onClose={() => {}}
+					>
+						<button type="button" onClick={() => setIsOpen(false)}>
+							Last hour
+						</button>
+					</Popover>
+				</>
+			);
+		}
+		render(<Refusing />);
+		const option = await screen.findByRole('button', { name: 'Last hour' });
+		await waitFor(() => expect(option).toHaveFocus());
+		act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
+		await settle();
+		act(() => option.focus());
+
+		await browserUser.keyboard('{Enter}');
+
+		await waitFor(() => expect(popup()).toBeNull());
+		await waitFor(() => expect(screen.getByRole('textbox', { name: 'Time range' })).toHaveFocus());
+	});
+
+	it.each([
+		['keyboard', 'Escape'],
+		['mouse', 'a press outside'],
+	])('tells `finalFocus` it was the %s on %s', async (type) => {
+		const finalFocus = vi.fn(() => false);
+		render(<TimeRange focus={{ initialFocus: false, finalFocus }} />);
+		await openFromField();
+
+		if (type === 'keyboard') {
+			await browserUser.keyboard('{Escape}');
+		} else {
+			await browserUser.click(screen.getByRole('button', { name: 'Elsewhere' }));
+		}
+
+		await waitFor(() => expect(popup()).toBeNull());
+		await waitFor(() => expect(finalFocus).toHaveBeenCalledExactlyOnceWith(type));
+	});
+
+	it('asks for nothing when a drag that selects the text of the field ends outside', async () => {
+		const onClose = vi.fn();
+		render(<TimeRange onClose={onClose} />);
+		const field = await openFromField();
+
+		await browserUser.dragAndDrop(field, screen.getByRole('button', { name: 'Elsewhere' }));
+		await settle();
+
+		expect(onClose).not.toHaveBeenCalled();
+		expect(popup()).toBeVisible();
+
+		act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
+		await browserUser.keyboard('{Enter}');
+		expect(onClose).toHaveBeenCalledExactlyOnceWith('outside-press');
 	});
 
 	it('leaves the focus on the element of the page it went to', async () => {
@@ -241,9 +434,7 @@ describe('Popover with open', () => {
 		await browserUser.keyboard('a');
 
 		act(() => field.focus());
-		await new Promise((resolve) => {
-			setTimeout(resolve, 50);
-		});
+		await settle();
 
 		expect(field).toHaveFocus();
 		expect(onClose).not.toHaveBeenCalled();

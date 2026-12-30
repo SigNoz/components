@@ -29,7 +29,7 @@ import { PopoverHandleTrigger } from './subcomponents/popover-handle-trigger.js'
 import { PopoverPopup } from './subcomponents/popover-popup.js';
 import { PopoverPositioner } from './subcomponents/popover-positioner.js';
 import { PopoverTrigger } from './subcomponents/popover-trigger.js';
-import { usePopoverFocusOut } from './use-popover-focus-out.js';
+import { usePopoverCloseRequest } from './use-popover-close-request.js';
 import type {
 	PopoverProps,
 	PopoverTriggerProps,
@@ -128,7 +128,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 			isOpen && hasContent,
 		);
 
-		const focusOut = usePopoverFocusOut(anchor, open ? () => onClose?.('focus-out') : undefined);
+		const closeRequest = usePopoverCloseRequest({ open, anchor, finalFocus, onClose });
 
 		if (!hasContent) {
 			return <>{trigger}</>;
@@ -154,7 +154,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 							(eventDetails.reason === 'escape-key' || eventDetails.reason === 'outside-press') &&
 							!isEventInsideAnchor(anchor, dismissedTowards(eventDetails))
 						) {
-							onClose?.(eventDetails.reason);
+							closeRequest.requestClose(eventDetails.reason, eventDetails.event);
 						}
 
 						return;
@@ -236,7 +236,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 										ref={popupRef}
 										popupId={popupId}
 										initialFocus={initialFocus}
-										finalFocus={finalFocus}
+										finalFocus={closeRequest.finalFocus}
 										style={popupStyle}
 										testId={testId}
 										preview={preview}
@@ -245,7 +245,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 										{...props}
 										escapeRef={escapeRef}
 										onKeyDownCapture={onKeyDownCapture}
-										{...(open === undefined ? {} : focusOut)}
+										{...closeRequest.popupProps}
 									>
 										{content}
 									</PopoverPopup>

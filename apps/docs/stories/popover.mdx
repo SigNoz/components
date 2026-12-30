@@ -151,6 +151,8 @@ is `false`, so ignoring a reason keeps it open.
 - A press or a focus move inside `anchor` asks for nothing: the anchor is part of the popover.
 - `Tab` from the field to the page asks for nothing either, since the popup never had the focus. Use
   the `onBlur` of the field.
+- `Tab` past the end of the popup goes on to what follows the anchor. `Shift+Tab` goes back to the
+  anchor, and the popover stays.
 - The field is yours, so `aria-expanded` and `aria-controls` are too.
 - `open` takes no `trigger`, `handle`, hover props or `onOpenChange`. Each is a type error.
 
