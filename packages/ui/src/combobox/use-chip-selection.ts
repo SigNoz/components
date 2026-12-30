@@ -99,8 +99,8 @@ type ChipState = {
 	 */
 	removal: ChipRemoval | null;
 	/**
-	 * True from the moment a key removes a chip until the user leaves the chips. `Delete` and
-	 * `Backspace` never clear the field meanwhile, even with no chip left active.
+	 * True from the first chip key until the user leaves the chips. `Delete` and `Backspace` never
+	 * clear the field meanwhile, whatever the parent does to the value and with no chip left active.
 	 */
 	guarded: boolean;
 };
@@ -126,7 +126,7 @@ function followValues(state: ChipState, values: readonly string[], shownCount: n
 	const isReordered = hasSameValues([...state.values].sort(), [...values].sort());
 	const activeValue = selection.active === null ? undefined : state.values[selection.active];
 
-	if (!guarded && (!isReordered || (activeValue === undefined && !selection.all))) {
+	if (!guarded) {
 		return IDLE;
 	}
 
@@ -261,7 +261,7 @@ export function useChipSelection({
 			values: [...values],
 			removal: null,
 			// Walking past the last chip leaves the chips.
-			guarded: current.guarded && next !== NO_CHIP,
+			guarded: next !== NO_CHIP,
 		});
 	}
 
@@ -326,10 +326,12 @@ export function useChipSelection({
 
 		clipboardPressRef.current = 'answered';
 		const copied = valuesToCopy(isCut, event.currentTarget);
+		// A script can send the event without it, as the tests of a consumer do.
+		const clipboardData = event.clipboardData as DataTransfer | null | undefined;
 
-		if (copied.length > 0) {
+		if (copied.length > 0 && clipboardData) {
 			event.preventDefault();
-			event.clipboardData.setData('text/plain', formatCopiedValues(copied));
+			clipboardData.setData('text/plain', formatCopiedValues(copied));
 			finishCopy(copied, isCut);
 		}
 	}

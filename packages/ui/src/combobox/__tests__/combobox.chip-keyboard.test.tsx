@@ -561,14 +561,71 @@ describe('Combobox chips, dropping the state', () => {
 		expect(activeChips()).toEqual([]);
 	});
 
-	it('drops it on a new value', async () => {
+	it('drops what a copy announced on a new value', () => {
 		render(<Harness />);
-		await press('{ArrowLeft}');
+		focusTrigger();
+		clipboard('copy');
 		fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
 
-		expect(screen.getByTestId('cb-chip-search')).toBeInTheDocument();
-		expect(activeChips()).toEqual([]);
 		expect(announcement()).toBe('');
+	});
+});
+
+describe('Combobox chips, a parent that changes the value while one is active', () => {
+	function Changing({
+		values,
+		onChange,
+	}: {
+		values: string[];
+		onChange: () => void;
+	}): ReactElement {
+		return (
+			<Combobox
+				multiple
+				allowClear
+				aria-label="Services"
+				placeholder="Pick some"
+				testId="cb"
+				items={SERVICES}
+				searchInputProps={{ placeholder: 'Search' }}
+				value={values}
+				onChange={onChange}
+			/>
+		);
+	}
+
+	it.each([
+		['adds others', ['core', 'cart', 'billing', 'search'], ['core', 'cart', 'search']],
+		['removes others', ['billing'], []],
+		['reorders', ['search', 'billing', 'cart'], ['search', 'cart']],
+	])('keeps the chip when it %s', async (_name, next, expected) => {
+		const onChange = vi.fn();
+		const { rerender } = render(
+			<Changing values={['cart', 'billing', 'search']} onChange={onChange} />,
+		);
+		await press('{ArrowLeft}{ArrowLeft}');
+		rerender(<Changing values={next} onChange={onChange} />);
+		expect(activeChips()).toEqual(['billing']);
+
+		await press('{Backspace}');
+		expect(onChange.mock.calls).toEqual([[expected]]);
+	});
+
+	it.each([
+		['the active chip', '{ArrowLeft}', ['cart', 'billing']],
+		['one of every value selected', '{Control>}a{/Control}', ['cart', 'billing']],
+	])('removes nothing when it takes %s, until another chip key', async (_name, keys, next) => {
+		const onChange = vi.fn();
+		const { rerender } = render(
+			<Changing values={['cart', 'billing', 'search']} onChange={onChange} />,
+		);
+		await press(keys);
+		rerender(<Changing values={next} onChange={onChange} />);
+		await press('{Backspace}{Delete}');
+		expect(onChange).not.toHaveBeenCalled();
+
+		await press('{ArrowLeft}{Backspace}');
+		expect(onChange.mock.calls).toEqual([[['cart']]]);
 	});
 });
 
@@ -608,6 +665,37 @@ describe('Combobox chips, disabled, read-only and single', () => {
 		expect(document.querySelector('[data-slot="combobox-announcer"]')).toBeNull();
 		expect(clipboard('copy')).toBeNull();
 	});
+});
+
+describe('Combobox chips, in a DOM with less than a browser', () => {
+	it('walks the chips without scrollIntoView, which jsdom does not have', async () => {
+		const { scrollIntoView } = Element.prototype;
+		Object.assign(Element.prototype, { scrollIntoView: undefined });
+
+		try {
+			render(<Harness />);
+			await press('{ArrowLeft}');
+			expect(activeChips()).toEqual(['search']);
+		} finally {
+			Object.assign(Element.prototype, { scrollIntoView });
+		}
+	});
+
+	it.each(['copy', 'cut'] as const)(
+		'leaves a %s event with no clipboardData alone',
+		async (type) => {
+			const onChange = vi.fn();
+			render(<Harness onChange={onChange} />);
+			await press('{Shift>}{ArrowLeft}{/Shift}');
+			const event = new ClipboardEvent(type, { bubbles: true, cancelable: true });
+			act(() => {
+				trigger().dispatchEvent(event);
+			});
+
+			expect(event.defaultPrevented).toBe(false);
+			expect(onChange).not.toHaveBeenCalled();
+		},
+	);
 });
 
 describe('Combobox chips, look', () => {
