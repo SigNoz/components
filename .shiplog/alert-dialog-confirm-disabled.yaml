@@ -1,0 +1,4 @@
+change_type: feature
+component: alert-dialog
+note: "`AlertDialog` takes `confirmDisabled` and `confirmDisabledTooltip`, which block the confirm button and say why."
+prs: []

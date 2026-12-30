@@ -446,6 +446,75 @@ describe('AlertDialog rejected props', () => {
 	});
 });
 
+describe('AlertDialog confirmDisabled', () => {
+	test('accepts confirmDisabled with its reason', () => {
+		assertType(
+			<AlertDialog {...alert} confirmDisabled confirmDisabledTooltip="Type staging to confirm">
+				Body
+			</AlertDialog>,
+		);
+		assertType(
+			<AlertDialog {...rowAlert} confirmDisabled={false} confirmDisabledTooltip={<b>Why</b>}>
+				{(row) => row.name}
+			</AlertDialog>,
+		);
+	});
+
+	test('accepts undefined as the reason, and an optional confirmDisabled', () => {
+		const maybeDisabled = undefined as boolean | undefined;
+
+		assertType(
+			<AlertDialog {...alert} confirmDisabled confirmDisabledTooltip={undefined}>
+				Body
+			</AlertDialog>,
+		);
+		assertType(
+			<AlertDialog {...alert} confirmDisabled={maybeDisabled} confirmDisabledTooltip="Why">
+				Body
+			</AlertDialog>,
+		);
+	});
+
+	test('rejects confirmDisabled with no reason', () => {
+		assertType(
+			// @ts-expect-error - a blocked confirm button says why
+			<AlertDialog {...alert} confirmDisabled>
+				Body
+			</AlertDialog>,
+		);
+		assertType(
+			// @ts-expect-error - a blocked confirm button says why with a handle too
+			<AlertDialog {...rowAlert} confirmDisabled>
+				Body
+			</AlertDialog>,
+		);
+	});
+
+	test('rejects a reason with no confirmDisabled', () => {
+		assertType(
+			// @ts-expect-error - a reason needs `confirmDisabled`
+			<AlertDialog {...alert} confirmDisabledTooltip="Type staging to confirm">
+				Body
+			</AlertDialog>,
+		);
+	});
+
+	test('rejects disabled and disabledTooltip', () => {
+		assertType(
+			// @ts-expect-error - only the confirm button is blocked, no `disabled`
+			<AlertDialog {...alert} disabled>
+				Body
+			</AlertDialog>,
+		);
+		assertType(
+			// @ts-expect-error - only the confirm button is blocked, no `disabledTooltip`
+			<AlertDialog {...alert} disabledTooltip="Why">
+				Body
+			</AlertDialog>,
+		);
+	});
+});
+
 describe('AlertDialog footer rules', () => {
 	const FOOTER_RULE = 'the footer of `AlertDialog` is always the cancel and confirm buttons';
 

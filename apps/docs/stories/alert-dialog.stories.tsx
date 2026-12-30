@@ -4,11 +4,12 @@ import {
 	type AlertDialogProps,
 	Button,
 	Checkbox,
+	Input,
 	Typography,
 	useDialogHandle,
 } from '@signozhq/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type ReactElement, useState } from 'react';
+import { type ReactElement, useRef, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { allModes } from '../.storybook/modes.js';
 import styles from './alert-dialog.stories.module.css';
@@ -187,6 +188,135 @@ export const Pending: Story = {
 		await userEvent.keyboard('{Escape}');
 		await expect(args.onCancel).not.toHaveBeenCalled();
 		await expect(alert).toBeInTheDocument();
+	},
+};
+
+/**
+ * A confirm button the user may not press, held open with its reason shown. The button stays a tab
+ * stop, a press and `Enter` do nothing, and cancel and `Esc` still answer.
+ */
+export const ConfirmDisabled: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: false, modes: allModes },
+		controls: { disable: true },
+	},
+	args: {
+		title: 'Delete the key build-bot?',
+		confirmText: 'Delete key',
+		children: 'Every pipeline that sends data with it stops.',
+		confirmDisabled: true,
+		confirmDisabledTooltip: 'Ask an admin for access to delete keys',
+		testId: 'alert-blocked',
+	},
+	render: (args) => <AlertPlayground {...args} startOpen />,
+	play: async ({ args, canvasElement }) => {
+		await waitForEffects();
+		await waitFor(() => expect(getNode('alert-blocked')).toHaveFocus());
+
+		await userEvent.click(getNode('alert-blocked-confirm'));
+		await expect(args.onConfirm).not.toHaveBeenCalled();
+
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(args.onCancel).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(document.querySelector('[data-testid="alert-blocked"]')).toBeNull());
+
+		await userEvent.click(within(canvasElement).getByRole('button', { name: 'Open alert' }));
+		await waitFor(() => expect(getNode('alert-blocked')).toHaveFocus());
+
+		const confirm = getNode('alert-blocked-confirm');
+
+		await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+		await userEvent.tab();
+		await userEvent.tab();
+		await expect(confirm).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		await expect(args.onConfirm).not.toHaveBeenCalled();
+		await waitFor(() =>
+			expect(within(getNode('alert-blocked')).getByRole('tooltip')).toHaveTextContent(
+				'Ask an admin for access to delete keys',
+			),
+		);
+	},
+};
+
+function DeleteWorkspace({ onConfirm }: Pick<AlertDialogProps, 'onConfirm'>): ReactElement {
+	const [open, setOpen] = useState(true);
+	const [typed, setTyped] = useState('');
+	const inputRef = useRef<HTMLInputElement>(null);
+
+	const close = (): void => {
+		setTyped('');
+		setOpen(false);
+	};
+
+	return (
+		<div className="story-container">
+			<Button variant="solid" color="secondary" size="md" onClick={() => setOpen(true)}>
+				Open alert
+			</Button>
+			<AlertDialog
+				open={open}
+				title="Delete the staging workspace?"
+				color="danger"
+				confirmText="Delete workspace"
+				confirmDisabled={typed !== 'staging'}
+				confirmDisabledTooltip="Type staging to confirm"
+				initialFocus={inputRef}
+				testId="alert-typed"
+				onConfirm={async () => {
+					await onConfirm(undefined);
+					close();
+				}}
+				onCancel={close}
+			>
+				<div>Every project in it is removed. Type staging to confirm.</div>
+				<Input
+					ref={inputRef}
+					testId="alert-typed-name"
+					aria-label="Workspace name"
+					value={typed}
+					onChange={(event) => setTyped(event.target.value)}
+				/>
+			</AlertDialog>
+		</div>
+	);
+}
+
+/**
+ * The confirm button is blocked until the name of the workspace is typed. The focus starts in the
+ * input and stays there as the button turns on. The play function deletes the workspace, then opens
+ * the alert again: the word is gone and the button is blocked.
+ */
+export const TypeToConfirm: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: false, modes: allModes },
+		controls: { disable: true },
+	},
+	args: { onConfirm: fn(() => wait(400)) },
+	render: ({ onConfirm }) => <DeleteWorkspace onConfirm={onConfirm} />,
+	play: async ({ args, canvasElement }) => {
+		await waitForEffects();
+		await waitFor(() => expect(getNode('alert-typed-name-field')).toHaveFocus());
+
+		const confirm = getNode('alert-typed-confirm');
+
+		await userEvent.keyboard('stag');
+		await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+		await userEvent.keyboard('ing');
+		await waitFor(() => expect(confirm).toHaveAttribute('aria-disabled', 'false'));
+		await expect(getNode('alert-typed-name-field')).toHaveFocus();
+
+		await userEvent.click(confirm);
+		await waitFor(() => expect(confirm).toHaveAttribute('aria-busy', 'true'));
+		await expect(args.onConfirm).toHaveBeenCalledTimes(1);
+		await waitFor(() => expect(document.querySelector('[data-testid="alert-typed"]')).toBeNull(), {
+			timeout: 3000,
+		});
+
+		await userEvent.click(within(canvasElement).getByRole('button', { name: 'Open alert' }));
+		await waitFor(() => expect(getNode('alert-typed-name-field')).toHaveFocus());
+		await expect(getNode('alert-typed-name-field')).toHaveValue('');
+		await expect(getNode('alert-typed-confirm')).toHaveAttribute('aria-disabled', 'true');
 	},
 };
 

@@ -116,6 +116,48 @@ onConfirm={async () => {
 }}
 ```
 
+## Blocking the confirm
+
+`confirmDisabled` blocks the confirm button and `confirmDisabledTooltip` says why. Cancel and `Esc`
+still answer. The button stays a tab stop, so the reason shows on hover and on keyboard focus.
+
+The two props travel together. Pass `confirmDisabledTooltip={undefined}` when there is no reason to
+give. A pending `onConfirm` wins over `confirmDisabled`: the button shows its loading state, and the
+reason comes back if the request fails.
+
+To ask for a typed word, render an `Input` in the children and point `initialFocus` at it:
+
+```tsx
+<AlertDialog
+	open={open}
+	title="Delete the staging workspace?"
+	color="danger"
+	confirmText="Delete workspace"
+	confirmDisabled={typed !== 'staging'}
+	confirmDisabledTooltip="Type staging to confirm"
+	initialFocus={inputRef}
+	onConfirm={async () => {
+		await deleteWorkspace();
+		close();
+	}}
+	onCancel={close}
+>
+	Every project in it is removed. Type staging to confirm.
+	<Input
+		ref={inputRef}
+		aria-label="Workspace name"
+		value={typed}
+		onChange={(event) => setTyped(event.target.value)}
+	/>
+</AlertDialog>
+```
+
+`Enter` in the input does not confirm. Clear the typed word when the alert closes: the button keeps
+its look while the panel fades.
+
+`confirmDisabled` does not take the payload of a handle. When it depends on the row, keep the row in
+state where you call `handle.open(row)`.
+
 ## From a handle
 
 `open` suits an alert that one button opens, where the state sits next to both. It suits a table
@@ -308,7 +350,8 @@ stands alone.
 
 The panel carries `data-color`, `data-open` while open and `data-closed` while the exit runs. While
 `onConfirm` is pending, the confirm button has `aria-busy="true"` and the cancel button has
-`aria-disabled="true"`. An alert portals to `document.body`, or to `container`, so query the
+`aria-disabled="true"`. A confirm button blocked by `confirmDisabled` has `aria-disabled="true"` and
+no `aria-busy`. An alert portals to `document.body`, or to `container`, so query the
 document, not the canvas.
 
 Otherwise use the `data-slot` attributes, never the hashed class names.

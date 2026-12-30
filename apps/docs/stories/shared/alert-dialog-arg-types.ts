@@ -70,6 +70,22 @@ export const alertDialogArgTypes: Meta<typeof AlertDialog>['argTypes'] = {
 		description: 'The prefix of the confirm button.',
 		table: { category: 'Content', type: { summary: 'ReactElement' } },
 	},
+	confirmDisabled: {
+		control: 'boolean',
+		description:
+			'Blocks the confirm button, such as while a permission is missing or a word is not typed yet. The cancel button and `Esc` still answer. Requires `confirmDisabledTooltip`. It has no effect while `onConfirm` is pending: the button shows its loading state.',
+		table: {
+			category: 'State',
+			type: { summary: 'boolean' },
+			defaultValue: { summary: 'false' },
+		},
+	},
+	confirmDisabledTooltip: {
+		control: 'text',
+		description:
+			'Why the confirm button is blocked, shown in a tooltip on hover or focus while `confirmDisabled` is true. Only allowed alongside `confirmDisabled`. Pass `undefined` when there is no reason to give.',
+		table: { category: 'State', type: { summary: 'ReactNode' } },
+	},
 	cancelText: {
 		control: 'text',
 		description: 'The label of the cancel button.',
