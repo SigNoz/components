@@ -165,6 +165,7 @@ export function AutocompletePopup({
 						<AutocompleteFooterAction
 							action={footerAction}
 							autocompleteTestId={testId}
+							inputRef={inputRef}
 							onPress={() => {
 								// The popup goes away with the button, and an action may still move the focus.
 								inputRef.current?.focus();

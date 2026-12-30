@@ -1,6 +1,7 @@
-import { type MutableRefObject, type ReactNode, useLayoutEffect, useRef } from 'react';
+import type { MutableRefObject, ReactNode } from 'react';
 import { Button } from '../../button/button.js';
 import { AUTOCOMPLETE_RETRY_LABEL } from '../constants.js';
+import { useFocusHandoff } from '../use-focus-handoff.js';
 
 /**
  * The button of the load error line. It has the lifetime of the button, so it can hand the focus
@@ -17,20 +18,7 @@ export function AutocompleteRetryButton({
 	testId: string | undefined;
 	onRetry: () => void;
 }): ReactNode {
-	const ref = useRef<HTMLButtonElement>(null);
-
-	// The error can clear without a press. A layout effect's cleanup runs while the button is still
-	// in the DOM. Any later and the focus has already dropped to the body.
-	useLayoutEffect(() => {
-		const button = ref.current;
-		const input = inputRef.current;
-
-		return () => {
-			if (button !== null && button.ownerDocument.activeElement === button) {
-				input?.focus();
-			}
-		};
-	}, [inputRef]);
+	const ref = useFocusHandoff(inputRef);
 
 	return (
 		<Button

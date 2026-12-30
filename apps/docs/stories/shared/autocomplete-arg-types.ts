@@ -125,6 +125,12 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 			"Runs before the field's own keys. `event.preventDefault()` skips them. A prevented `Enter` still closes the list.",
 		table: { category: 'Events', type: { summary: '(event: KeyboardEvent) => void' } },
 	},
+	onFocus: {
+		control: false,
+		description:
+			'Called when the focus reaches the field, and not again when it comes back from the popup.',
+		table: { category: 'Events', type: { summary: '(event: FocusEvent) => void' } },
+	},
 	onBlur: {
 		control: false,
 		description: 'Called when the focus leaves the field and its popup, which count as one.',

@@ -193,7 +193,6 @@ type AutocompleteInputProps = Pick<
 	| 'enterKeyHint'
 	| 'tabIndex'
 	| 'title'
-	| 'onFocus'
 	| 'onPaste'
 	| 'onKeyUp'
 	| 'onClick'
@@ -365,6 +364,10 @@ type AutocompleteBaseProps = AutocompleteInputProps &
 		 * @note A prevented `Enter` still closes the list.
 		 */
 		onKeyDown?: InputProps['onKeyDown'];
+		/**
+		 * Called when the focus reaches the field, and not again when it comes back from the popup.
+		 */
+		onFocus?: InputProps['onFocus'];
 		/**
 		 * Called when the focus leaves the field and its popup, which count as one.
 		 */

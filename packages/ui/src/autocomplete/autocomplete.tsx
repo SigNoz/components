@@ -1,10 +1,12 @@
 import { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
 import {
+	type FocusEvent,
 	type KeyboardEvent,
 	type MouseEvent,
 	type ReactElement,
 	type RefAttributes,
 	forwardRef,
+	useEffect,
 	useRef,
 	useState,
 } from 'react';
@@ -48,6 +50,10 @@ type PendingEditType = {
 	 * Whether the list opens with the text, for a keystroke that starts a token.
 	 */
 	opensList: boolean;
+	/**
+	 * Whether the user still waits for the next step of a hint, so `Enter` has nothing to commit yet.
+	 */
+	isHint: boolean;
 };
 
 const AutocompleteImpl = forwardRef<
@@ -88,6 +94,7 @@ const AutocompleteImpl = forwardRef<
 		required,
 		onKeyDown,
 		onClick,
+		onFocus,
 		onBlur,
 		'aria-activedescendant': _ariaActiveDescendant,
 		'aria-autocomplete': _ariaAutocomplete,
@@ -157,8 +164,26 @@ const AutocompleteImpl = forwardRef<
 		close();
 	}
 
+	// Between an `onFocus` and its `onBlur`, wherever in the field or its popup the focus is.
+	const isFocusReportedRef = useRef(false);
+
+	useEffect(() => {
+		// A field disabled under the focus loses it with no blur.
+		if (disabled) {
+			isFocusReportedRef.current = false;
+		}
+	}, [disabled]);
+
+	function handleFocus(event: FocusEvent<HTMLInputElement>): void {
+		if (!isFocusReportedRef.current) {
+			isFocusReportedRef.current = true;
+			onFocus?.(event);
+		}
+	}
+
 	const { rootRef, popupRef, handleBlur, trackOpenChange } = useControlBlur<HTMLInputElement>(
 		(event) => {
+			isFocusReportedRef.current = false;
 			dismiss();
 			commit();
 			onBlur?.(event);
@@ -166,7 +191,7 @@ const AutocompleteImpl = forwardRef<
 		commit,
 	);
 
-	const { tabIntoPopup, handlePopupKeyDown } = usePopupTabOrder({ inputRef, popupRef });
+	const { handleInputTab, handlePopupKeyDown } = usePopupTabOrder({ inputRef, popupRef });
 
 	// Adjusted while rendering, so turning `disabled` or `readOnly` off does not bring back a list
 	// that was open when it turned on.
@@ -200,6 +225,16 @@ const AutocompleteImpl = forwardRef<
 			setIsDroppingHighlight(false);
 		}
 	}, [isDroppingHighlight]);
+
+	// `Escape`, or a load that ends with nothing to show, closes the popup under its focused button.
+	// Base UI makes a closing popup inert, which would drop the focus to the body.
+	useIsomorphicLayoutEffect(() => {
+		const popup = popupRef.current;
+
+		if (!open && popup?.contains(popup.ownerDocument.activeElement)) {
+			inputRef.current?.focus();
+		}
+	}, [open]);
 
 	function changeText(next: string): void {
 		edit(next, () => {
@@ -265,10 +300,10 @@ const AutocompleteImpl = forwardRef<
 	/**
 	 * Writes a picked row over the token, or over the whole text.
 	 */
-	function insert(value: string): void {
+	function insert(value: string, isHint: boolean): void {
 		const picked = replaceToken(text, pickRange(), value);
 
-		pendingRef.current = { ...picked, opensList: false };
+		pendingRef.current = { ...picked, opensList: false, isHint };
 		// The commit reports the text the parent settled on, so the parent renders first.
 		flushSync(() => {
 			changeText(picked.text);
@@ -278,7 +313,7 @@ const AutocompleteImpl = forwardRef<
 	}
 
 	function pickHint(insertValue: string): void {
-		insert(insertValue);
+		insert(insertValue, true);
 
 		// The highlight sticks to its place in the list, now another row. The user is still writing, so
 		// `autoHighlight` marks the first of the new ones.
@@ -309,7 +344,7 @@ const AutocompleteImpl = forwardRef<
 			isHintPickRef.current = insertValue !== undefined;
 
 			if (insertValue === undefined) {
-				insert(next);
+				insert(next, false);
 				// Base UI reports no close when the picked text left no rows, and later ones would show again.
 				close();
 				commitPick();
@@ -352,7 +387,7 @@ const AutocompleteImpl = forwardRef<
 		queueMicrotask(() => {
 			if (input !== null && input.value !== next) {
 				// A parent that shows it late looks the same as one that refused it.
-				pendingRef.current = { text: next, caret, opensList: isTyped };
+				pendingRef.current = { text: next, caret, opensList: isTyped, isHint: false };
 
 				const position = caretAfterRewrite({
 					typed: next,
@@ -395,14 +430,6 @@ const AutocompleteImpl = forwardRef<
 		if (nextOpen) {
 			setOpenState(true);
 			return;
-		}
-
-		// Before the popup goes away with the button that has the focus.
-		if (
-			eventDetails.reason === 'escape-key' &&
-			popupRef.current?.contains(popupRef.current.ownerDocument.activeElement)
-		) {
-			inputRef.current?.focus();
 		}
 
 		dismiss();
@@ -486,7 +513,8 @@ const AutocompleteImpl = forwardRef<
 			return;
 		}
 
-		if (event.key === 'Tab' && open && tabIntoPopup(event)) {
+		if (event.key === 'Tab' && open) {
+			handleInputTab(event);
 			return;
 		}
 
@@ -496,6 +524,15 @@ const AutocompleteImpl = forwardRef<
 		}
 
 		if (event.key !== 'Enter' || isInert) {
+			return;
+		}
+
+		// The parent has yet to show the picked hint, so this would commit and submit the text before
+		// it. Once only: a parent that refused the hint looks the same.
+		if (pendingRef.current?.isHint) {
+			pendingRef.current.isHint = false;
+			event.preventDefault();
+			event.preventBaseUIHandler();
 			return;
 		}
 
@@ -548,6 +585,7 @@ const AutocompleteImpl = forwardRef<
 					isPressedRef.current = true;
 				}}
 				onClick={handleClick}
+				onFocus={handleFocus}
 				onBlur={(event) => {
 					// A right click is a press with no click after it.
 					isPressedRef.current = false;

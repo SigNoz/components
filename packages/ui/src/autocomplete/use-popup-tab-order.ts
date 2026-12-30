@@ -6,6 +6,8 @@ const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled), [tabinde
  * Puts what `Tab` can reach in the popup right after the input. The popup is portalled, so on its
  * own the browser goes from the input to whatever follows it on the page.
  *
+ * What a row holds is not reached: Base UI sends any focus in the listbox back to the input.
+ *
  * @access private
  */
 export function usePopupTabOrder({
@@ -16,28 +18,38 @@ export function usePopupTabOrder({
 	popupRef: MutableRefObject<HTMLDivElement | null>;
 }): {
 	/**
-	 * Moves the focus into the popup, and returns whether it had somewhere to go.
+	 * For a `Tab` in the input while the popup is open.
 	 */
-	tabIntoPopup: (event: KeyboardEvent<HTMLElement>) => boolean;
+	handleInputTab: (event: KeyboardEvent<HTMLElement>) => void;
 	handlePopupKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 } {
 	function tabbables(): HTMLElement[] {
 		return Array.from(popupRef.current?.querySelectorAll<HTMLElement>(TABBABLE) ?? []).filter(
-			(element) => element.tabIndex >= 0,
+			(element) => element.tabIndex >= 0 && element.closest('[role="listbox"]') === null,
 		);
 	}
 
-	function tabIntoPopup(event: KeyboardEvent<HTMLElement>): boolean {
+	/**
+	 * Takes the popup out of the tab order for the step the browser is about to take. At the edge of
+	 * the page that step would lead right back into it.
+	 */
+	function skipPopup(): void {
+		const popup = popupRef.current;
+
+		popup?.setAttribute('inert', '');
+		setTimeout(() => popup?.removeAttribute('inert'));
+	}
+
+	function handleInputTab(event: KeyboardEvent<HTMLElement>): void {
 		const first = tabbables()[0];
 
 		if (event.shiftKey || first === undefined) {
-			return false;
+			skipPopup();
+			return;
 		}
 
 		event.preventDefault();
 		first.focus();
-
-		return true;
 	}
 
 	function handlePopupKeyDown(event: KeyboardEvent<HTMLElement>): void {
@@ -53,8 +65,9 @@ export function usePopupTabOrder({
 		} else if (!event.shiftKey && event.target === elements[elements.length - 1]) {
 			// Not prevented: the browser takes its step from here, to what follows the input.
 			inputRef.current?.focus();
+			skipPopup();
 		}
 	}
 
-	return { tabIntoPopup, handlePopupKeyDown };
+	return { handleInputTab, handlePopupKeyDown };
 }
