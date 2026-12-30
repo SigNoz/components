@@ -10,7 +10,7 @@ vi.mock('react', async (importOriginal) => ({
 
 /**
  * What React 19 builds: the ref sits in `props`, and reading `element.ref` logs an error in
- * development. The installed React is 18, so the element is put together by hand.
+ * development. Put together by hand, so the test holds on either installed major.
  */
 function react19Element(ref: Ref<HTMLAnchorElement>): { element: ReactElement; reads: string[] } {
 	const reads: string[] = [];

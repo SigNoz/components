@@ -1,0 +1,4 @@
+change_type: feature
+component: ui
+note: "`@signozhq/ui` accepts React 19 as a peer dependency. React 18 still works."
+prs: []

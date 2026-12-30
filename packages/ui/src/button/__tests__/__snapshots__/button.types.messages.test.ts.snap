@@ -18,7 +18,7 @@ exports[`Button type error messages > prints a message that names the constraint
       Type 'Element' is not assignable to type 'undefined'.",
   "icon mode > text children are rejected > icon mode renders an element, not a label": "TS2322: Type '{ children: string; size: "md"; variant: "solid"; color: "primary"; icon: true; "aria-label": string; }' is not assignable to type 'IntrinsicAttributes & (ButtonProps & Record<never, never> & RefAttributes<HTMLButtonElement>)'.
     Types of property 'children' are incompatible.
-      Type 'string' is not assignable to type 'ReactNode & ReactElement<any, string | JSXElementConstructor<any>>'.",
+      Type 'string' is not assignable to type 'ReactNode & ReactElement<unknown, string | JSXElementConstructor<any>>'.",
   "prefix, suffix and children > children are required > a button with nothing inside it is not allowed": "TS2322: Type '{ size: "md"; variant: "solid"; color: "primary"; }' is not assignable to type 'IntrinsicAttributes & (ButtonProps & Record<never, never> & RefAttributes<HTMLButtonElement>)'.
     Type '{ size: "md"; variant: "solid"; color: "primary"; }' is not assignable to type '(IntrinsicAttributes & ButtonBaseProps & ColoredVariantProps & TextButtonProps & Record<never, never> & RefAttributes<...>) | (IntrinsicAttributes & ... 4 more ... & RefAttributes<...>)'.
       Property 'children' is missing in type '{ size: "md"; variant: "solid"; color: "primary"; }' but required in type 'ButtonBaseProps'.",

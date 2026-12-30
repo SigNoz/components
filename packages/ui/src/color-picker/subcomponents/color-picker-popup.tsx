@@ -3,7 +3,7 @@ import {
 	type CSSProperties,
 	type FocusEvent,
 	type ReactElement,
-	type RefObject,
+	type MutableRefObject,
 	useRef,
 } from 'react';
 import { partTestId } from '../../lib/utils.js';
@@ -32,7 +32,7 @@ import { ColorPickerStrip } from './color-picker-strip.js';
  * @access private
  */
 export type ColorPickerPopupProps = {
-	popupRef: RefObject<HTMLDivElement>;
+	popupRef: MutableRefObject<HTMLDivElement | null>;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
 	popupId: string;
 	triggerId: string;

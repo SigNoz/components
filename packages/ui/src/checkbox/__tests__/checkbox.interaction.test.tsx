@@ -4,7 +4,11 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Checkbox } from '../checkbox.js';
 
-function ControlledCheckbox({ onChange }: { onChange: (checked: boolean) => void }): JSX.Element {
+function ControlledCheckbox({
+	onChange,
+}: {
+	onChange: (checked: boolean) => void;
+}): React.JSX.Element {
 	const [checked, setChecked] = useState(false);
 
 	return (

@@ -10,7 +10,11 @@ const ITEMS: RadioGroupItemType[] = [
 	{ label: 'Production', value: 'production' },
 ];
 
-function ControlledGroup({ onChange }: { onChange: (value: string | null) => void }): JSX.Element {
+function ControlledGroup({
+	onChange,
+}: {
+	onChange: (value: string | null) => void;
+}): React.JSX.Element {
 	const [value, setValue] = useState<string | null>(null);
 
 	return (

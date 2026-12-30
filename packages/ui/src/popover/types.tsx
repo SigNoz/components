@@ -278,7 +278,7 @@ export type PopoverTriggerProps<Payload = unknown> = {
 	 * @note A component of your own has to pass the props and the ref it is given on to its
 	 * element. One that drops them leaves the trigger with no listeners, and it never opens.
 	 */
-	children: ReactElement<{ id?: string }>;
+	children: ReactElement;
 	/**
 	 * Whether `children` renders a native `<button>`. Base UI only sees the element after it
 	 * mounts, so the trigger has to be told up front.

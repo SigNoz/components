@@ -18,7 +18,7 @@ exports[`ToggleGroup type error messages > prints a message that names the const
   "items > rejects a disabled item without a reason > a disabled button has to tell the user why it cannot be used": "TS2345: Argument of type '{ value: string; label: string; disabled: true; }' is not assignable to parameter of type 'ToggleGroupItemProps'.
     Type '{ value: string; label: string; disabled: true; }' is not assignable to type 'ToggleGroupItemBaseType & { disabled: boolean; disabledTooltip: ReactNode; }'.
       Property 'disabledTooltip' is missing in type '{ value: string; label: string; disabled: true; }' but required in type '{ disabled: boolean; disabledTooltip: ReactNode; }'.",
-  "items > rejects a prefix that is not an element > the slot wraps one element, text belongs in \`label\`": "TS2322: Type 'string' is not assignable to type 'ReactElement<any, string | JSXElementConstructor<any>>'.",
+  "items > rejects a prefix that is not an element > the slot wraps one element, text belongs in \`label\`": "TS2322: Type 'string' is not assignable to type 'ReactElement<unknown, string | JSXElementConstructor<any>>'.",
   "items > rejects an item reason without a disabled item > \`disabledTooltip\` never renders unless \`disabled\` is set": "TS2345: Argument of type '{ value: string; label: string; disabledTooltip: string; }' is not assignable to parameter of type 'ToggleGroupItemProps'.
     Type '{ value: string; label: string; disabledTooltip: string; }' is not assignable to type 'ToggleGroupItemBaseType & { disabled: boolean; disabledTooltip: ReactNode; }'.
       Property 'disabled' is missing in type '{ value: string; label: string; disabledTooltip: string; }' but required in type '{ disabled: boolean; disabledTooltip: ReactNode; }'.",

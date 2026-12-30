@@ -1,5 +1,5 @@
 import { Popover as BasePopover } from '@base-ui/react/popover';
-import type { FocusEvent, ReactNode, RefObject } from 'react';
+import type { FocusEvent, ReactNode, MutableRefObject } from 'react';
 import type { Modifiers } from 'react-day-picker';
 import { Button } from '../../button/button.js';
 import { Calendar } from '../../calendar/calendar.js';
@@ -26,7 +26,7 @@ const CALENDAR_COMPONENTS = { DayButton: DatePickerDayButton };
  */
 export type DatePickerPopupProps = {
 	trigger: Element | null;
-	popupRef: RefObject<HTMLDivElement>;
+	popupRef: MutableRefObject<HTMLDivElement | null>;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
 	onFocus: () => void;
 	container: DatePickerImplProps['container'];

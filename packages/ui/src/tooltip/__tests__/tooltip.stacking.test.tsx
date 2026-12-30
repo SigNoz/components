@@ -1,11 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ForceOpenProvider } from '../../testing/index.js';
-import type { ReactNode } from 'react';
+import { forwardRef, type ReactElement, type ReactNode } from 'react';
 import { Tooltip } from '../presets/tooltip.js';
 import { TooltipAnchor } from '../subcomponents/tooltip-anchor.js';
 import { TooltipContent } from '../subcomponents/tooltip-content.js';
+import { TooltipLazyAnchor } from '../subcomponents/tooltip-lazy-anchor.js';
 import { TooltipRoot } from '../subcomponents/tooltip-root.js';
 import { TooltipTrigger } from '../subcomponents/tooltip-trigger.js';
 import { useTooltipHandle } from '../tooltip-handle.js';
@@ -442,5 +443,41 @@ describe('TooltipAnchor with nothing to say itself', () => {
 
 		expect(await screen.findByRole('tooltip')).toHaveTextContent('Outer title');
 		expect(button).toHaveAttribute('data-trigger-disabled');
+	});
+});
+
+describe('content built while rendering', () => {
+	// An endless loop would hang the run instead of failing it.
+	const MAX_RENDERS = 20;
+
+	it.each([
+		['Tooltip', (child: ReactElement) => <Tooltip title="Outer">{child}</Tooltip>],
+		[
+			'TooltipLazyAnchor',
+			(child: ReactElement) => <TooltipLazyAnchor content="Outer">{child}</TooltipLazyAnchor>,
+		],
+	])('does not render the child of a %s again when it stacks new content', async (_name, wrap) => {
+		let renders = 0;
+		const Child = forwardRef<HTMLButtonElement, object>(function Child(props, ref) {
+			renders += 1;
+
+			if (renders > MAX_RENDERS) {
+				throw new Error('The child keeps rendering');
+			}
+
+			return (
+				<Tooltip title={<b>Inner</b>}>
+					<button ref={ref} type="button" {...props}>
+						Trigger
+					</button>
+				</Tooltip>
+			);
+		});
+
+		render(wrap(<Child />));
+		await act(async () => {});
+
+		expect(screen.getByRole('button')).toBeInTheDocument();
+		expect(renders).toBeLessThanOrEqual(3);
 	});
 });

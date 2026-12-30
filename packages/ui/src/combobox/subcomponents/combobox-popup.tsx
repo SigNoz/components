@@ -4,7 +4,6 @@ import {
 	type FocusEvent,
 	type MutableRefObject,
 	type ReactNode,
-	type RefObject,
 	useMemo,
 } from 'react';
 import { toCssLength } from '../../lib/css-length.js';
@@ -31,7 +30,7 @@ import { type ComboboxVirtualScroller, ComboboxVirtualRows } from './combobox-vi
  * @access private
  */
 export type ComboboxPopupProps = {
-	popupRef: RefObject<HTMLDivElement>;
+	popupRef: MutableRefObject<HTMLDivElement | null>;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
 	trigger: Element | null;
 	accessibleName: string | undefined;

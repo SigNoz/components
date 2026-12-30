@@ -16,7 +16,7 @@ function trigger(): HTMLElement {
 function withoutGeneratedIds(html: string): string {
 	const seen = new Map<string, string>();
 
-	return html.replace(/(?:base-ui-)?:r[0-9a-z]+:/g, (id) => {
+	return html.replace(/(?:base-ui-)?(?::r[0-9a-z]+:|_r_[0-9a-z]+_)/g, (id) => {
 		if (!seen.has(id)) {
 			seen.set(id, `#${seen.size}`);
 		}

@@ -1,4 +1,4 @@
-import { type FocusEvent, type RefObject, useRef } from 'react';
+import { type FocusEvent, type MutableRefObject, useRef } from 'react';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 
 /**
@@ -12,8 +12,8 @@ import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.j
  * @access private
  */
 export function useCollapseFocusReturn(open: boolean): {
-	triggerRef: RefObject<HTMLButtonElement>;
-	panelRef: RefObject<HTMLDivElement>;
+	triggerRef: MutableRefObject<HTMLButtonElement | null>;
+	panelRef: MutableRefObject<HTMLDivElement | null>;
 	panelFocusProps: {
 		onFocus: () => void;
 		onBlur: (event: FocusEvent<HTMLDivElement>) => void;

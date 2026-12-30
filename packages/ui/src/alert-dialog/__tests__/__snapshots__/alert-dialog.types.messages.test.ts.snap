@@ -90,8 +90,8 @@ exports[`AlertDialog type error messages > prints a message that names the const
       Type 'Promise<string>' is not assignable to type 'boolean | void | Promise<boolean | void>'.
         Type 'Promise<string>' is not assignable to type 'Promise<boolean | void>'.
           Type 'string' is not assignable to type 'boolean | void'.",
-  "AlertDialog value types > rejects icons that are not elements > \`cancelIcon\` is an element": "TS2322: Type 'string' is not assignable to type 'ReactElement<any, string | JSXElementConstructor<any>>'.",
-  "AlertDialog value types > rejects icons that are not elements > \`confirmIcon\` is an element": "TS2322: Type 'string' is not assignable to type 'ReactElement<any, string | JSXElementConstructor<any>>'.",
-  "AlertDialog value types > rejects icons that are not elements > \`titleIcon\` is an element": "TS2322: Type 'string' is not assignable to type 'ReactElement<any, string | JSXElementConstructor<any>>'.",
+  "AlertDialog value types > rejects icons that are not elements > \`cancelIcon\` is an element": "TS2322: Type 'string' is not assignable to type 'ReactElement<unknown, string | JSXElementConstructor<any>>'.",
+  "AlertDialog value types > rejects icons that are not elements > \`confirmIcon\` is an element": "TS2322: Type 'string' is not assignable to type 'ReactElement<unknown, string | JSXElementConstructor<any>>'.",
+  "AlertDialog value types > rejects icons that are not elements > \`titleIcon\` is an element": "TS2322: Type 'string' is not assignable to type 'ReactElement<unknown, string | JSXElementConstructor<any>>'.",
 }
 `;

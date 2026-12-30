@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight } from '@signozhq/icons';
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode, MutableRefObject } from 'react';
 import { Button } from '../../button/button.js';
 import { partTestId } from '../../lib/utils.js';
 import styles from '../pagination.module.scss';
@@ -13,8 +13,8 @@ export type PaginationCompactControlsProps = {
 	disabled: boolean;
 	disabledTooltip: ReactNode;
 	testId: string | undefined;
-	previousRef: RefObject<HTMLButtonElement>;
-	nextRef: RefObject<HTMLButtonElement>;
+	previousRef: MutableRefObject<HTMLButtonElement | null>;
+	nextRef: MutableRefObject<HTMLButtonElement | null>;
 	onPrevious: () => void;
 	onNext: () => void;
 };

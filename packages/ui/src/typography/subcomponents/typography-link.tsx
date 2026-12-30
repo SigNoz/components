@@ -1,5 +1,5 @@
 import { splitSpacingProps } from '../../lib/spacing.js';
-import { forwardRef, useCallback, useEffect, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useRef, type ComponentProps } from 'react';
 import { useRenderLink } from '../../lib/use-render-link.js';
 import { useIsLabelTruncated } from '../../lib/useIsLabelTruncated.js';
 import { cn, type RejectedProps } from '../../lib/utils.js';
@@ -187,7 +187,7 @@ export const TypographyLink = forwardRef<HTMLElement, TypographyLinkProps>(funct
 			contentProps={{ className: styles['typography__tooltip'] }}
 			openOnFocus
 		>
-			{link}
+			{link as ComponentProps<typeof TooltipLazyAnchor>['children']}
 		</TooltipLazyAnchor>
 	);
 });

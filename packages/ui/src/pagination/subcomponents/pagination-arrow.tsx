@@ -1,6 +1,6 @@
 import { Button as BaseUiButton } from '@base-ui/react/button';
 import { ChevronLeft, ChevronRight } from '@signozhq/icons';
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode, MutableRefObject } from 'react';
 import styles from '../pagination.module.scss';
 import { PaginationControlTooltip } from './pagination-control-tooltip.js';
 
@@ -20,7 +20,7 @@ export type PaginationArrowProps = {
 	blocked: boolean;
 	disabledTooltip: ReactNode;
 	testId: string | undefined;
-	buttonRef: RefObject<HTMLButtonElement>;
+	buttonRef: MutableRefObject<HTMLButtonElement | null>;
 	onPress: () => void;
 };
 

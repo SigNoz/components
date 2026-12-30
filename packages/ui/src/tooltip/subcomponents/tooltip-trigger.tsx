@@ -1,6 +1,6 @@
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import * as React from 'react';
-import { getElementRef, setRef } from '../../lib/merge-refs.js';
+import { getElementRef, mergeRefs } from '../../lib/merge-refs.js';
 import { cn, joinIdRefs } from '../../lib/utils.js';
 import { useTooltipContentId } from '../tooltip-content-id-context.js';
 import { TooltipTriggerProvider, useIsInsideTooltipTrigger } from '../tooltip-trigger-context.js';
@@ -39,10 +39,7 @@ export const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTrigger
 			() =>
 				childRef == null || ref == null
 					? (childRef ?? ref)
-					: (node: HTMLButtonElement | null) => {
-							setRef(childRef, node);
-							setRef(ref, node);
-						},
+					: (node: HTMLButtonElement | null) => mergeRefs(childRef, ref)(node),
 			[childRef, ref],
 		);
 		// Only spread when set: `cloneElement` below would otherwise replace the

@@ -47,8 +47,10 @@ export function hasTooltipContent(content: ReactNode): boolean {
 const noop = (): void => {};
 
 // The API is split from the entries so that the components adding content do not
-// re-render when the content of the stack changes: only the tooltip rendering the
-// popup reads the entries.
+// re-render when the content of the stack changes: only the popup reads the entries.
+// The trigger reads whether there are any. Reading the entries there would clone its
+// child on every change, and a child that builds its content while it renders would
+// register a new one each time, forever.
 const TooltipContentStackApiContext = createContext<TooltipContentStackApi>({
 	hasStack: false,
 	register: noop,
@@ -56,6 +58,8 @@ const TooltipContentStackApiContext = createContext<TooltipContentStackApi>({
 });
 
 const TooltipContentStackEntriesContext = createContext<TooltipContentStackEntry[]>(NO_ENTRIES);
+
+const TooltipContentStackHasEntriesContext = createContext(false);
 
 /**
  * True when a `TooltipContentStackProvider` is already above in the tree.
@@ -104,9 +108,11 @@ export function TooltipContentStackProvider({ children }: { children: ReactNode 
 
 	return (
 		<TooltipContentStackApiContext.Provider value={api}>
-			<TooltipContentStackEntriesContext.Provider value={entries}>
-				{children}
-			</TooltipContentStackEntriesContext.Provider>
+			<TooltipContentStackHasEntriesContext.Provider value={entries.length > 0}>
+				<TooltipContentStackEntriesContext.Provider value={entries}>
+					{children}
+				</TooltipContentStackEntriesContext.Provider>
+			</TooltipContentStackHasEntriesContext.Provider>
 		</TooltipContentStackApiContext.Provider>
 	);
 }
@@ -135,6 +141,15 @@ export function TooltipContentStackProviderIfMissing({
  */
 export function useTooltipContentStackEntries(): TooltipContentStackEntry[] {
 	return useContext(TooltipContentStackEntriesContext);
+}
+
+/**
+ * Whether other components stacked content onto this tooltip, for its trigger.
+ *
+ * @access private
+ */
+export function useHasTooltipContentStackEntries(): boolean {
+	return useContext(TooltipContentStackHasEntriesContext);
 }
 
 /**

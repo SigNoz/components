@@ -91,10 +91,10 @@ exports[`DatePicker type error messages > prints a message that names the constr
     Property 'placeholder' is missing in type '{ "aria-label": string; }' but required in type '{ [key: \`data-\${string}\`]: unknown; id?: string | undefined; defaultValue?: Date | undefined; placeholder: string; formatValue?: ((value: Date, details: DatePickerChangeDetailsType) => string) | undefined; ... 15 more ...; onBlur?: ((event: FocusEvent<...>) => void) | undefined; }'.",
   "root props > rejects a prop it does not have > \`colour\` is not a prop": "TS2322: Type 'string' is not assignable to type 'never'.",
   "root props > rejects a raw data-testid > the prop is called \`testId\`": "TS2741: Property ''\`data-testid\` is written as the \`testId\` prop, which lands on the trigger and names every part'' is missing in type '{ placeholder: string; "data-testid": string; }' but required in type 'TheTestIdPropIsCalledTestId'.",
-  "root props > rejects a ref that is not the trigger > the ref lands on the trigger, a button": "TS2322: Type 'RefObject<HTMLDivElement>' is not assignable to type 'RefObject<HTMLDivElement> & (LegacyRef<HTMLButtonElement> | undefined)'.
-    Type 'RefObject<HTMLDivElement>' is not assignable to type 'RefObject<HTMLDivElement> & ((instance: HTMLButtonElement | null) => void)'.
-      Type 'RefObject<HTMLDivElement>' is not assignable to type '(instance: HTMLButtonElement | null) => void'.
-        Type 'RefObject<HTMLDivElement>' provides no match for the signature '(instance: HTMLButtonElement | null): void'.",
+  "root props > rejects a ref that is not the trigger > the ref lands on the trigger, a button": "TS2322: Type 'RefObject<HTMLDivElement | null>' is not assignable to type 'RefObject<HTMLDivElement | null> & (Ref<HTMLButtonElement> | undefined)'.
+    Type 'RefObject<HTMLDivElement | null>' is not assignable to type 'RefObject<HTMLDivElement | null> & ((instance: HTMLButtonElement | null) => void | (() => VoidOrUndefinedOnly))'.
+      Type 'RefObject<HTMLDivElement | null>' is not assignable to type '(instance: HTMLButtonElement | null) => void | (() => VoidOrUndefinedOnly)'.
+        Type 'RefObject<HTMLDivElement | null>' provides no match for the signature '(instance: HTMLButtonElement | null): void | (() => VoidOrUndefinedOnly)'.",
   "root props > rejects className and style, the size comes from width and maxWidth > \`className\` is not a prop": "TS2322: Type 'string' is not assignable to type 'never'.",
   "root props > rejects className and style, the size comes from width and maxWidth > \`style\` is not a prop": "TS2322: Type '{}' is not assignable to type 'never'.",
   "root props > rejects the props of the antd DatePicker it replaces > \`format\` is replaced by \`formatValue\`": "TS2322: Type 'string' is not assignable to type 'never'.",

@@ -7,7 +7,7 @@ import { SwitchField } from '../presets/switch-field.js';
 import { Switch } from '../switch.js';
 
 function withoutIds(html: string): string {
-	return html.replace(/(base-ui-)?:r[0-9a-z]+:/g, ':id:');
+	return html.replace(/(base-ui-)?(?::r[0-9a-z]+:|_r_[0-9a-z]+_)/g, ':id:');
 }
 
 describe('SwitchField', () => {
@@ -198,7 +198,7 @@ describe('SwitchField', () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
 
-		function Controlled(): JSX.Element {
+		function Controlled(): React.JSX.Element {
 			const [value, setValue] = useState(false);
 
 			return (

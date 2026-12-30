@@ -1,8 +1,9 @@
 import * as React from 'react';
+import { mergeRefs } from '../../lib/merge-refs.js';
 import {
 	hasTooltipContent,
 	TooltipContentStackProvider,
-	useTooltipContentStackEntries,
+	useHasTooltipContentStackEntries,
 } from '../tooltip-content-stack-context.js';
 import { useTooltipHandle } from '../tooltip-handle.js';
 import { TooltipLayerProvider } from '../tooltip-layer.js';
@@ -62,20 +63,11 @@ const TooltipAnchorParts = React.forwardRef<HTMLButtonElement, TooltipAnchorProp
 		const handle = useTooltipHandle();
 		const generatedId = React.useId();
 		const contentId = contentProps?.id ?? generatedId;
-		const stackedEntries = useTooltipContentStackEntries();
-		const hasContent = hasTooltipContent(content) || (!stacked && stackedEntries.length > 0);
+		const hasStackedEntries = useHasTooltipContentStackEntries();
+		const hasContent = hasTooltipContent(content) || (!stacked && hasStackedEntries);
 		const [trigger, setTrigger] = React.useState<HTMLButtonElement | null>(null);
-		const triggerRef = React.useCallback(
-			(node: HTMLButtonElement | null) => {
-				setTrigger(node);
-				if (typeof ref === 'function') {
-					ref(node);
-				} else if (ref != null) {
-					ref.current = node;
-				}
-			},
-			[ref],
-		);
+		// Kept for identity: React detaches and attaches a ref that changes, and that sets `trigger`.
+		const triggerRef = React.useMemo(() => mergeRefs<HTMLButtonElement>(setTrigger, ref), [ref]);
 
 		return (
 			<>

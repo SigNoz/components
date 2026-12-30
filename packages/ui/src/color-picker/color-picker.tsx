@@ -164,7 +164,7 @@ const ColorPickerImpl = forwardRef<HTMLElement, ColorPickerProps & RejectedProps
 		// Cloned rather than left to Base UI, which lets the element's own props win the merge. The
 		// state the picker owns has to win over the element, and the caller's `aria-*` and `data-*`
 		// over the element's.
-		const triggerChild = cloneElement(children, {
+		const triggerChild = cloneElement(children as ReactElement<Record<string, unknown>>, {
 			...attributes,
 			...fieldProps,
 			'data-slot': 'color-picker-trigger',

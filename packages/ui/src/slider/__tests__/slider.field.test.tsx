@@ -21,7 +21,7 @@ async function renderRange(ui: ReactElement): Promise<void> {
 async function renderToHtml(ui: ReactElement, thumbName: string): Promise<string> {
 	const { container, unmount } = render(<div style={{ width: 300 }}>{ui}</div>);
 	await screen.findByRole('slider', { name: thumbName });
-	const html = container.innerHTML.replace(/:r[0-9a-z]+:/g, ':id:');
+	const html = container.innerHTML.replace(/(?::r[0-9a-z]+:|_r_[0-9a-z]+_)/g, ':id:');
 
 	unmount();
 

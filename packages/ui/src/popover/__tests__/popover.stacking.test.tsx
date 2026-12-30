@@ -73,7 +73,7 @@ describe('Popover stacking', () => {
 
 	// The handle is the one route with no trigger to read the layer from.
 	it('stacks above that modal when the popup is shown from a handle', async () => {
-		function Menu(): JSX.Element {
+		function Menu(): React.JSX.Element {
 			const menu = usePopoverHandle();
 
 			return (
