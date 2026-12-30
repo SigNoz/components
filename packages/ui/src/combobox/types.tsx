@@ -240,7 +240,8 @@ export type ComboboxSearchInputProps = {
 	suffix?: ReactElement;
 	/**
 	 * When true, replaces `prefix` with a spinner and leaves the field usable. The server-side
-	 * companion to `filter: false`: the query has gone out and the rows have not come back.
+	 * companion to `filter: false`: the query has gone out and the rows have not come back, so
+	 * `Enter` picks none of them until the user moves to one.
 	 *
 	 * @note Independent of the component's own `loading`, which replaces the rows.
 	 *

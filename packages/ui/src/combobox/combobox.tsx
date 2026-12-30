@@ -246,6 +246,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		// "all" row again: the first row, or the selected one.
 		const hasErasedQueryRef = useRef(false);
 		const isAnswerPending = !filter && searchInputProps.loading === true;
+		const isQueryPending = isAnswerPending && query.trim() !== '';
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
 		const highlighterRef = useRef<ComboboxHighlighter>(null);
 		const incompleteRef = useRef<HTMLDivElement>(null);
@@ -321,6 +322,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			rows: flatOptions,
 			open,
 			loading,
+			isQueryPending,
 			hasValue: selectedValues.length > 0,
 			virtualized,
 			popupRef,
@@ -751,10 +753,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 			// Base UI closes on `Enter` with no row highlighted.
 			const isEnterClose =
-				!nextOpen && eventDetails.reason === 'none' && eventDetails.event.type === 'keydown';
+				!nextOpen &&
+				eventDetails.reason === 'none' &&
+				'key' in eventDetails.event &&
+				eventDetails.event.key === 'Enter';
 
-			// While `loading` hides the rows, `Enter` is meant for one still to come.
-			if (isEnterClose && (ignoresEnterRef.current || loading)) {
+			// The rows are still to come, and the answer would land on a closed list.
+			if (isEnterClose && (ignoresEnterRef.current || isQueryPending || loading)) {
 				eventDetails.cancel();
 				// Nor does it submit a form around the popup, which stays open.
 				eventDetails.event.preventDefault();
@@ -1097,7 +1102,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * query still reaches `searchInputProps.onChange`, with `''` when the popup closes over one or
  * `createSeparators` turns it into values. With a query, the selected values the answer leaves out
  * come after its rows, and only the ones that match the query. While `searchInputProps.loading` is
- * true they do not show.
+ * true they do not show, and no row but the create one is highlighted until the user moves, so
+ * `Enter` does not pick from the rows of an earlier query.
  *
  * A `hint` row writes its `insertValue` into the search row instead of selecting. Hints hide once
  * the query starts with one of them, case and accent insensitive.

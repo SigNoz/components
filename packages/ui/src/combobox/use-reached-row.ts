@@ -19,6 +19,7 @@ type HighlightState = {
 	row: string | undefined;
 	/**
 	 * Whether the user has typed and not moved since, which highlights the first row, whichever it is.
+	 * While a query waits for its answer, only the create row: the others belong to an earlier query.
 	 */
 	isFirstRow: boolean;
 	/**
@@ -60,6 +61,7 @@ export function useReachedRow({
 	rows,
 	open,
 	loading,
+	isQueryPending,
 	hasValue,
 	virtualized,
 	popupRef,
@@ -69,6 +71,10 @@ export function useReachedRow({
 	rows: readonly ComboboxOptionEntry[];
 	open: boolean;
 	loading: boolean;
+	/**
+	 * Whether `rows` are not the answer to the query yet.
+	 */
+	isQueryPending: boolean;
 	hasValue: boolean;
 	virtualized: boolean;
 	popupRef: MutableRefObject<HTMLElement | null>;
@@ -104,7 +110,9 @@ export function useReachedRow({
 		const { isFirstRow, row } = stateRef.current;
 
 		if (isFirstRow) {
-			return rows.length === 0 ? -1 : 0;
+			const [first] = rows;
+
+			return first === undefined || (isQueryPending && first.kind !== 'create') ? -1 : 0;
 		}
 
 		return row === undefined ? -1 : rows.findIndex((entry) => rowId(entry) === row);

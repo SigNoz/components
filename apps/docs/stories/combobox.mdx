@@ -383,6 +383,11 @@ splits it, and a non-empty one is reported to `onChange` as `''`.
 `searchInputProps.onChange`, and show the request with `searchInputProps.loading`, which swaps the
 search glyph for a spinner and keeps the rows.
 
+Pass `loading` from the keystroke until the answer lands, any debounce included. Until then the rows
+belong to an earlier query, so none is highlighted and `Enter` picks nothing and keeps the popup
+open. A row the user moves to can still be picked, and so can the `Create` row. Without `loading`,
+the combobox cannot tell, and `Enter` picks the first row of the old list.
+
 A selected value the server left out keeps its chip, its label and its lock. With a query, its row is
 listed after the ones the server sent, and only when its own text matches the query, so `Enter` picks
 the first match. While `searchInputProps.loading` is true it is not listed.

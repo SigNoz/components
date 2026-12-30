@@ -444,6 +444,132 @@ describe.each([{ virtualized: false }, { virtualized: true }])(
 	},
 );
 
+describe.each([
+	{ virtualized: false, multiple: true },
+	{ virtualized: false, multiple: false },
+	{ virtualized: true, multiple: true },
+	{ virtualized: true, multiple: false },
+])(
+	'Combobox Enter before the answer lands, virtualized: $virtualized, multiple: $multiple',
+	({ virtualized, multiple }) => {
+		const pending = { items: SERVICES.map(row), loading: true };
+		const picked = (value: string): string | string[] => (multiple ? [value] : value);
+
+		it('picks nothing from the old list, keeps the popup open, then picks the first answer', async () => {
+			const { onChange, answer } = renderServer(pending, { virtualized, multiple });
+			await openCombobox();
+			await userEvent.keyboard('cart');
+
+			expect(rowTexts()).toEqual(SERVICES);
+			expect(highlighted()).toEqual([]);
+			expect(searchInput()).not.toHaveAttribute('aria-activedescendant');
+
+			await userEvent.keyboard('{Enter}{Enter}');
+
+			expect(onChange).not.toHaveBeenCalled();
+			expect(searchInput()).toHaveValue('cart');
+			expect(searchInput()).toHaveFocus();
+
+			answer({ items: ['cart', 'cartography'].map(row) });
+
+			expect(highlighted()).toEqual(['cart']);
+
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenCalledTimes(1);
+			expect(onChange).toHaveBeenCalledWith(picked('cart'));
+		});
+
+		it('drops the first row when the request starts after the keystroke', async () => {
+			const { onChange, answer } = renderServer(
+				{ items: SERVICES.map(row) },
+				{ virtualized, multiple },
+			);
+			await openCombobox();
+			await userEvent.keyboard('c');
+
+			expect(highlighted()).toEqual(['checkout']);
+
+			answer(pending);
+
+			expect(highlighted()).toEqual([]);
+
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).not.toHaveBeenCalled();
+			expect(searchInput()).toBeInTheDocument();
+		});
+
+		it('picks a row reached with a key', async () => {
+			const { onChange } = renderServer(pending, { virtualized, multiple });
+			await openCombobox();
+			await userEvent.keyboard('c{ArrowDown}{ArrowDown}');
+
+			expect(highlighted()).toEqual(['billing']);
+
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenCalledWith(picked('billing'));
+		});
+
+		it('picks a row reached with the pointer', async () => {
+			const { onChange, answer } = renderServer(pending, { virtualized, multiple });
+			await openCombobox();
+			await userEvent.keyboard('c');
+			await userEvent.hover(screen.getByRole('option', { name: 'cart' }));
+
+			expect(highlighted()).toEqual(['cart']);
+
+			answer({ items: ['carbon', 'cart'].map(row) });
+
+			expect(highlighted()).toEqual(['cart']);
+
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenCalledWith(picked('cart'));
+		});
+
+		it('adds the create row', async () => {
+			const { onChange } = renderServer(pending, { virtualized, multiple, allowCreate: true });
+			await openCombobox();
+			await userEvent.keyboard('new');
+
+			expect(highlighted()).toEqual(['Create "new"']);
+
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenCalledWith(picked('new'));
+		});
+
+		it('picks the first row when nothing says an answer is on its way', async () => {
+			const { onChange } = renderServer({ items: SERVICES.map(row) }, { virtualized, multiple });
+			await openCombobox();
+			await userEvent.keyboard('cart{Enter}');
+
+			expect(onChange).toHaveBeenCalledWith(picked('checkout'));
+		});
+
+		it('closes on Enter with nothing highlighted once the answer is in', async () => {
+			const { onChange, answer } = renderServer(pending, { virtualized, multiple });
+			await openCombobox();
+			await userEvent.keyboard('c{ArrowDown}');
+			answer({ items: [row('cart')] });
+
+			expect(highlighted()).toEqual([]);
+
+			await userEvent.keyboard('{Enter}');
+
+			await waitFor(() => {
+				expect(screen.getByRole('combobox', { name: 'Framework' })).toHaveAttribute(
+					'aria-expanded',
+					'false',
+				);
+			});
+			expect(onChange).not.toHaveBeenCalled();
+		});
+	},
+);
+
 describe('Combobox highlight in a long virtual list', () => {
 	it('scrolls to the reached row when it lands outside the rows in view', async () => {
 		const many = Array.from({ length: 300 }, (_, index) => `new.${index}`);
