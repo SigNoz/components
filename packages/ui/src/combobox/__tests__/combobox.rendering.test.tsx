@@ -367,16 +367,64 @@ describe('Combobox chip tooltips', () => {
 	it.each<[string, Partial<ComboboxMultipleProps>]>([
 		['disabled', { disabled: true, disabledTooltip: 'Pick a project first' }],
 		['readOnly', { readOnly: true, readOnlyTooltip: 'Pick a project first' }],
-	])('shows only the reason of a %s combobox over every chip', async (_name, state) => {
-		const user = userEvent.setup();
-		renderServices(4, { ...state, maxDisplayedPills: 1 });
+	])(
+		'shows the reason of a %s combobox, then the hidden names, on hover and on focus',
+		async (_name, state) => {
+			const user = userEvent.setup();
+			renderServices(4, { ...state, maxDisplayedPills: 1 });
+			const expected = 'Pick a project firstcartbilling-1billing-2';
 
-		for (const chip of ['cb-chip-checkout', 'cb-chip-overflow']) {
-			await user.hover(screen.getByTestId(chip));
+			await user.hover(screen.getByTestId('cb-chip-overflow'));
+			expect((await screen.findByRole('tooltip')).textContent).toBe(expected);
 
-			expect((await screen.findByRole('tooltip')).textContent).toBe('Pick a project first');
-		}
+			await user.unhover(screen.getByRole('combobox', { name: 'Services' }));
+			await waitFor(() => {
+				expect(screen.queryByRole('tooltip')).toBeNull();
+			});
+
+			await user.tab();
+			expect((await screen.findByRole('tooltip')).textContent).toBe(expected);
+		},
+	);
+
+	it('shows only the reason on a cut chip of a disabled combobox', async () => {
+		renderServices(1, { disabled: true, disabledTooltip: 'Pick a project first' });
+
+		await userEvent.hover(screen.getByTestId('cb-chip-checkout'));
+
+		expect((await screen.findByRole('tooltip')).textContent).toBe('Pick a project first');
 	});
+
+	function longServices(count: number): ComboboxItemType[] {
+		return Array.from({ length: count }, (_, index): ComboboxItemType => {
+			const name = `${index}_${'checkout_worker_'.repeat(5)}`;
+
+			return { type: 'item', value: name, label: name };
+		});
+	}
+
+	it.each([2, 6, 7])(
+		'wraps the long names of %s hidden values and shows each in full',
+		async (count) => {
+			const items = longServices(count);
+			renderServices(0, {
+				items,
+				defaultValue: items.map((item) => item.value),
+				maxDisplayedPills: 0,
+			});
+
+			const lines = await hoverOverflow();
+			const tooltip = screen.getByRole('tooltip');
+
+			expect(lines).toHaveLength(Math.min(count, 6));
+			for (const line of lines) {
+				expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+				expect(line.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+					tooltip.getBoundingClientRect().bottom,
+				);
+			}
+		},
+	);
 
 	it('keeps the names reachable while disabled with no reason to show', async () => {
 		const user = userEvent.setup();

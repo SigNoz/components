@@ -266,16 +266,17 @@
   flex-shrink: var(--combobox-chip-overflow-flex-shrink, 0);
 }
 
+// Its own formatting context, so the six-line clamp of the tooltip cannot drop a name that wraps.
 .combobox__chip-overflow-list {
-  display: var(--combobox-chip-overflow-list-display, grid);
-  grid-template-columns: var(--combobox-chip-overflow-list-grid-template-columns, minmax(0, 1fr));
+  display: var(--combobox-chip-overflow-list-display, flow-root);
 }
 
-// One line per name, however long, so the line that counts the rest stays in view.
+// Long names often differ only at the end, so they wrap instead of ending in an ellipsis.
 .combobox__chip-overflow-item {
-  overflow: var(--combobox-chip-overflow-item-overflow, clip visible);
-  white-space: var(--combobox-chip-overflow-item-white-space, nowrap);
-  text-overflow: var(--combobox-chip-overflow-item-text-overflow, ellipsis);
+  overflow: var(--combobox-chip-overflow-item-overflow, visible);
+  overflow-wrap: var(--combobox-chip-overflow-item-overflow-wrap, anywhere);
+  white-space: var(--combobox-chip-overflow-item-white-space, normal);
+  text-overflow: var(--combobox-chip-overflow-item-text-overflow, clip);
 }
 
 .combobox__chip-remove {

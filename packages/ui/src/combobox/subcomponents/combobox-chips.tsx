@@ -19,9 +19,10 @@ export type ComboboxChipsProps = {
 	 */
 	removable: boolean;
 	/**
-	 * False while the trigger shows a disabled or read-only reason, which is then the only tooltip.
+	 * True while the trigger shows a disabled or read-only reason. A chip then adds no tooltip of its
+	 * own, and the names behind `+N` join the reason.
 	 */
-	hasTooltips: boolean;
+	triggerHasReason: boolean;
 	onRemove: (value: string) => void;
 	comboboxTestId: string | undefined;
 };
@@ -43,7 +44,7 @@ export function ComboboxChips({
 	maxDisplayed,
 	options,
 	removable,
-	hasTooltips,
+	triggerHasReason,
 	onRemove,
 	comboboxTestId,
 }: ComboboxChipsProps): ReactNode {
@@ -67,7 +68,7 @@ export function ComboboxChips({
 						locked={option?.removeDisabled === true}
 						lockedTooltip={option?.removeDisabledTooltip}
 						removable={removable}
-						hasTooltip={hasTooltips}
+						hasTooltip={!triggerHasReason}
 						onRemove={onRemove}
 						testId={partTestId(comboboxTestId, `chip-${value}`)}
 					/>
@@ -79,7 +80,7 @@ export function ComboboxChips({
 						value,
 						text: toSearchText(resolveLabel(value)) || value,
 					}))}
-					hasTooltip={hasTooltips}
+					triggerHasReason={triggerHasReason}
 					testId={partTestId(comboboxTestId, 'chip-overflow')}
 				/>
 			)}

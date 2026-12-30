@@ -14,9 +14,9 @@ export type ComboboxChipOverflowProps = {
 	 */
 	hidden: readonly { value: string; text: string }[];
 	/**
-	 * False while the trigger shows a reason of its own.
+	 * True while the trigger shows a disabled or read-only reason.
 	 */
-	hasTooltip: boolean;
+	triggerHasReason: boolean;
 	testId: string | undefined;
 };
 
@@ -27,7 +27,7 @@ export type ComboboxChipOverflowProps = {
  */
 export function ComboboxChipOverflow({
 	hidden,
-	hasTooltip,
+	triggerHasReason,
 	testId,
 }: ComboboxChipOverflowProps): ReactNode {
 	// The count takes a line of its own, so it replaces the last name instead of adding a line.
@@ -37,44 +37,44 @@ export function ComboboxChipOverflow({
 			: hidden;
 	const unnamedCount = hidden.length - named.length;
 
-	return (
-		<TooltipTriggerBoundary>
-			<TooltipAnchor
-				content={
-					hasTooltip ? (
-						<div className={styles['combobox__chip-overflow-list']}>
-							{named.map(({ value, text }) => (
-								<div
-									key={value}
-									data-slot="combobox-chip-overflow-item"
-									className={styles['combobox__chip-overflow-item']}
-								>
-									{text}
-								</div>
-							))}
-							{unnamedCount > 0 && (
-								<div
-									data-slot="combobox-chip-overflow-item"
-									className={styles['combobox__chip-overflow-item']}
-								>
-									{`and ${unnamedCount} more`}
-								</div>
-							)}
+	const chip = (
+		<TooltipAnchor
+			content={
+				<div className={styles['combobox__chip-overflow-list']}>
+					{named.map(({ value, text }) => (
+						<div
+							key={value}
+							data-slot="combobox-chip-overflow-item"
+							className={styles['combobox__chip-overflow-item']}
+						>
+							{text}
 						</div>
-					) : null
-				}
+					))}
+					{unnamedCount > 0 && (
+						<div
+							data-slot="combobox-chip-overflow-item"
+							className={styles['combobox__chip-overflow-item']}
+						>
+							{`and ${unnamedCount} more`}
+						</div>
+					)}
+				</div>
+			}
+		>
+			<span
+				// eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- a plain span takes no `aria-label`, and an <img> cannot hold the text.
+				role="img"
+				aria-label={`${hidden.length} more selected`}
+				data-slot="combobox-chip-overflow"
+				className={cn(styles['combobox__chip'], styles['combobox__chip-overflow'])}
+				data-testid={testId}
 			>
-				<span
-					// eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- a plain span takes no `aria-label`, and an <img> cannot hold the text.
-					role="img"
-					aria-label={`${hidden.length} more selected`}
-					data-slot="combobox-chip-overflow"
-					className={cn(styles['combobox__chip'], styles['combobox__chip-overflow'])}
-					data-testid={testId}
-				>
-					+{hidden.length}
-				</span>
-			</TooltipAnchor>
-		</TooltipTriggerBoundary>
+				+{hidden.length}
+			</span>
+		</TooltipAnchor>
 	);
+
+	// With no boundary the names join the trigger's reason. The popup does not open then, so nothing
+	// else would name them.
+	return triggerHasReason ? chip : <TooltipTriggerBoundary>{chip}</TooltipTriggerBoundary>;
 }
