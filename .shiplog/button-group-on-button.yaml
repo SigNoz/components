@@ -1,0 +1,11 @@
+change_type: breaking
+component: button-group
+note: "`ButtonGroup` members are now real `Button`s, so a group takes any variant and color, and an item takes any other `Button` prop."
+subtext: |
+  An item can pick its own `variant` and `color`, such as a solid danger "Delete" inside an outlined group.
+  An item can open a menu instead of running a handler, for a split button. The group also takes a `prefix` and a `suffix`, which never collapse.
+prs: []
+breaking_steps: |
+  An icon item names itself with `aria-label` instead of `ariaLabel`.
+  Before: `{ icon: <ChevronRight />, ariaLabel: 'Next' }`
+  After: `{ icon: <ChevronRight />, 'aria-label': 'Next' }`
