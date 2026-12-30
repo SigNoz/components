@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactElement, type ReactNode, StrictMode, useState } from 'react';
+import { type ReactElement, type ReactNode, startTransition, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ForceOpenProvider } from '../../lib/force-open.js';
 import { Combobox } from '../combobox.js';
@@ -321,7 +321,7 @@ describe('Combobox onAfterChange', () => {
 		]);
 	});
 
-	it('replaces the picks with a new value, and compares with that one', async () => {
+	it('replaces the picks with a new value, and reports it on close', async () => {
 		const calls: Calls = [];
 		const { rerender } = render(<Multiple calls={calls} value={[]} />);
 
@@ -333,7 +333,26 @@ describe('Combobox onAfterChange', () => {
 
 		await pressOutside();
 
-		expect(withoutBlur(calls)).toEqual(['change react']);
+		expect(withoutBlur(calls)).toEqual(['change react', 'after vue,svelte']);
+	});
+
+	it('compares with a new value that arrives before any pick', async () => {
+		const calls: Calls = [];
+		const { rerender } = render(<Multiple calls={calls} value={[]} />);
+
+		await openCombobox();
+		rerender(<Multiple calls={calls} value={['vue']} />);
+		await pressOutside();
+
+		expect(withoutBlur(calls)).toEqual([]);
+
+		await openCombobox();
+		rerender(<Multiple calls={calls} value={['svelte']} />);
+		await pick('React');
+		await pick('React');
+		await pressOutside();
+
+		expect(withoutBlur(calls)).toEqual(['change svelte,react', 'change svelte']);
 	});
 
 	it('reports a pick made after a new value', async () => {
@@ -379,6 +398,146 @@ describe('Combobox onAfterChange', () => {
 		await pressOutside();
 
 		expect(withoutBlur(calls)).toEqual(['change react', 'after react']);
+	});
+
+	describe('with a parent that updates `value` late', () => {
+		it('keeps the picks over the earlier ones it passes back', async () => {
+			const calls: Calls = [];
+			const { rerender } = render(<Multiple calls={calls} value={[]} />);
+
+			await openCombobox();
+			await pick('React', 'Vue');
+			rerender(<Multiple calls={calls} value={['react']} />);
+
+			expect(chips()).toEqual(['react', 'vue']);
+
+			rerender(<Multiple calls={calls} value={['react', 'vue']} />);
+			await pressOutside();
+
+			expect(withoutBlur(calls)).toEqual(['change react', 'change react,vue', 'after react,vue']);
+		});
+
+		it('adds a pick made between two late values to the picks', async () => {
+			const calls: Calls = [];
+			const { rerender } = render(<Multiple calls={calls} value={[]} />);
+
+			await openCombobox();
+			await pick('React', 'Vue');
+			rerender(<Multiple calls={calls} value={['react']} />);
+			await pick('Svelte');
+
+			expect(calls.at(-1)).toBe('change react,vue,svelte');
+		});
+
+		it('is not taken back to a row the user unticked', async () => {
+			const calls: Calls = [];
+			const { rerender } = render(<Multiple calls={calls} value={[]} />);
+
+			await openCombobox();
+			await pick('React', 'Vue', 'Vue');
+			rerender(<Multiple calls={calls} value={['react']} />);
+			rerender(<Multiple calls={calls} value={['react', 'vue']} />);
+
+			expect(chips()).toEqual(['react']);
+
+			rerender(<Multiple calls={calls} value={['react']} />);
+			await pressOutside();
+
+			expect(calls.filter((call) => call.startsWith('after'))).toEqual(['after react']);
+		});
+
+		it('reports nothing for a pick undone before its value arrives', async () => {
+			const calls: Calls = [];
+			const { rerender } = render(<Multiple calls={calls} value={['vue']} />);
+
+			await openCombobox();
+			await pick('React', 'React');
+			rerender(<Multiple calls={calls} value={['vue', 'react']} />);
+			rerender(<Multiple calls={calls} value={['vue']} />);
+			await pressOutside();
+
+			expect(withoutBlur(calls)).toEqual(['change vue,react', 'change vue']);
+		});
+
+		it('takes the value it made of a pick', async () => {
+			const calls: Calls = [];
+			const { rerender } = render(<Multiple calls={calls} value={[]} />);
+
+			await openCombobox();
+			await pick('React');
+			rerender(<Multiple calls={calls} value={['react', 'vue']} />);
+			await pressOutside();
+
+			expect(withoutBlur(calls)).toEqual(['change react', 'after react,vue']);
+		});
+
+		it('takes a rollback that comes after the pick', async () => {
+			const calls: Calls = [];
+			const { rerender } = render(<Multiple calls={calls} value={['vue']} />);
+
+			await openCombobox();
+			await pick('React');
+			rerender(<Multiple calls={calls} value={['vue', 'react']} />);
+			rerender(<Multiple calls={calls} value={['vue']} />);
+
+			expect(chips()).toEqual(['vue']);
+
+			await pressOutside();
+
+			expect(withoutBlur(calls)).toEqual(['change vue,react']);
+		});
+
+		it.each([
+			['a transition', (update: () => void) => startTransition(update)],
+			['a timer', (update: () => void) => void setTimeout(update, 60)],
+		])('reports once from %s', async (_name, schedule) => {
+			const calls: Calls = [];
+			function Parent(): ReactElement {
+				const [value, setValue] = useState<string[]>([]);
+
+				return (
+					<Multiple calls={calls} value={value} onPick={(next) => schedule(() => setValue(next))} />
+				);
+			}
+			render(
+				<StrictMode>
+					<Parent />
+				</StrictMode>,
+			);
+
+			await openCombobox();
+			await pick('React', 'Vue', 'Svelte');
+			await act(() => new Promise<void>((resolve) => setTimeout(resolve, 120)));
+			await pressOutside();
+
+			expect(calls.filter((call) => call.startsWith('after'))).toEqual(['after react,vue,svelte']);
+		});
+	});
+
+	it('reports what the parent made of the value after it took the pick', async () => {
+		const calls: Calls = [];
+		function Parent(): ReactElement {
+			const [value, setValue] = useState<string[]>([]);
+
+			return (
+				<Multiple
+					calls={calls}
+					value={value}
+					onPick={(next) => {
+						setValue(next);
+						setTimeout(() => setValue([...next, 'vue']), 20);
+					}}
+				/>
+			);
+		}
+		render(<Parent />);
+
+		await openCombobox();
+		await pick('React');
+		await screen.findByTestId('tags-chip-vue');
+		await pressOutside();
+
+		expect(withoutBlur(calls)).toEqual(['change react', 'after react,vue']);
 	});
 
 	it('shows the picks of a parent that never takes them until the popup closes', async () => {

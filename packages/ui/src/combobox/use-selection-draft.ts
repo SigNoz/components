@@ -7,7 +7,8 @@ import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.j
  */
 type SelectionDraft = {
 	/**
-	 * The selection the end of the change is compared with.
+	 * The selection the end of the change is compared with. It follows `written` until the first
+	 * pick and never moves after it: whatever the parent makes of a pick, the change is reported.
 	 */
 	start: string[];
 	/**
@@ -23,6 +24,11 @@ type SelectionDraft = {
 	 * one that arrived on its own.
 	 */
 	previousPicks: string[] | null;
+	hasPicked: boolean;
+	/**
+	 * The selections handed to the parent that `written` has not caught up with, oldest first.
+	 */
+	unanswered: string[][];
 };
 
 function hasSameValues(left: readonly string[], right: readonly string[]): boolean {
@@ -37,20 +43,40 @@ function hasSameValues(left: readonly string[], right: readonly string[]): boole
 
 function followDraft(draft: SelectionDraft | null, written: string[]): SelectionDraft {
 	if (draft === null) {
-		return { start: written, written, picks: null, previousPicks: null };
+		return {
+			start: written,
+			written,
+			picks: null,
+			previousPicks: null,
+			hasPicked: false,
+			unanswered: [],
+		};
 	}
 
-	const { start, picks, previousPicks } = draft;
+	const { start, picks, previousPicks, hasPicked, unanswered } = draft;
 
 	if (hasSameValues(draft.written, written)) {
 		return picks === previousPicks ? draft : { ...draft, previousPicks: picks };
 	}
 
 	// A parent that updates in `onChange` renders its value together with the pick, whatever it made
-	// of it. One that updates later is known by the picks it passes back.
-	const isAnswer = picks !== null && (picks !== previousPicks || hasSameValues(picks, written));
+	// of it. One that updates later passes the earlier picks back in order while the user is ahead,
+	// so the oldest match is the answer: the user can tick a row and untick it again.
+	const answered =
+		picks === previousPicks ? unanswered.findIndex((entry) => hasSameValues(entry, written)) : -1;
 
-	return { start: isAnswer ? start : written, written, picks: null, previousPicks: null };
+	if (answered !== -1 && answered < unanswered.length - 1) {
+		return { ...draft, written, unanswered: unanswered.slice(answered + 1) };
+	}
+
+	return {
+		start: hasPicked ? start : written,
+		written,
+		picks: null,
+		previousPicks: null,
+		hasPicked,
+		unanswered: [],
+	};
 }
 
 /**
@@ -106,7 +132,15 @@ export function useSelectionDraft({
 	function commit(next: string[]): void {
 		if (onAfterChange !== undefined && open) {
 			changeRef.current.latest = next;
-			setDraft((current) => current && { ...current, picks: next });
+			setDraft(
+				(current) =>
+					current && {
+						...current,
+						picks: next,
+						hasPicked: true,
+						unanswered: [...current.unanswered, next],
+					},
+			);
 		}
 
 		commitValues(next);
