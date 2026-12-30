@@ -414,6 +414,7 @@ export {
 	COMBOBOX_CUSTOM_GROUP_LABEL,
 	COMBOBOX_EMPTY_CONTENT,
 	COMBOBOX_EMPTY_LABEL,
+	COMBOBOX_SELECTED_GROUP_LABEL,
 	ComboboxItemKind,
 } from './constants.js';
 export type {

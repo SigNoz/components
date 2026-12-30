@@ -375,6 +375,7 @@ type ComboboxSingleShared = {
 	checkboxPosition?: never;
 	allItem?: never;
 	allowOnly?: never;
+	selectedFirst?: never;
 };
 
 interface ComboboxSingleNullableProps extends ComboboxSingleShared, ComboboxNullableOn {
@@ -525,6 +526,18 @@ type ComboboxMultipleShared = {
 	 * @default false
 	 */
 	allowOnly?: boolean;
+	/**
+	 * When true, the rows that are selected when the popup opens lead the list, in a `Selected`
+	 * group, out of the group they belong to.
+	 *
+	 * @note The order is set on open. A row ticked later stays where it is until the next open, so no
+	 * row moves under the pointer.
+	 *
+	 * @note Not applied while the search row has a query, or while `allItem` is on.
+	 *
+	 * @default false
+	 */
+	selectedFirst?: boolean;
 };
 
 interface ComboboxMultipleNullableProps extends ComboboxMultipleShared, ComboboxNullableOn {

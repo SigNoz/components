@@ -884,6 +884,24 @@ const POPUP_CELLS: PopupCell[] = [
 		},
 	},
 	{
+		id: 'popup-selected-first',
+		title: 'selectedFirst',
+		note: (
+			<>
+				<code>selectedFirst</code> leads the list with what was selected when the popup opened. A
+				row ticked later stays where it is until the next open.
+			</>
+		),
+		props: {
+			items: TECHNOLOGIES,
+			multiple: true,
+			selectedFirst: true,
+			defaultValue: ['rust', 'python', 'svelte'],
+			placeholder: 'Select technologies...',
+			searchInputProps: { placeholder: 'Search technologies' },
+		},
+	},
+	{
 		id: 'popup-search-metadata',
 		title: 'searchMetadata',
 		note: (

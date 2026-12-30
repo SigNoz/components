@@ -24,6 +24,11 @@ export const COMBOBOX_EMPTY_CONTENT = 'No results found :/';
 export const COMBOBOX_CUSTOM_GROUP_LABEL = 'Custom';
 
 /**
+ * The heading of the group `selectedFirst` leads the list with.
+ */
+export const COMBOBOX_SELECTED_GROUP_LABEL = 'Selected';
+
+/**
  * The gap between the trigger and the popup, in pixels.
  *
  * Not a custom property: Base UI takes the offset as a number on the positioner, so a token could

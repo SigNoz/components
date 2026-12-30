@@ -24,7 +24,11 @@ import { useLabelFor } from '../lib/use-label-for.js';
 import { toReportedValue, useSelectionValue } from '../lib/use-selection-value.js';
 import type { RejectedProps } from '../lib/utils.js';
 import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provider.js';
-import { COMBOBOX_CLEAR_LABEL, COMBOBOX_CUSTOM_GROUP_LABEL } from './constants.js';
+import {
+	COMBOBOX_CLEAR_LABEL,
+	COMBOBOX_CUSTOM_GROUP_LABEL,
+	COMBOBOX_SELECTED_GROUP_LABEL,
+} from './constants.js';
 import styles from './combobox.module.scss';
 import { ComboboxPopup } from './subcomponents/combobox-popup.js';
 import { ComboboxTrigger } from './subcomponents/combobox-trigger.js';
@@ -55,7 +59,10 @@ import {
 	unquoteTypedQuery,
 } from './utils.js';
 
+type HeldOrder = { open: boolean; values: readonly string[] | null };
+
 const NO_VALUES: readonly string[] = [];
+const NO_HELD_ORDER: HeldOrder = { open: false, values: null };
 
 type ComboboxChangeDetails = BaseCombobox.Root.ChangeEventDetails;
 
@@ -74,6 +81,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			checkboxPosition = 'end',
 			allItem: allItemProp,
 			allowOnly: allowOnlyProp = false,
+			selectedFirst = false,
 			placeholder,
 			variant = 'default',
 			allowClear = false,
@@ -176,6 +184,17 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			formResetRef: rootRef,
 		});
 
+		// The order `selectedFirst` holds from the open to the end of the exit animation, and `null`
+		// while closed. The closed list is in order already: Base UI looks the first highlight up in
+		// `items` before the popup opens.
+		const [heldOrder, setHeldOrder] = useState<HeldOrder>(NO_HELD_ORDER);
+
+		if (heldOrder.open !== open) {
+			setHeldOrder({ open, values: open ? selectedValues : heldOrder.values });
+		}
+
+		const leadValues = multiple && selectedFirst ? (heldOrder.values ?? selectedValues) : NO_VALUES;
+
 		const [query, setQuery] = useState('');
 		const rowQuery = separators === undefined ? query : unquoteTypedQuery(query);
 		// What the user typed and has not turned into a value yet. A ref: a close and the blur after
@@ -231,6 +250,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					allValue,
 					allNames,
 					isAnswerPending,
+					leadValues,
+					selectedGroupLabel: COMBOBOX_SELECTED_GROUP_LABEL,
 				}),
 			[
 				items,
@@ -244,6 +265,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				allValue,
 				allNames,
 				isAnswerPending,
+				leadValues,
 			],
 		);
 		const flatOptions = useMemo(() => flattenComboboxOptions(entries), [entries]);
@@ -722,6 +744,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						// after a pick, and it does not know about the text a hint wrote since.
 						if (!isOpen) {
 							changeQuery('');
+							setHeldOrder(NO_HELD_ORDER);
 							setKeptValues(NO_VALUES);
 						}
 					}}
@@ -916,6 +939,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * list. With `allItem`, the same press on the only selected row turns the "all" row on. On the "all"
  * row, a hint and the create row `Alt` changes nothing. The press clears the query, and the row stays
  * highlighted.
+ *
+ * `selectedFirst` leads the list with what was selected when the popup opened, in a `Selected` group
+ * that also takes the values of the `Custom` one.
  *
  * `onAfterChange` runs once when a change ends: as the popup closes over a selection that differs
  * from the one it opened with, or right after `onChange` while the popup is closed. With it, a

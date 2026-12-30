@@ -110,6 +110,10 @@ the plus in it on the create row.
 
 A label that renders nothing shows `<No label>`.
 
+`selectedFirst` lists what is selected at the top each time the popup opens, in a `Selected` group, in
+a multiple combobox. A row ticked while the popup is open stays where it is until the next open. The
+rows are back in their own groups while the search row has a query or `allItem` is on.
+
 ## Values
 
 `value` is a `string`, or a `string[]` with `multiple`. Leave it out and use `defaultValue` for a
@@ -663,6 +667,7 @@ import { ForceOpenProvider } from '@signozhq/ui/testing';
 | row suffix         | `` `${rowTestId}-suffix` ``            |
 | hint row           | `` `${testId}-hint-${value}` ``        |
 | group              | `` `${testId}-group-${value}` ``       |
+| `Selected` group   | `` `${testId}-group-selected` ``       |
 | "all" row          | `` `${testId}-all` ``                  |
 | custom value row   | `` `${testId}-custom-${value}` ``      |
 | create row         | `` `${testId}-create` ``               |

@@ -724,3 +724,31 @@ describe('allowOnly', () => {
 		);
 	});
 });
+
+describe('selectedFirst', () => {
+	test('is accepted with multiple', () => {
+		assertType(
+			<ComboboxField
+				label="Framework"
+				multiple
+				selectedFirst
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('is rejected without multiple', () => {
+		assertType(
+			// @ts-expect-error - a single combobox opens on its one selected row
+			<ComboboxField
+				label="Framework"
+				selectedFirst
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+});

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { type ReactElement, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { ForceOpenProvider } from '../../lib/force-open.js';
 import { Combobox, ComboboxField } from '../index.js';
 import type { ComboboxAllItemType, ComboboxItemType, ComboboxProps } from '../types.js';
 import { FRAMEWORKS, openCombobox, searchInput } from './combobox.test-utils.js';
@@ -972,5 +973,342 @@ describe('Combobox allowOnly', () => {
 
 		expect(hint()).toBeNull();
 		expect(trigger()).not.toHaveAttribute('allowOnly');
+	});
+});
+
+describe('Combobox selectedFirst', () => {
+	const GROUPED: ComboboxItemType[] = [
+		{
+			type: 'group',
+			value: 'web',
+			label: 'Web',
+			items: [
+				{ type: 'item', value: 'react', label: 'React' },
+				{ type: 'item', value: 'vue', label: 'Vue' },
+			],
+		},
+		{
+			type: 'group',
+			value: 'server',
+			label: 'Server',
+			items: [
+				{ type: 'item', value: 'go', label: 'Go' },
+				{ type: 'item', value: 'rust', label: 'Rust' },
+			],
+		},
+	];
+	const ALL: ComboboxAllItemType = { value: '__all__', label: 'All tools' };
+
+	type MultipleProps = Extract<ComboboxProps, { multiple: true; nullable?: false }>;
+	type HarnessProps = { initial?: string[] } & Partial<
+		Omit<MultipleProps, 'multiple' | 'value' | 'onChange' | 'disabled' | 'readOnly'>
+	>;
+
+	function Sorted({ initial = [], ...rest }: HarnessProps): ReactElement {
+		const [values, setValues] = useState(initial);
+
+		return (
+			<Combobox
+				placeholder="Select tools..."
+				searchInputProps={{ placeholder: 'Search' }}
+				multiple
+				selectedFirst
+				aria-label="Framework"
+				items={GROUPED}
+				testId="cb"
+				{...rest}
+				value={values}
+				onChange={setValues}
+			/>
+		);
+	}
+
+	/**
+	 * What the list shows, top to bottom: rows by name, headings in brackets, `-` for a separator.
+	 */
+	function layout(): string[] {
+		return [
+			...document.querySelectorAll(
+				'[data-slot="combobox-item"], [data-slot="combobox-group-label"], [data-slot="combobox-separator"]',
+			),
+		].map((part) => {
+			switch (part.getAttribute('data-slot')) {
+				case 'combobox-separator':
+					return '-';
+				case 'combobox-group-label':
+					return `[${part.textContent}]`;
+				default:
+					return part.textContent ?? '';
+			}
+		});
+	}
+
+	function press(name: string): Promise<void> {
+		return userEvent.click(screen.getByRole('option', { name }));
+	}
+
+	async function closePopup(): Promise<void> {
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => {
+			expect(screen.queryByRole('listbox')).toBeNull();
+		});
+	}
+
+	const LED_BY_RUST_AND_VUE = [
+		'[Selected]',
+		'Rust',
+		'Vue',
+		'-',
+		'[Web]',
+		'React',
+		'[Server]',
+		'Go',
+	];
+	const AS_GIVEN = ['[Web]', 'React', 'Vue', '[Server]', 'Go', 'Rust'];
+
+	it('leads the list with the selected rows, in the order picked, in a group of their own', async () => {
+		render(<Sorted initial={['rust', 'vue']} />);
+		await openCombobox();
+
+		expect(layout()).toEqual(LED_BY_RUST_AND_VUE);
+		expect(
+			within(screen.getByRole('group', { name: 'Selected' })).getAllByRole('option', {
+				selected: true,
+			}),
+		).toHaveLength(2);
+	});
+
+	it('keeps the order of items without selectedFirst', async () => {
+		render(<Sorted initial={['rust', 'vue']} selectedFirst={false} />);
+		await openCombobox();
+
+		expect(layout()).toEqual(AS_GIVEN);
+	});
+
+	it('sits under the "all" row, and is off while that row is on', async () => {
+		render(<Sorted initial={['rust', 'vue']} allItem={ALL} />);
+		await openCombobox();
+
+		expect(layout()).toEqual(['All tools', '-', ...LED_BY_RUST_AND_VUE]);
+
+		await press('All tools');
+
+		expect(layout()).toEqual(['All tools', '-', ...AS_GIVEN]);
+	});
+
+	it('shows no group when it opens with the "all" row on, also once that is turned off', async () => {
+		render(<Sorted initial={['__all__']} allItem={ALL} />);
+		await openCombobox();
+		await press('Vue');
+
+		expect(layout()).toEqual(['All tools', '-', ...AS_GIVEN]);
+	});
+
+	it('lists the values items does not have in the same group', async () => {
+		render(<Sorted initial={['zig', 'vue']} allowCreate />);
+		await openCombobox();
+
+		expect(layout()).toEqual([
+			'[Selected]',
+			'zig',
+			'Vue',
+			'-',
+			'[Web]',
+			'React',
+			'[Server]',
+			'Go',
+			'Rust',
+		]);
+
+		await userEvent.keyboard('nim{Enter}');
+
+		await waitFor(() => {
+			expect(layout().slice(0, 5)).toEqual(['[Selected]', 'zig', 'Vue', 'nim', '-']);
+		});
+	});
+
+	it('keeps a row where it is when it is ticked or unticked, until the next open', async () => {
+		render(<Sorted initial={['rust', 'vue']} />);
+		await openCombobox();
+
+		await press('Rust');
+		await press('Go');
+
+		expect(layout()).toEqual(LED_BY_RUST_AND_VUE);
+		expect(screen.getByRole('option', { name: 'Rust' })).toHaveAttribute('aria-selected', 'false');
+
+		await closePopup();
+		await openCombobox();
+
+		expect(layout()).toEqual([
+			'[Selected]',
+			'Vue',
+			'Go',
+			'-',
+			'[Web]',
+			'React',
+			'[Server]',
+			'Rust',
+		]);
+	});
+
+	it('does not reorder while the popup closes', async () => {
+		render(<Sorted initial={['rust', 'vue']} />);
+		await openCombobox();
+		await press('Go');
+		const seen = new Set<string>();
+		const observer = new MutationObserver(() => {
+			if (screen.queryByRole('listbox') !== null) {
+				seen.add(layout().join());
+			}
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+
+		await closePopup();
+		observer.disconnect();
+
+		expect([...seen].filter((order) => order !== LED_BY_RUST_AND_VUE.join())).toEqual([]);
+	});
+
+	it('drops an unticked custom value, and the group with its last row', async () => {
+		render(<Sorted initial={['zig']} />);
+		await openCombobox();
+
+		expect(layout().slice(0, 3)).toEqual(['[Selected]', 'zig', '-']);
+
+		await press('zig');
+
+		expect(layout()).toEqual(AS_GIVEN);
+	});
+
+	it('puts the rows back in their groups for a query, then brings the group back', async () => {
+		render(<Sorted initial={['rust', 'vue']} />);
+		await openCombobox();
+
+		await userEvent.keyboard('u');
+
+		expect(layout()).toEqual(['[Web]', 'Vue', '[Server]', 'Rust']);
+
+		await userEvent.keyboard('{Backspace}');
+
+		expect(layout()).toEqual(LED_BY_RUST_AND_VUE);
+	});
+
+	it('moves a selected row up as it arrives', async () => {
+		const { rerender } = render(
+			<Sorted
+				initial={['rust', 'vue']}
+				items={GROUPED.slice(0, 1)}
+				searchInputProps={{ placeholder: 'Search', filter: false }}
+			/>,
+		);
+		await openCombobox();
+
+		expect(layout()).toEqual(['[Selected]', 'rust', 'Vue', '-', '[Web]', 'React']);
+
+		rerender(
+			<Sorted
+				initial={['rust', 'vue']}
+				searchInputProps={{ placeholder: 'Search', filter: false }}
+			/>,
+		);
+
+		expect(layout()).toEqual(LED_BY_RUST_AND_VUE);
+	});
+
+	it('shows no group when nothing was selected on open', async () => {
+		render(<Sorted />);
+		await openCombobox();
+
+		expect(layout()).toEqual(AS_GIVEN);
+
+		await press('Vue');
+
+		expect(layout()).toEqual(AS_GIVEN);
+	});
+
+	it('lists every row in the group when all of them are selected', async () => {
+		render(<Sorted initial={['go', 'react', 'vue', 'rust']} />);
+		await openCombobox();
+
+		expect(layout()).toEqual(['[Selected]', 'Go', 'React', 'Vue', 'Rust']);
+	});
+
+	it('brings the same order back after loading', async () => {
+		const { rerender } = render(<Sorted initial={['rust', 'vue']} loading />);
+		await openCombobox();
+
+		expect(layout()).toEqual([]);
+
+		rerender(<Sorted initial={['rust', 'vue']} />);
+
+		expect(layout()).toEqual(LED_BY_RUST_AND_VUE);
+	});
+
+	it('starts the highlight on the first selected row, and moves in the order shown', async () => {
+		render(<Sorted initial={['rust', 'vue']} />);
+		await openCombobox();
+
+		await waitFor(() => {
+			expect(screen.getByRole('option', { name: 'Rust' })).toHaveAttribute('data-highlighted');
+		});
+
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+
+		expect(screen.getByRole('option', { name: 'React' })).toHaveAttribute('aria-selected', 'true');
+	});
+
+	it('reports the new order through onRenderedItemsChange', async () => {
+		const onRenderedItemsChange = vi.fn();
+		render(<Sorted initial={['rust', 'vue']} onRenderedItemsChange={onRenderedItemsChange} />);
+		await openCombobox();
+
+		expect(onRenderedItemsChange.mock.calls).toEqual([[['rust', 'vue', 'react', 'go']]]);
+	});
+
+	it('leads the list of a popup held open', () => {
+		render(
+			<ForceOpenProvider>
+				<Sorted initial={['rust', 'vue']} />
+			</ForceOpenProvider>,
+		);
+
+		expect(layout()).toEqual(LED_BY_RUST_AND_VUE);
+	});
+
+	it('follows the picks of a combobox that writes its value in onAfterChange only', async () => {
+		render(
+			<Combobox
+				placeholder="Select tools..."
+				searchInputProps={{ placeholder: 'Search' }}
+				multiple
+				selectedFirst
+				aria-label="Framework"
+				items={GROUPED}
+				value={['rust', 'vue']}
+				onAfterChange={() => {}}
+			/>,
+		);
+		await openCombobox();
+		await press('Go');
+
+		expect(layout()).toEqual(LED_BY_RUST_AND_VUE);
+	});
+
+	it('is ignored by a single combobox an untyped caller passes it to', async () => {
+		const props = { selectedFirst: true } as object;
+		render(
+			<Combobox
+				placeholder="Select a tool..."
+				searchInputProps={{ placeholder: 'Search' }}
+				aria-label="Framework"
+				items={GROUPED}
+				defaultValue="rust"
+				{...props}
+			/>,
+		);
+		await openCombobox();
+
+		expect(layout()).toEqual(AS_GIVEN);
 	});
 });

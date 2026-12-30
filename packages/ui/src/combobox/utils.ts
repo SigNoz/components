@@ -483,6 +483,11 @@ type BuildEntriesOptions = {
 	 * Whether a server is still answering, so `items` may belong to an earlier query.
 	 */
 	isAnswerPending: boolean;
+	/**
+	 * The values `selectedFirst` leads the list with, in order: what was selected on open.
+	 */
+	leadValues: readonly string[];
+	selectedGroupLabel: ReactNode;
 };
 
 function toEntries(
@@ -530,21 +535,68 @@ function toEntries(
 		}
 
 		if (matches(item)) {
-			const isSelected = coveredByAll || selected.has(item.value);
-
-			entries.push({
-				kind: 'item',
-				key: `item:${item.value}`,
-				value: item.value,
-				item,
-				selected: isSelected,
-				coveredByAll,
-				lockedBy: isSelected ? undefined : lock,
-			});
+			entries.push(itemEntry(item, selected, coveredByAll, lock));
 		}
 	}
 
 	return entries;
+}
+
+function itemEntry(
+	item: ComboboxOptionItemType,
+	selected: ReadonlySet<string>,
+	coveredByAll: boolean,
+	lock: ComboboxOptionItemType | undefined,
+): ComboboxOptionEntry {
+	const isSelected = coveredByAll || selected.has(item.value);
+
+	return {
+		kind: 'item',
+		key: `item:${item.value}`,
+		value: item.value,
+		item,
+		selected: isSelected,
+		coveredByAll,
+		lockedBy: isSelected ? undefined : lock,
+	};
+}
+
+/**
+ * The rows of the `Selected` group: each of `leadValues` the list still knows, then the values picked
+ * since that `items` does not have. Empty when none of `leadValues` is left.
+ */
+function selectedFirstEntries(
+	leadValues: readonly string[],
+	selected: ReadonlySet<string>,
+	inItems: ReadonlySet<string>,
+	options: ReadonlyMap<string, ComboboxOptionItemType>,
+): ComboboxOptionEntry[] {
+	const toEntry = (value: string): ComboboxOptionEntry[] => {
+		const item = options.get(value);
+
+		if (item !== undefined && inItems.has(value)) {
+			return [itemEntry(item, selected, false, undefined)];
+		}
+
+		if (!selected.has(value)) {
+			return [];
+		}
+
+		return item === undefined
+			? [{ kind: 'custom', key: `custom:${value}`, value }]
+			: [{ kind: 'remembered', key: `remembered:${value}`, value, item, selected: true }];
+	};
+
+	const lead = new Set(leadValues);
+	const entries = [...lead].flatMap(toEntry);
+
+	if (entries.length === 0) {
+		return entries;
+	}
+
+	const pickedSince = [...selected].filter((value) => !lead.has(value) && !inItems.has(value));
+
+	return [...entries, ...pickedSince.flatMap(toEntry)];
 }
 
 function groupEntry(
@@ -606,7 +658,9 @@ function isHintText(items: readonly ComboboxItemType[], text: string): boolean {
 /**
  * The rows the list renders for this query, in order: the "all" row, the create row, the selected
  * values and the `keptValues` that `items` does not have (the rows a server-side query left out,
- * then custom values), then `items` filtered. A query that matches the "all" row moves it to the end, and any other hides it.
+ * then custom values), then `items` filtered. A query that matches the "all" row moves it to the
+ * end, and any other hides it. While `leadValues` apply, a `Selected` group takes the place of those
+ * values and holds the rows of `leadValues` too.
  *
  * @access private
  */
@@ -623,6 +677,8 @@ export function buildComboboxEntries({
 	allValue,
 	allNames,
 	isAnswerPending,
+	leadValues,
+	selectedGroupLabel,
 }: BuildEntriesOptions): ComboboxEntry[] {
 	const trimmed = query.trim();
 	const normalizedQuery = normalizeSearchText(trimmed);
@@ -634,10 +690,21 @@ export function buildComboboxEntries({
 	const pickedValues = isAllOn ? [] : selectedValues;
 	const picked = new Set(pickedValues);
 	const unlistedValues = [...new Set([...keptValues, ...pickedValues])];
+	const inItems = new Set<string>();
+
+	forEachRow(items, (row) => {
+		inItems.add(row.value);
+	});
+
+	const leadEntries =
+		trimmed === '' && !isAllOn ? selectedFirstEntries(leadValues, picked, inItems, options) : [];
+	const leadRows = new Set<string>(
+		leadEntries.flatMap(({ kind, value }) => (kind === 'item' ? [value] : [])),
+	);
 	const rows = cleanupSeparators(
 		toEntries(
 			items,
-			matches,
+			(row) => !leadRows.has(row.value) && matches(row),
 			shouldShowHints(items, query),
 			picked,
 			// A list a server filters can hold a part of the rows, so "every row but one" cannot be told.
@@ -647,11 +714,6 @@ export function buildComboboxEntries({
 		isSeparatorEntry,
 	);
 	const lead: ComboboxEntry[] = [];
-	const inItems = new Set<string>();
-
-	forEachRow(items, (row) => {
-		inItems.add(row.value);
-	});
 
 	if (
 		allowCreate &&
@@ -667,7 +729,20 @@ export function buildComboboxEntries({
 		});
 	}
 
-	for (const value of unlistedValues) {
+	if (leadEntries.length > 0) {
+		lead.push({
+			kind: 'group',
+			key: 'selected-group',
+			value: 'selected',
+			label: selectedGroupLabel,
+			testId: undefined,
+			entries: leadEntries,
+		});
+	}
+
+	const ungroupedValues = leadEntries.length > 0 ? [] : unlistedValues;
+
+	for (const value of ungroupedValues) {
 		const item = options.get(value);
 		const selected = picked.has(value);
 
@@ -682,7 +757,7 @@ export function buildComboboxEntries({
 		}
 	}
 
-	const custom = unlistedValues.filter(
+	const custom = ungroupedValues.filter(
 		(value) =>
 			!options.has(value) &&
 			normalizeSearchText(value).includes(picked.has(value) ? normalized : normalizedQuery),

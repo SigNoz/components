@@ -154,6 +154,51 @@ describe('Combobox virtualized', () => {
 		expect(screen.getByText('us-east-1')).toHaveAttribute('data-slot', 'combobox-group-label');
 	});
 
+	it('leads with the selected rows, under a heading, and picks the row the keyboard is on', async () => {
+		const onChange = vi.fn();
+		const onRenderedItemsChange = vi.fn();
+		render(
+			<Combobox
+				placeholder="Select a framework..."
+				searchInputProps={{ placeholder: 'Search' }}
+				multiple
+				selectedFirst
+				aria-label="Framework"
+				items={GROUPED}
+				virtualized
+				defaultValue={['host-400', 'host-200']}
+				onChange={onChange}
+				onRenderedItemsChange={onRenderedItemsChange}
+			/>,
+		);
+		await openCombobox();
+
+		const heading = screen.getByText('Selected');
+
+		expect(heading).toHaveAttribute('data-slot', 'combobox-group-label');
+		expect(heading).toHaveAttribute('data-index', '0');
+		expect(
+			screen
+				.getAllByRole('option')
+				.slice(0, 3)
+				.map((row) => row.textContent),
+		).toEqual(['host-400', 'host-200', 'host-001']);
+		await waitFor(() => {
+			expect(screen.getByRole('option', { name: 'host-400' })).toHaveAttribute('data-highlighted');
+		});
+		await waitFor(() => {
+			expect(onRenderedItemsChange.mock.lastCall?.[0].slice(0, 3)).toEqual([
+				'host-400',
+				'host-200',
+				'host-001',
+			]);
+		});
+
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+
+		expect(onChange).toHaveBeenLastCalledWith(['host-400', 'host-200', 'host-001']);
+	});
+
 	it('shows the loading row in place of the list', async () => {
 		render(
 			<Combobox

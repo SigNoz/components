@@ -100,6 +100,9 @@ exports[`Combobox type error messages > prints a message that names the constrai
         Property 'removeDisabledTooltip' is missing in type '{ type: "item"; value: string; label: string; removeDisabled: true; }' but required in type '{ removeDisabled: boolean; removeDisabledTooltip: ReactNode; }'.",
   "rows > rejects a row with no type > every row carries \`type\`": "TS2322: Type '{ value: string; label: string; }' is not assignable to type 'ComboboxItemType'.
     Type '{ value: string; label: string; }' is missing the following properties from type 'ComboboxGroupItemType': type, items",
+  "selectedFirst > is rejected without multiple > a single combobox opens on its one selected row": "TS2322: Type '{ selectedFirst: true; placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; }' is not assignable to type 'IntrinsicAttributes & (ComboboxProps & Record<never, never> & RefAttributes<HTMLElement>)'.
+    Type '{ selectedFirst: true; placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; }' is not assignable to type '(IntrinsicAttributes & Pick<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "id"> & ... 4 more ... & RefAttributes<...>) | (IntrinsicAttributes & ... 5 more ... & RefAttributes<...>)'.
+      Property 'multiple' is missing in type '{ selectedFirst: true; placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; }' but required in type 'ComboboxMultipleProps'.",
   "value > rejects a string with multiple > a multiple combobox holds an array": "TS2322: Type '{ placeholder: string; searchInputProps: { placeholder: string; }; multiple: true; items: ComboboxItemType[]; value: string; }' is not assignable to type 'IntrinsicAttributes & (ComboboxProps & Record<never, never> & RefAttributes<HTMLElement>)'.
     Types of property 'value' are incompatible.
       Type 'string' is not assignable to type 'string[]'.",
