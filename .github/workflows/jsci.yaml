@@ -151,7 +151,7 @@ jobs:
   test:
     # The ruleset on main requires a check named `test`, and a matrix job reports one per version.
     needs: test-react
-    if: always() && github.event_name != 'pull_request_target'
+    if: ${{ !cancelled() && github.event_name != 'pull_request_target' }}
     runs-on: ubuntu-latest
     steps:
       - name: every-react-version-passed
