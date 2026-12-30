@@ -177,15 +177,23 @@ describe.each(['whole', 'part'] as const)('Combobox allItem, %s list', (list) =>
 		expect(onChange.mock.calls).toEqual([[['returns', 'refunds']]]);
 	});
 
-	it('leaves only the text createOnBlur adds while on', async () => {
+	it.each(['returns', 'cart'])('stays on when the user leaves over the text %s', async (text) => {
 		render(<Harness list={list} items={ALL_ROWS} initial={[ALL]} createOnBlur />);
 		await open();
-		await userEvent.keyboard('returns');
+		await userEvent.keyboard(text);
 		await userEvent.tab();
-
 		await waitFor(() => {
-			expect(onChange.mock.calls).toEqual([[['returns']]]);
+			expect(screen.queryByRole('listbox')).toBeNull();
 		});
+		// Long enough for an add from the blur that follows the close to have happened.
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(onChange).not.toHaveBeenCalled();
+		expect(trigger()).toHaveTextContent(/^All$/);
+
+		await open();
+
+		expect(searchInput()).toHaveValue('');
 	});
 
 	it('leaves only the row a typed text names while on', async () => {
@@ -294,29 +302,118 @@ describe.each(['whole', 'part'] as const)('Combobox allItem, %s list', (list) =>
 		expect(onChange.mock.calls).toEqual([[[]]]);
 	});
 
-	it('is hidden while the search row has a query', async () => {
+	it('is hidden while the query matches neither its label nor its displayValue', async () => {
 		render(<Harness list={list} initial={[ALL]} />);
 		await open();
-		await userEvent.keyboard('c');
+		await userEvent.keyboard('k');
 
 		expect(screen.queryByRole('option', { name: 'All services' })).toBeNull();
-		expect(option('cart')).toBeInTheDocument();
+		expect(option('checkout')).toBeInTheDocument();
 
 		await userEvent.keyboard('{Backspace}');
 
-		expect(allRow()).toBeInTheDocument();
+		expect(screen.getAllByRole('option')[0]).toBe(allRow());
 	});
 
-	it('does not offer its value as one to create', async () => {
-		render(<Harness list={list} />);
+	it.each(['ll serv', 'every one', 'ÀLL'])('is the last row for the query %s', async (query) => {
+		const items = [row('ll services'), row('every one'), row('all')];
+		render(
+			<Harness
+				list={list}
+				items={items}
+				allItem={{ value: ALL, label: 'All services', displayValue: 'Every one' }}
+			/>,
+		);
 		await open();
-		await userEvent.keyboard(ALL.toUpperCase());
+		await userEvent.keyboard(query);
 
-		expect(screen.queryByTestId('services-create')).toBeNull();
+		const options = screen.getAllByRole('option');
+
+		expect(options.length).toBeGreaterThan(1);
+		expect(options.at(-1)).toBe(allRow());
+		expect(allRow().previousElementSibling).toHaveAttribute('data-slot', 'combobox-separator');
+	});
+
+	it('is never what Enter picks while another row matches', async () => {
+		render(<Harness list={list} items={[row('wallet'), row('small')]} />);
+		await open();
+		await userEvent.keyboard('al');
+
+		expect(allRow()).toBeInTheDocument();
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(onChange).not.toHaveBeenCalledWith([ALL]);
+	});
+
+	it.each(['all SERVICES', ' all ', ALL.toUpperCase()])(
+		'is not offered as a value to create for the text "%s"',
+		async (text) => {
+			render(<Harness list={list} />);
+			await open();
+			await userEvent.keyboard(text);
+
+			expect(screen.queryByTestId('services-create')).toBeNull();
+		},
+	);
+
+	it.each(['all SERVICES', ' all ', ALL.toUpperCase()])(
+		'turns on when createSeparators splits "%s" off',
+		async (text) => {
+			render(<Harness list={list} initial={['cart']} createSeparators={[',']} />);
+			await open();
+			await userEvent.paste(`returns,${text}`);
+
+			expect(onChange.mock.calls).toEqual([[[ALL]]]);
+			expect(trigger()).toHaveTextContent(/^All$/);
+		},
+	);
+
+	it('turns on when the user leaves over its label with createOnBlur', async () => {
+		render(<Harness list={list} createOnBlur />);
+		await open();
+		await userEvent.keyboard('All services');
+		await userEvent.tab();
+
+		await waitFor(() => {
+			expect(onChange.mock.calls).toEqual([[[ALL]]]);
+		});
+	});
+
+	it('leaves a row of items its own text', async () => {
+		render(<Harness list={list} items={[...SERVICES, row('all')]} createSeparators={[',']} />);
+		await open();
+		await userEvent.paste('all,');
+
+		expect(onChange.mock.calls).toEqual([[['all']]]);
 	});
 });
 
 describe('Combobox allItem over the whole list', () => {
+	it('is picked by its label and Enter, with nothing else to match', async () => {
+		render(<Harness />);
+		await open();
+		await userEvent.keyboard('All services');
+
+		expect(screen.getAllByRole('option')).toEqual([allRow()]);
+		expect(screen.queryByTestId('services-empty')).toBeNull();
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange.mock.calls).toEqual([[[ALL]]]);
+		expect(searchInput()).toHaveValue('');
+	});
+
+	it('is not found by a query while there is nothing to select', async () => {
+		render(<Harness items={[]} noContent="No services" />);
+		await open();
+		await userEvent.keyboard('All services');
+
+		expect(screen.getByText('No services')).toBeInTheDocument();
+		expect(screen.queryAllByRole('option')).toHaveLength(0);
+	});
+
 	it('draws every row ticked, and unticks one into every other row in list order', async () => {
 		render(<Harness initial={[ALL]} items={[...SERVICES, DISABLED, row('search')]} />);
 		await open();
@@ -334,7 +431,7 @@ describe('Combobox allItem over the whole list', () => {
 		await open();
 		await userEvent.keyboard('c');
 
-		expect(screen.getAllByRole('option', { selected: true })).toHaveLength(2);
+		expect(ticked()).toEqual(['checkout', 'cart', 'All services']);
 
 		await userEvent.click(option('cart'));
 
@@ -407,6 +504,18 @@ describe('Combobox allItem over the whole list', () => {
 });
 
 describe('Combobox allItem over a part of the list', () => {
+	it('is found by its label when the server answers with no row', async () => {
+		render(<Harness list="part" items={[]} />);
+		await open();
+		await userEvent.keyboard('All services');
+
+		expect(screen.queryByTestId('services-empty')).toBeNull();
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange.mock.calls).toEqual([[[ALL]]]);
+	});
+
 	it('draws the rows unticked, and picks the one pressed', async () => {
 		render(<Harness list="part" initial={[ALL]} />);
 		await open();
@@ -715,6 +824,17 @@ describe('Combobox allItem value', () => {
 		await close();
 
 		expect(onAfterChange.mock.calls).toEqual([[[ALL]]]);
+	});
+
+	it('warns once about an empty value, which can never be on', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const { rerender } = render(<Harness allItem={{ value: '', label: 'All services' }} />);
+		rerender(<Harness allItem={{ value: '', label: 'All services' }} />);
+
+		expect(warn.mock.calls).toEqual([
+			['Combobox: `allItem.value` is empty, so the row can never be on.'],
+		]);
+		warn.mockRestore();
 	});
 
 	it('works uncontrolled', async () => {

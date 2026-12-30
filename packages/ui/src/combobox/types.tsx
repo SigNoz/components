@@ -306,7 +306,10 @@ export type ComboboxAllItemType = {
 	/**
 	 * What `value` and `onChange` carry while the row is on, alone: `['__all__']`.
 	 *
-	 * @note Unique across `items`. It cannot be created with `allowCreate`.
+	 * @note Unique across `items`. It cannot be created with `allowCreate`, and neither can the text of
+	 * the label or the `displayValue`: typed text that names the row turns it on.
+	 *
+	 * @note An empty string is no value, so the row could never be on. It logs a warning.
 	 */
 	value: string;
 	/**
@@ -499,7 +502,11 @@ type ComboboxMultipleShared = {
 	 *
 	 * @note A `removeDisabled` row stays selected whatever turns this off.
 	 *
-	 * @note Hidden while the search row has a query.
+	 * @note A query that matches its label or `displayValue` lists it after the other matches, so
+	 * `Enter` picks it only when nothing else matches. Any other query hides it.
+	 *
+	 * @note Pass it from the first render. Adding or removing it later remounts the trigger, which
+	 * drops its focus.
 	 */
 	allItem?: ComboboxAllItemType;
 };
@@ -715,6 +722,8 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * @note Requires `allowCreate`.
 		 *
 		 * @note With `multiple` the text is added to the values. Without it the text replaces the value.
+		 *
+		 * @note Adds nothing while `allItem` is on: the text would replace every value.
 		 *
 		 * @note `onChange` runs before `onBlur`, so a form that validates on blur sees the new value.
 		 *

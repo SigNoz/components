@@ -131,8 +131,10 @@ export function ComboboxPopup({
 	const ignoresHeldEnterRef = useRef(false);
 	const incompleteId = useId();
 	const isSearching = searchInputProps.loading === true;
-	// The "all" row is not one of the rows, so a list with nothing else in it is still empty.
-	const isOnlyAllRow = entries.length === 1 && entries[0]?.kind === 'all';
+	// The "all" row is not one of the rows, so a list with nothing else in it is still empty, unless
+	// it is what the query found.
+	const [firstEntry] = entries;
+	const isOnlyAllRow = entries.length === 1 && firstEntry?.kind === 'all' && !firstEntry.found;
 	const isListEmpty = entries.length === 0 || isOnlyAllRow;
 	const shownError = loading || isSearching ? undefined : loadError;
 

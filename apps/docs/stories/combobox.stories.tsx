@@ -827,6 +827,18 @@ const POPUP_CELLS: PopupCell[] = [
 		},
 	},
 	{
+		id: 'popup-all-item-search',
+		title: 'allItem, searched',
+		note: (
+			<>
+				A query that matches its label or <code>displayValue</code> lists the row after the other
+				matches, so <code>Enter</code> does not select everything by accident.
+			</>
+		),
+		props: { ...ALL_ITEM_PROPS, defaultValue: ['cart'] },
+		query: 'se',
+	},
+	{
 		id: 'popup-search-metadata',
 		title: 'searchMetadata',
 		note: (

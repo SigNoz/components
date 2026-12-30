@@ -14,6 +14,7 @@ import {
 	useState,
 } from 'react';
 import { toCssLength } from '../lib/css-length.js';
+import { toSearchText } from '../lib/search-text.js';
 import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { fieldGroupTriggerAria, useFieldContext } from '../lib/field-context.js';
@@ -32,6 +33,7 @@ import { useKnownOptions } from './use-known-options.js';
 import { useSelectionDraft } from './use-selection-draft.js';
 import {
 	addTypedValues,
+	allItemNames,
 	buildComboboxEntries,
 	type ComboboxBaseValue,
 	flattenComboboxOptions,
@@ -103,6 +105,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 		const allItem = multiple ? allItemProp : undefined;
 		const allValue = allItem?.value;
+		const allLabelText = toSearchText(allItem?.label);
+		const allDisplayValue = allItem?.displayValue;
+		const allNames = useMemo(
+			() => allItemNames(allLabelText, allDisplayValue),
+			[allLabelText, allDisplayValue],
+		);
 
 		const addsOnLeave = allowCreate !== false && createOnBlur;
 		const splitsTyped =
@@ -207,8 +215,19 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
 					lock: singleLock,
 					allValue,
+					allNames,
 				}),
-			[items, options, rowQuery, filter, selectedValues, allowCreate, singleLock, allValue],
+			[
+				items,
+				options,
+				rowQuery,
+				filter,
+				selectedValues,
+				allowCreate,
+				singleLock,
+				allValue,
+				allNames,
+			],
 		);
 		const flatOptions = useMemo(() => flattenComboboxOptions(entries), [entries]);
 		const baseItems = useMemo(
@@ -247,6 +266,14 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 		}, [dropsPrefix]);
 
+		const isAllValueEmpty = allValue === '';
+
+		useEffect(() => {
+			if (isAllValueEmpty) {
+				console.warn('Combobox: `allItem.value` is empty, so the row can never be on.');
+			}
+		}, [isAllValueEmpty]);
+
 		function changeQuery(next: string): void {
 			typedTextRef.current = next;
 			setQuery(next);
@@ -269,9 +296,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		function addTyped(texts: readonly string[]): void {
 			if (multiple) {
 				const startValues = isAllOn ? [] : selectedValues;
-				const nextValues = addTypedValues(startValues, texts, items, options, allValue);
+				const nextValues = addTypedValues(startValues, texts, items, options, allValue, allNames);
 
-				if (nextValues.length > startValues.length) {
+				if (allValue !== undefined && nextValues.includes(allValue)) {
+					if (!isAllOn) {
+						commit([allValue]);
+					}
+				} else if (nextValues.length > startValues.length) {
 					commit(isAllOn ? replaceAll(nextValues, options) : nextValues);
 				}
 			} else if (singleLock === undefined) {
@@ -320,8 +351,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			changeQuery(next);
 		}
 
+		// While the "all" row is on, one more value adds nothing, and a text left half typed must not
+		// replace everything.
 		function addTypedOnLeave(): void {
-			if (addsOnLeave && !isInert && typedTextRef.current !== '') {
+			if (addsOnLeave && !isAllOn && !isInert && typedTextRef.current !== '') {
 				const text = typedTextRef.current;
 				addTyped(
 					separators === undefined
@@ -724,7 +757,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `allItem.value`, and `value` holds nothing else while it is on. The trigger then shows its
  * `displayValue`, or its label, as text. Every row is drawn ticked, and pressing one reports every
  * other row that is not `disabled`. With `searchInputProps.filter: false` the rows are drawn
- * unticked, and pressing one picks it alone. A `removeDisabled` row stays selected either way.
+ * unticked, and pressing one picks it alone. A `removeDisabled` row stays selected either way. A
+ * query that matches the row's label or `displayValue` moves it under the other matches, and any
+ * other query hides it.
  *
  * `onAfterChange` runs once when a change ends: as the popup closes over a selection that differs
  * from the one it opened with, or right after `onChange` while the popup is closed. With it, a
