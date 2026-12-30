@@ -1,0 +1,7 @@
+change_type: feature
+component: combobox
+note: "The chips of a multiple `Combobox` can be walked, copied, cut and removed from the keyboard."
+subtext: |
+  Arrow keys walk the chips of the closed field, `Shift` selects, and `Ctrl+A` selects every value.
+  The copied text pastes back as the same values into a `Combobox` with `createSeparators={[',']}`.
+prs: []

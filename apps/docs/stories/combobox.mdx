@@ -331,7 +331,8 @@ unless `selectedFirst` holds it.
 ## Clearing
 
 `allowClear` shows a clear button over the chevron while the pointer is over a combobox that has a
-value. `Delete` and `Backspace` on the focused trigger clear it too.
+value. `Delete` and `Backspace` on the focused trigger clear it too, unless a chip is active: see
+[Keyboard](#keyboard).
 
 ## Search
 
@@ -430,7 +431,7 @@ With `allowCreate`, two props create values without picking the row. `createOnBl
 in the search row when the user leaves the field, and `Escape` discards it. Without `multiple`, the
 text replaces the value. `createSeparators`, which needs `multiple`, splits typed or pasted text on
 any of its strings and adds every part, the last one included. Put a value in double quotes to keep
-a separator in it.
+a separator in it, and write a quote inside them twice.
 
 ```tsx
 <Combobox
@@ -573,6 +574,25 @@ field spread onto `ComboboxField`.
 - With `allowOnly`, `Alt+Enter` selects the highlighted row and nothing else.
 - `Escape` closes the popup and gives the focus back to the trigger. Inside a `Dialog`, it closes
   only the popup.
+
+On the closed trigger of a multiple combobox, the keys also work on the chips. The focus stays on the
+trigger, and a screen reader hears what changed.
+
+| Key                       | Result                                                                  |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `ArrowLeft`, `ArrowRight` | Walk the shown chips, from the last one. Swapped right to left          |
+| `Home`, `End`             | First and last shown chip, once one is active                           |
+| `Shift` with those        | Selects from where it started                                           |
+| `Ctrl+A`                  | Selects every value, the ones behind `+N` included                      |
+| `Delete`, `Backspace`     | Remove the active or selected chips in one `onChange`. Locked ones stay |
+| `Ctrl+C`                  | Copies the selected values, or every value with none selected           |
+| `Ctrl+X`                  | Copies the selected values, then removes them                           |
+| `Escape`                  | Drops the selection, and leaves a `Dialog` around it open               |
+
+On a Mac, `Cmd` does the same as `Ctrl`. The copied text is each `value`, joined with `, `, with a value
+that holds a comma in double quotes. Pasted into a combobox with `createSeparators={[',']}` and
+`allowCreate`, it gives the same values. Safari copies only on `https`. With `readOnly`, walking and
+copying work and removing does not.
 
 ## Large lists
 

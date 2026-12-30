@@ -30,10 +30,12 @@ import {
 	COMBOBOX_SELECTED_GROUP_LABEL,
 } from './constants.js';
 import styles from './combobox.module.scss';
+import { selectedValueText } from './labels.js';
 import { ComboboxPopup } from './subcomponents/combobox-popup.js';
 import { ComboboxTrigger } from './subcomponents/combobox-trigger.js';
 import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-rows.js';
 import type { ComboboxProps, ValidateComboboxProps } from './types.js';
+import { useChipSelection } from './use-chip-selection.js';
 import { useKnownOptions } from './use-known-options.js';
 import { useSelectionDraft } from './use-selection-draft.js';
 import {
@@ -57,6 +59,7 @@ import {
 	splitTypedText,
 	toggledValue,
 	unquoteTypedQuery,
+	valuesWithChip,
 } from './utils.js';
 
 type HeldOrder = { open: boolean; values: readonly string[] | null };
@@ -738,14 +741,28 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			hasErasedQueryRef.current = false;
 		}
 
-		function handleChipRemove(removed: string): void {
-			const nextValues = selectedValues.filter((entry) => entry !== removed);
+		function removeValues(removed: readonly string[]): void {
+			const nextValues = selectedValues.filter((entry) => !removed.includes(entry));
 
 			dropKeptValues(nextValues);
 			commit(nextValues);
 		}
 
+		const chips = useChipSelection({
+			enabled: multiple && !disabled && !open && !isAllOn,
+			values: selectedValues,
+			shownCount: valuesWithChip(selectedValues, maxDisplayedPills).length,
+			locked,
+			canRemove: !readOnly,
+			getText: (entry) => selectedValueText(entry, options),
+			onRemove: removeValues,
+		});
+
 		function handleTriggerKeyDown(event: KeyboardEvent<HTMLElement>): void {
+			if (chips.handleKeyDown(event)) {
+				return;
+			}
+
 			if (
 				allowClear &&
 				!isInert &&
@@ -881,9 +898,22 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 							readOnlyTooltip={readOnlyTooltip}
 							loading={loading}
 							testId={testId}
-							onRemove={handleChipRemove}
+							chipSelection={chips.selection}
+							onRemove={(removed) => removeValues([removed])}
 							onKeyDown={handleTriggerKeyDown}
+							onCopy={chips.handleCopy}
+							onCut={chips.handleCut}
+							onChipsLeave={chips.clear}
 						/>
+						{multiple && (
+							<span
+								data-slot="combobox-announcer"
+								aria-live="polite"
+								className={styles['combobox__announcer']}
+							>
+								{chips.announcement}
+							</span>
+						)}
 						{showClear && (
 							<BaseCombobox.Clear
 								data-slot="combobox-clear"
@@ -1031,6 +1061,16 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `Esc` closes and returns the focus to the trigger. With `allowClear`, `Delete` and `Backspace`
  * on the trigger clear the value. With `allowOnly`, `Alt+Enter` selects the highlighted row alone.
  *
+ * On the closed trigger of a multiple combobox, `ArrowLeft` and `ArrowRight` walk the shown chips,
+ * and `Home` and `End` jump to the first and last one. `Shift` with those selects, and `Ctrl+A`
+ * selects every value, the ones behind `+N` included. `Delete` and `Backspace` remove the active or
+ * selected chips in one `onChange` and keep the locked ones. `Esc` drops the selection. The focus
+ * stays on the trigger, and a polite live region says what changed.
+ *
+ * `Ctrl+C` copies the selected values, or every value with none selected, and `Ctrl+X` cuts the
+ * selected ones. The text is each `value`, joined with `, `, and `createSeparators={[',']}` reads it
+ * back as the same values. Safari copies only on `https`.
+ *
  * ### Disabled, read-only, invalid and loading
  *
  * `disabled` and `readOnly` keep the popup closed and hide the clear and chip remove buttons. The
@@ -1113,9 +1153,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | `combobox-trigger` | always, the field. `data-popup-open`, `data-disabled` and `data-readonly` as they apply |
  * | `combobox-value`, `combobox-placeholder` | inside a single trigger, one of the two. Inside a multiple one, `combobox-value` while `allItem` is on and `combobox-placeholder` with no values |
  * | `combobox-value-prefix` | inside a single trigger, when the selected row has a `prefix` and there is no `displayValue` prop |
- * | `combobox-chips`, `combobox-chip`, `combobox-chip-remove`, `combobox-chip-overflow` | inside a multiple trigger with values, except while `allItem` is on |
+ * | `combobox-chips`, `combobox-chip`, `combobox-chip-remove`, `combobox-chip-overflow` | inside a multiple trigger with values, except while `allItem` is on. A chip has `data-active` and `data-selected` from the keyboard |
  * | `combobox-chip-overflow-item` | in the tooltip of the `+N` chip, one per name and one for the count of the rest |
  * | `combobox-icon`, `combobox-spinner` | the trailing glyph of the trigger, the spinner while `loading` |
+ * | `combobox-announcer` | with `multiple`, the live region for the chip keys |
  * | `combobox-clear` | with `allowClear` and a value, while the combobox is usable |
  * | `combobox-positioner`, `combobox-popup` | while the popup is open |
  * | `combobox-search`, `combobox-search-input`, `combobox-search-prefix`, `combobox-search-suffix` | the search row, the suffix only when given |

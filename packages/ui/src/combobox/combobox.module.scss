@@ -11,6 +11,9 @@
   --combobox-internal-chip-label: var(--combobox-chip-color, var(--combobox-chip-label));
   --combobox-internal-chip-remove-icon: var(--combobox-chip-remove-color, var(--combobox-chip-remove-icon));
   --combobox-internal-chip-remove-icon-hover: var(--combobox-chip-remove-hover-color, var(--combobox-chip-remove-icon-hover));
+  --combobox-internal-chip-active-ring: var(--combobox-chip-active-outline-color, var(--combobox-trigger-focus-ring));
+  --combobox-internal-chip-selected-background: var(--combobox-chip-selected-background-color, var(--combobox-item-control-checked-background));
+  --combobox-internal-chip-selected-label: var(--combobox-chip-selected-color, var(--combobox-item-control-checked-foreground));
   --combobox-internal-chip-block-size: var(--combobox-chip-block-size, 1.25rem);
   // The space a 2rem trigger leaves above and below one row of chips. A trigger with chips keeps it
   // on the inline start too, so the chips sit as far from the left edge as from the top one.
@@ -250,6 +253,27 @@
   letter-spacing: var(--combobox-chip-letter-spacing, var(--label-small-400-letter-spacing));
   text-transform: var(--combobox-chip-text-transform, var(--label-small-400-text-transform));
   white-space: var(--combobox-chip-white-space, nowrap);
+
+  // Re-points the pairs, so the remove button and the ring stay readable on the fill.
+  &[data-selected] {
+    --combobox-internal-chip-background: var(--combobox-internal-chip-selected-background);
+    --combobox-internal-chip-label: var(--combobox-internal-chip-selected-label);
+    --combobox-internal-chip-remove-icon: var(--combobox-internal-chip-selected-label);
+    --combobox-internal-chip-remove-icon-hover: var(--combobox-internal-chip-selected-label);
+    --combobox-internal-chip-active-ring: var(--combobox-internal-chip-selected-label);
+  }
+
+  &[data-active] {
+    outline-width: var(--combobox-chip-active-outline-width, 1px);
+    outline-style: var(--combobox-chip-active-outline-style, solid);
+    outline-color: var(--combobox-internal-chip-active-ring);
+    outline-offset: var(--combobox-chip-active-outline-offset, -1px);
+  }
+
+  // Off the edge, where a ring in the label colour would blend into a light field.
+  &[data-active][data-selected] {
+    outline-offset: var(--combobox-chip-active-selected-outline-offset, -2px);
+  }
 }
 
 .combobox__chip-label {
@@ -326,6 +350,18 @@
   &:hover {
     color: var(--combobox-internal-chip-remove-icon-hover);
   }
+}
+
+.combobox__announcer {
+  position: var(--combobox-announcer-position, absolute);
+  inline-size: var(--combobox-announcer-inline-size, 1px);
+  block-size: var(--combobox-announcer-block-size, 1px);
+  margin: var(--combobox-announcer-margin, -1px);
+  padding: var(--combobox-announcer-padding, 0);
+  overflow: var(--combobox-announcer-overflow, hidden);
+  clip-path: var(--combobox-announcer-clip-path, inset(50%));
+  white-space: var(--combobox-announcer-white-space, nowrap);
+  border: var(--combobox-announcer-border, 0);
 }
 
 .combobox__positioner {
@@ -742,6 +778,19 @@
       --combobox-unstyled-forced-colors-border-color,
       Canvas
     );
+  }
+
+  // The fill of a selected chip is gone here, so the outline says it, thicker on the active one.
+  .combobox__chip[data-active],
+  .combobox__chip[data-selected] {
+    outline-width: var(--combobox-chip-selected-forced-colors-outline-width, 1px);
+    outline-style: var(--combobox-chip-selected-forced-colors-outline-style, solid);
+    outline-color: var(--combobox-chip-selected-forced-colors-outline-color, Highlight);
+    outline-offset: var(--combobox-chip-active-outline-offset, -1px);
+  }
+
+  .combobox__chip[data-active] {
+    outline-width: var(--combobox-chip-active-forced-colors-outline-width, 2px);
   }
 }
 

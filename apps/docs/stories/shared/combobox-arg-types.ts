@@ -121,7 +121,7 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 	allowClear: {
 		control: 'boolean',
 		description:
-			'Shows a clear button over the chevron while the pointer is over a combobox with a value. `Delete` and `Backspace` on the trigger clear it too.',
+			'Shows a clear button over the chevron while the pointer is over a combobox with a value. `Delete` and `Backspace` on the trigger clear it too, unless a chip is active.',
 		table: {
 			category: 'Behavior',
 			type: { summary: 'boolean' },

@@ -2,6 +2,7 @@ import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { ChevronDown } from '@signozhq/icons';
 import {
 	type AriaAttributes,
+	type ClipboardEvent,
 	forwardRef,
 	type KeyboardEvent,
 	type ReactNode,
@@ -17,9 +18,10 @@ import {
 	hasTooltipContent,
 	type TooltipContentStackEntry,
 } from '../../tooltip/tooltip-content-stack-context.js';
-import { COMBOBOX_EMPTY_LABEL } from '../constants.js';
 import styles from '../combobox.module.scss';
+import { displayedLabel, selectedValueLabel } from '../labels.js';
 import type { ComboboxAllItemType, ComboboxOptionItemType } from '../types.js';
+import type { ChipSelection } from '../use-chip-selection.js';
 import { isAllSelected } from '../utils.js';
 import { ComboboxChips } from './combobox-chips.js';
 
@@ -44,15 +46,16 @@ export type ComboboxTriggerProps = {
 	readOnlyTooltip: ReactNode;
 	loading: boolean;
 	testId: string | undefined;
+	chipSelection: ChipSelection;
 	onRemove: (value: string) => void;
 	onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+	onCopy: (event: ClipboardEvent<HTMLElement>) => void;
+	onCut: (event: ClipboardEvent<HTMLElement>) => void;
+	/**
+	 * Called when the user presses the field or the focus leaves it.
+	 */
+	onChipsLeave: () => void;
 };
-
-function displayedLabel(row: ComboboxAllItemType | ComboboxOptionItemType): ReactNode {
-	const label = row.displayValue ?? row.label;
-
-	return hasRenderableContent(label) ? label : COMBOBOX_EMPTY_LABEL;
-}
 
 /**
  * The field: the selected row's prefix and value, or the chips, the trailing glyph, and the
@@ -80,19 +83,13 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 			readOnlyTooltip,
 			loading,
 			testId,
+			chipSelection,
 			onRemove,
 			onKeyDown,
+			onCopy,
+			onCut,
+			onChipsLeave,
 		} = props;
-
-		function resolveLabel(selected: string): ReactNode {
-			const option = options.get(selected);
-
-			if (option === undefined) {
-				return selected;
-			}
-
-			return displayedLabel(option);
-		}
 
 		const selected = values[0];
 		// The "all" row is one value, so it reads as text in a multiple combobox too.
@@ -105,7 +102,7 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 					? displayValue(selected === undefined ? undefined : options.get(selected))
 					: selected === undefined
 						? undefined
-						: resolveLabel(selected);
+						: selectedValueLabel(selected, options);
 		const hasValue = hasChips ? values.length > 0 : hasRenderableContent(textContent);
 		// The `displayValue` prop decides the whole trigger, so it drops the row's prefix too.
 		const prefix =
@@ -146,7 +143,7 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 			hasValue ? (
 				<ComboboxChips
 					values={values}
-					resolveLabel={resolveLabel}
+					selection={chipSelection}
 					maxDisplayed={maxDisplayedPills}
 					options={options}
 					removable={!disabled && !readOnly}
@@ -185,6 +182,10 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 				data-readonly={readOnly || undefined}
 				className={styles['combobox__trigger']}
 				onKeyDown={onKeyDown}
+				onCopy={onCopy}
+				onCut={onCut}
+				onPointerDown={onChipsLeave}
+				onBlur={onChipsLeave}
 				{...(testId === undefined ? {} : { 'data-testid': testId })}
 			>
 				{prefix !== undefined && (

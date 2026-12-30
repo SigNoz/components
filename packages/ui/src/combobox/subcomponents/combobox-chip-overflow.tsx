@@ -23,6 +23,10 @@ export type ComboboxChipOverflowProps = {
 	 */
 	isInert: boolean;
 	/**
+	 * True while every value is selected from the keyboard, the hidden ones included.
+	 */
+	selected: boolean;
+	/**
 	 * True while the trigger shows a disabled or read-only reason.
 	 */
 	triggerHasReason: boolean;
@@ -37,6 +41,7 @@ export type ComboboxChipOverflowProps = {
 export function ComboboxChipOverflow({
 	hidden,
 	isInert,
+	selected,
 	triggerHasReason,
 	testId,
 }: ComboboxChipOverflowProps): ReactNode {
@@ -84,6 +89,7 @@ export function ComboboxChipOverflow({
 				role="img"
 				aria-label={`${hidden.length} more selected`}
 				data-slot="combobox-chip-overflow"
+				data-selected={selected || undefined}
 				className={cn(styles['combobox__chip'], styles['combobox__chip-overflow'])}
 				data-testid={testId}
 			>

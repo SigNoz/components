@@ -5,9 +5,24 @@
  *
  * | Token | Default |
  * |-------|---------|
+ * | `--combobox-announcer-block-size` | `1px` |
+ * | `--combobox-announcer-border` | `0` |
+ * | `--combobox-announcer-clip-path` | `inset(50%)` |
+ * | `--combobox-announcer-inline-size` | `1px` |
+ * | `--combobox-announcer-margin` | `-1px` |
+ * | `--combobox-announcer-overflow` | `hidden` |
+ * | `--combobox-announcer-padding` | `0` |
+ * | `--combobox-announcer-position` | `absolute` |
+ * | `--combobox-announcer-white-space` | `nowrap` |
  * | `--combobox-background` | `-` |
  * | `--combobox-border` | `-` |
  * | `--combobox-box-sizing` | `border-box` |
+ * | `--combobox-chip-active-forced-colors-outline-width` | `2px` |
+ * | `--combobox-chip-active-outline-color` | `var(--combobox-trigger-focus-ring)` |
+ * | `--combobox-chip-active-outline-offset` | `-1px` |
+ * | `--combobox-chip-active-outline-style` | `solid` |
+ * | `--combobox-chip-active-outline-width` | `1px` |
+ * | `--combobox-chip-active-selected-outline-offset` | `-2px` |
  * | `--combobox-chip-align-items` | `center` |
  * | `--combobox-chip-background` | `-` |
  * | `--combobox-chip-background-color` | `var(--combobox-chip-background)` |
@@ -56,6 +71,11 @@
  * | `--combobox-chip-remove-justify-content` | `center` |
  * | `--combobox-chip-remove-margin` | `0` |
  * | `--combobox-chip-remove-padding` | `0` |
+ * | `--combobox-chip-selected-background-color` | `var(--combobox-item-control-checked-background)` |
+ * | `--combobox-chip-selected-color` | `var(--combobox-item-control-checked-foreground)` |
+ * | `--combobox-chip-selected-forced-colors-outline-color` | `Highlight` |
+ * | `--combobox-chip-selected-forced-colors-outline-style` | `solid` |
+ * | `--combobox-chip-selected-forced-colors-outline-width` | `1px` |
  * | `--combobox-chip-text-transform` | `var(--label-small-400-text-transform)` |
  * | `--combobox-chip-white-space` | `nowrap` |
  * | `--combobox-chips-align-items` | `center` |
