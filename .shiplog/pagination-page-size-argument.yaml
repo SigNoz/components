@@ -1,0 +1,5 @@
+change_type: improvement
+component: pagination
+note: "`onPageChange` gets the page size as its second argument, so one handler can store the page and the size."
+subtext: "A setter whose second parameter is something else is now a type error when it is passed straight in. Wrap it: `(page) => setPage(page)`."
+prs: []

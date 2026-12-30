@@ -58,12 +58,12 @@ describe('Pagination compact', () => {
 		);
 
 		await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-		expect(onPageChange).toHaveBeenLastCalledWith(6);
+		expect(onPageChange).toHaveBeenLastCalledWith(6, 10);
 		expect(positionOf('p-total')).toBe('51 \u2014 60 of 100');
 
 		await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
 		await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
-		expect(onPageChange).toHaveBeenLastCalledWith(4);
+		expect(onPageChange).toHaveBeenLastCalledWith(4, 10);
 	});
 
 	it('hides Previous and the divider on the first page, and keeps their space', () => {

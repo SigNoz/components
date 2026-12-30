@@ -83,9 +83,9 @@ function ControlledPagination({
 		<Pagination
 			{...props}
 			current={page}
-			onPageChange={(next) => {
+			onPageChange={(next, nextSize) => {
 				setPage(next);
-				onPageChange?.(next);
+				onPageChange?.(next, nextSize);
 			}}
 			pageSize={size}
 			onPageSizeChange={(next) => {
@@ -481,7 +481,7 @@ async function expectPageSizePick(canvas: Canvas): Promise<void> {
 	await userEvent.click(within(listbox).getByRole('option', { name: 'Auto (25)' }));
 
 	await waitFor(() => expect(onPageSizeChange).toHaveBeenCalledWith(25));
-	await expect(onPageChange).toHaveBeenLastCalledWith(1);
+	await expect(onPageChange).toHaveBeenLastCalledWith(1, 25);
 	await waitFor(() => expect(positionOf(canvas, 'size-walk-total')).toBe('1 — 25 of 1,240 pods'));
 	await expect(pageButton(inBar, 1)).toHaveAttribute('aria-current', 'page');
 	await expect(selector).toHaveTextContent(/^25$/);

@@ -16,8 +16,8 @@ import { PaginationFrame } from './pagination-frame.js';
  * hides on page 1. Both keep their space, so the other button does not move.
  *
  * It takes the page and page size props, the page size selector, `align`, `disabled` and
- * `disabledTooltip` from `Pagination` with the same behavior. It has no `total`,
- * `showTotalLabel` or `variant`. There is no `className` or `style`.
+ * `disabledTooltip` from `Pagination` with the same behavior, so `onPageChange` gets the page size
+ * here too. It has no `total`, `showTotalLabel` or `variant`. There is no `className` or `style`.
  *
  * ### Asserting on it
  *

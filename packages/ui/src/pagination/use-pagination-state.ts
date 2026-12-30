@@ -16,7 +16,7 @@ type UsePaginationStateOptions = {
 	total: number | null;
 	current: number | undefined;
 	defaultCurrent: number | undefined;
-	onPageChange: ((page: number) => void) | undefined;
+	onPageChange: ((page: number, pageSize: number) => void) | undefined;
 	pageSize: number | undefined;
 	defaultPageSize: number | undefined;
 	onPageSizeChange: ((pageSize: number) => void) | undefined;
@@ -82,16 +82,16 @@ export function usePaginationState({
 
 	// A pagination that keeps its own page moves it into range while rendering, which re-renders
 	// before the commit, so the effect below has to be told through state.
-	const [correction, setCorrection] = useState<{ page: number } | null>(null);
+	const [correction, setCorrection] = useState<{ page: number; pageSize: number } | null>(null);
 
 	if (!isPageControlled && page !== internalPage) {
 		setInternalPage(page);
-		setCorrection({ page });
+		setCorrection({ page, pageSize });
 	}
 
 	useEffect(() => {
 		if (correction !== null) {
-			onPageChangeRef.current?.(correction.page);
+			onPageChangeRef.current?.(correction.page, correction.pageSize);
 		}
 	}, [correction]);
 
@@ -116,7 +116,7 @@ export function usePaginationState({
 			return;
 		}
 
-		onPageChangeRef.current?.(page);
+		onPageChangeRef.current?.(page, pageSize);
 	}, [isPageControlled, page, requestedPage, pageLimit, pageSize]);
 
 	function setPage(next: number): void {
@@ -124,7 +124,7 @@ export function usePaginationState({
 			setInternalPage(next);
 		}
 
-		onPageChange?.(next);
+		onPageChange?.(next, pageSize);
 	}
 
 	function setPageSize(next: number): void {
@@ -144,7 +144,7 @@ export function usePaginationState({
 			setInternalPage(1);
 		}
 
-		onPageChange?.(1);
+		onPageChange?.(1, next);
 	}
 
 	return { page, pageSize, total, pageCount, setPage, setPageSize };

@@ -57,7 +57,8 @@ import { formatRange } from './utils.js';
  *
  * ### Page size
  *
- * A new page size calls `onPageSizeChange` with the size, then `onPageChange` with `1`.
+ * A new page size calls `onPageSizeChange` with the size, then `onPageChange` with `1` and the
+ * size. Every `onPageChange` call gets the page size, so one handler can store both.
  *
  * ### Disabled
  *

@@ -2,9 +2,12 @@
 
 exports[`Pagination type error messages > prints a message that names the constraint that failed 1`] = `
 {
-  "Pagination props > rejects a handler with the wrong shape > \`onPageChange\` gets the page": "TS2322: Type '(page: string) => string' is not assignable to type '(page: number) => void'.
+  "Pagination props > rejects a handler with the wrong shape > \`onPageChange\` gets the page": "TS2322: Type '(page: string) => string' is not assignable to type '(page: number, pageSize: number) => void'.
     Types of parameters 'page' and 'page' are incompatible.
       Type 'number' is not assignable to type 'string'.",
+  "Pagination props > rejects a handler with the wrong shape > the second argument of \`onPageChange\` is the page size, wrap a setter that takes options": "TS2322: Type '(page: number, options?: { shallow: boolean; } | undefined) => void' is not assignable to type '(page: number, pageSize: number) => void'.
+    Types of parameters 'options' and 'pageSize' are incompatible.
+      Type 'number' is not assignable to type '{ shallow: boolean; }'.",
   "Pagination props > rejects a pageSizeOptions field that does not exist or has the wrong type > \`size\` is not a field of \`pageSizeOptions\`": "TS2353: Object literal may only specify known properties, and 'size' does not exist in type 'PaginationPageSizeOptions'.",
   "Pagination props > rejects a pageSizeOptions field that does not exist or has the wrong type > the label is a string": "TS2322: Type 'number' is not assignable to type 'string'.",
   "Pagination props > rejects a pageSizeOptions position outside start and end > \`right\` is \`end\`": "TS2322: Type '"right"' is not assignable to type 'PaginationPageSizePosition | undefined'.",

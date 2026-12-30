@@ -120,7 +120,19 @@ a positive integer, such as `0` or `2.5`, is dropped and warns the same way.
 ```
 
 A new page size goes back to page 1: the component calls `onPageSizeChange` with the size, then
-`onPageChange` with `1`.
+`onPageChange` with `1` and the size.
+
+`onPageChange` also gets the page size, so one handler can store both.
+
+```tsx
+<Pagination
+	total={1240}
+	current={page}
+	pageSize={pageSize}
+	pageSizeOptions
+	onPageChange={(nextPage, nextPageSize) => setPaging({ page: nextPage, pageSize: nextPageSize })}
+/>
+```
 
 `position` puts the selector before the page controls, with `start`, or after them, with `end`, the
 default.
