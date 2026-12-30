@@ -1085,13 +1085,18 @@ describe('Combobox selectedFirst', () => {
 		expect(layout()).toEqual(AS_GIVEN);
 	});
 
-	it('sits under the "all" row, and is off while that row is on', async () => {
+	it('sits under the "all" row, and stays when that row is turned on', async () => {
 		render(<Sorted initial={['rust', 'vue']} allItem={ALL} />);
 		await openCombobox();
 
 		expect(layout()).toEqual(['All tools', '-', ...LED_BY_RUST_AND_VUE]);
 
 		await press('All tools');
+
+		expect(layout()).toEqual(['All tools', '-', ...LED_BY_RUST_AND_VUE]);
+
+		await closePopup();
+		await openCombobox();
 
 		expect(layout()).toEqual(['All tools', '-', ...AS_GIVEN]);
 	});

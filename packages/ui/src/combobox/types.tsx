@@ -533,7 +533,7 @@ type ComboboxMultipleShared = {
 	 * @note The order is set on open. A row ticked later stays where it is until the next open, so no
 	 * row moves under the pointer.
 	 *
-	 * @note Not applied while the search row has a query, or while `allItem` is on.
+	 * @note Not applied while the search row has a query, or when the popup opens with `allItem` on.
 	 *
 	 * @default false
 	 */

@@ -562,29 +562,40 @@ function itemEntry(
 }
 
 /**
- * The rows of the `Selected` group: each of `leadValues` the list still knows, then the values picked
- * since that `items` does not have. Empty when none of `leadValues` is left.
+ * The rows of the `Selected` group: each of `leadValues` the list still knows, then the rest of
+ * `unlistedValues`, those `items` does not have. Empty when none of `leadValues` is left.
  */
 function selectedFirstEntries(
 	leadValues: readonly string[],
+	unlistedValues: readonly string[],
 	selected: ReadonlySet<string>,
 	inItems: ReadonlySet<string>,
 	options: ReadonlyMap<string, ComboboxOptionItemType>,
+	coveredByAll: boolean,
 ): ComboboxOptionEntry[] {
+	const unlisted = new Set(unlistedValues);
 	const toEntry = (value: string): ComboboxOptionEntry[] => {
 		const item = options.get(value);
 
 		if (item !== undefined && inItems.has(value)) {
-			return [itemEntry(item, selected, false, undefined)];
+			return [itemEntry(item, selected, coveredByAll, undefined)];
 		}
 
-		if (!selected.has(value)) {
+		if (!unlisted.has(value)) {
 			return [];
 		}
 
 		return item === undefined
 			? [{ kind: 'custom', key: `custom:${value}`, value }]
-			: [{ kind: 'remembered', key: `remembered:${value}`, value, item, selected: true }];
+			: [
+					{
+						kind: 'remembered',
+						key: `remembered:${value}`,
+						value,
+						item,
+						selected: selected.has(value),
+					},
+				];
 	};
 
 	const lead = new Set(leadValues);
@@ -594,9 +605,9 @@ function selectedFirstEntries(
 		return entries;
 	}
 
-	const pickedSince = [...selected].filter((value) => !lead.has(value) && !inItems.has(value));
+	const rest = unlistedValues.filter((value) => !lead.has(value) && !inItems.has(value));
 
-	return [...entries, ...pickedSince.flatMap(toEntry)];
+	return [...entries, ...rest.flatMap(toEntry)];
 }
 
 function groupEntry(
@@ -696,8 +707,12 @@ export function buildComboboxEntries({
 		inItems.add(row.value);
 	});
 
+	// A list a server filters can hold a part of the rows, so "every row but one" cannot be told.
+	const coveredByAll = isAllOn && filter;
 	const leadEntries =
-		trimmed === '' && !isAllOn ? selectedFirstEntries(leadValues, picked, inItems, options) : [];
+		trimmed === ''
+			? selectedFirstEntries(leadValues, unlistedValues, picked, inItems, options, coveredByAll)
+			: [];
 	const leadRows = new Set<string>(
 		leadEntries.flatMap(({ kind, value }) => (kind === 'item' ? [value] : [])),
 	);
@@ -707,8 +722,7 @@ export function buildComboboxEntries({
 			(row) => !leadRows.has(row.value) && matches(row),
 			shouldShowHints(items, query),
 			picked,
-			// A list a server filters can hold a part of the rows, so "every row but one" cannot be told.
-			isAllOn && filter,
+			coveredByAll,
 			lock,
 		),
 		isSeparatorEntry,
