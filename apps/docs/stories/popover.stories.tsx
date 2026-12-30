@@ -1021,6 +1021,8 @@ export const InsideDialog: Story = {
 		const [open, setOpen] = useState(true);
 		const threshold = usePopoverHandle();
 		const [picked, setPicked] = useState<string>();
+		const variables = usePopoverHandle();
+		const [link, setLink] = useState('');
 
 		return (
 			<div className={styles.roomBelow}>
@@ -1039,8 +1041,48 @@ export const InsideDialog: Story = {
 						<Hint>
 							A modal dialog traps focus and turns off pointer events on the body. The popup is
 							portalled into the panel instead, so it stays clickable and the keyboard can reach it.
-							Pick a threshold.
+							Pick a threshold. <kbd>Esc</kbd> in the link field closes its variables first, and the
+							dialog on the next press.
 						</Hint>
+						<div className={styles.inputRow}>
+							<Input
+								aria-label="Link"
+								placeholder="https://example.com/runbook"
+								testId="popover-dialog-link"
+								value={link}
+								onFocus={(event) => variables.showAt(event.currentTarget)}
+								onChange={(event) => setLink(event.target.value)}
+							/>
+						</div>
+						<Popover
+							side="bottom"
+							align="start"
+							handle={variables}
+							initialFocus={false}
+							finalFocus={false}
+							aria-label="Variables"
+							testId="popover-dialog-variables"
+						>
+							<ul className={styles.list}>
+								{VARIABLES.map((variable) => (
+									<li key={variable} className={styles.suggestion}>
+										<Button
+											variant={ButtonVariant.Ghost}
+											color={ButtonColor.Secondary}
+											size="md"
+											width="100%"
+											type="button"
+											onClick={() => {
+												setLink((current) => `${current}{{${variable}}}`);
+												variables.close();
+											}}
+										>
+											{variable}
+										</Button>
+									</li>
+								))}
+							</ul>
+						</Popover>
 						<Popover
 							nativeButton
 							side="bottom"
@@ -1084,6 +1126,16 @@ export const InsideDialog: Story = {
 		if (trigger === null) {
 			throw new Error('Popover: no trigger named "popover-in-dialog".');
 		}
+
+		const link = within(document.body).getByRole('textbox', { name: 'Link' });
+
+		link.focus();
+		await waitFor(() => expect(popup('popover-dialog-variables')).toBeVisible());
+		fireEvent.keyDown(link, { key: 'Escape' });
+		await waitFor(() =>
+			expect(document.querySelector('[data-testid="popover-dialog-variables-popup"]')).toBeNull(),
+		);
+		expect(link).toBeVisible();
 
 		fireEvent.click(trigger);
 

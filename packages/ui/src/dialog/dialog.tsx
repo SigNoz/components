@@ -13,6 +13,7 @@ import { DrawerStackReset } from '../drawer/drawer-stack-context.js';
 import { keepFocusOnBackdropPress } from '../lib/keep-focus-on-backdrop-press.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { useReportModalLayer } from '../lib/modal-layer.js';
+import { isEscapeForOpenAnchor } from '../lib/open-anchors.js';
 import { PopupContainer } from '../lib/popup-container.js';
 import { Skeleton } from '../skeleton/index.js';
 import { hasRenderableContent, partTestId, type RejectedProps } from '../lib/utils.js';
@@ -89,6 +90,14 @@ const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(funct
 		<DialogPrimitive.Root
 			open={isOpen}
 			onOpenChange={(nextOpen, eventDetails) => {
+				if (!nextOpen && isEscapeForOpenAnchor(eventDetails)) {
+					eventDetails.cancel();
+					// Base UI stops the key otherwise, and the popover listens for it on `document`.
+					eventDetails.allowPropagation();
+
+					return;
+				}
+
 				if (!nextOpen && isBlocking) {
 					// Without it Base UI takes the request as accepted, and remembers it as what closed the
 					// dialog when it returns the focus.

@@ -7,11 +7,13 @@ import {
 	type RefAttributes,
 	useId,
 	useMemo,
+	useRef,
 	useState,
 } from 'react';
 import { toCssLength } from '../lib/css-length.js';
 import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
+import { isEscapeForOpenAnchor, useOpenAnchor } from '../lib/open-anchors.js';
 import { usePopupContainer } from '../lib/popup-container.js';
 import {
 	dismissedTowards,
@@ -83,11 +85,12 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 		const triggerHandle = handle instanceof PopoverHandle ? handle : undefined;
 		// The trigger the popup last opened for, own or shared, whose layer the popup clears.
 		const [activeTrigger, setActiveTrigger] = useState<Element | null>(null);
+		const popupElement = useRef<HTMLElement | null>(null);
 		const popupRef = useMemo(
-			() =>
-				triggerHandle === undefined
-					? undefined
-					: (element: HTMLElement | null) => triggerHandle.setPopupElement(element),
+			() => (element: HTMLElement | null) => {
+				popupElement.current = element;
+				triggerHandle?.setPopupElement(element);
+			},
 			[triggerHandle],
 		);
 
@@ -114,8 +117,11 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 		// A render function is content for whatever the handle last showed, so it cannot be
 		// measured up front the way a node can.
 		const isSwapping = typeof children === 'function';
+		const hasContent = isSwapping || hasRenderableContent(children);
 
-		if (!isSwapping && !hasRenderableContent(children)) {
+		useOpenAnchor(handleState.anchor, isOpen && hasContent);
+
+		if (!hasContent) {
 			return <>{trigger}</>;
 		}
 
@@ -125,6 +131,18 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 				handle={triggerHandle?.primitive}
 				modal={false}
 				onOpenChange={(nextOpen, eventDetails) => {
+					// The key belongs to a popover shown at a field in this popup, not to this one.
+					if (
+						!nextOpen &&
+						isEscapeForOpenAnchor(eventDetails) &&
+						popupElement.current?.contains(eventDetails.event.target as Node)
+					) {
+						eventDetails.cancel();
+						eventDetails.allowPropagation();
+
+						return;
+					}
+
 					// A press or a focus move that stays inside the element the handle was shown
 					// at is not outside the popover: it is the field a typeahead belongs to, or
 					// the row a card follows. Without this the next press on the anchor closes
