@@ -40,6 +40,7 @@ import {
 	lockedValues,
 	replaceWithTypedValue,
 	splitTypedText,
+	unquoteTypedText,
 } from './utils.js';
 
 type ComboboxChangeDetails = BaseCombobox.Root.ChangeEventDetails;
@@ -89,7 +90,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const field = useFieldContext();
 
 		const addsOnLeave = allowCreate !== false && createOnBlur;
-		const separators = multiple && allowCreate !== false ? createSeparators : undefined;
+		const splitsTyped =
+			multiple && allowCreate !== false && createSeparators?.some((entry) => entry !== '') === true;
+		const separators = splitsTyped ? createSeparators : undefined;
 
 		const { rootRef, popupRef, handleBlur, trackOpenChange } = useControlBlur(
 			addsOnLeave ? handleControlBlur : onBlur,
@@ -132,6 +135,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		}
 
 		const [query, setQuery] = useState('');
+		const rowQuery = separators === undefined ? query : unquoteTypedText(query);
 		// What the user typed and has not turned into a value yet. A ref: a close and the blur after
 		// it can both run before the next render, and the text is added once.
 		const typedTextRef = useRef('');
@@ -158,14 +162,14 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				buildComboboxEntries({
 					items,
 					options,
-					query,
+					query: rowQuery,
 					filter,
 					selectedValues,
 					allowCreate: allowCreate !== false,
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
 					lock: singleLock,
 				}),
-			[items, options, query, filter, selectedValues, allowCreate, singleLock],
+			[items, options, rowQuery, filter, selectedValues, allowCreate, singleLock],
 		);
 		const flatOptions = useMemo(() => flattenComboboxOptions(entries), [entries]);
 		const baseItems = useMemo(
@@ -241,7 +245,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			const isComposing = 'isComposing' in event && event.isComposing === true;
 
 			if (separators !== undefined && reason === 'input-change' && !isComposing) {
-				const parts = splitTypedText(next, separators, hintLength(next));
+				const parts = splitTypedText(next, separators, false, hintLength(next));
 
 				if (parts.length > 1) {
 					// Cancelled, Base UI does not highlight the first row for a query that is gone.
@@ -257,7 +261,11 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		function addTypedOnLeave(): void {
 			if (addsOnLeave && !isInert && typedTextRef.current !== '') {
 				const text = typedTextRef.current;
-				addTyped(splitTypedText(text, separators ?? [], hintLength(text)));
+				addTyped(
+					separators === undefined
+						? [text]
+						: splitTypedText(text, separators, true, hintLength(text)),
+				);
 			}
 		}
 
@@ -313,7 +321,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 
 			if (marker?.marker === 'create') {
-				const created = query.trim();
+				const created = rowQuery.trim();
 
 				if (created === '') {
 					eventDetails.cancel();

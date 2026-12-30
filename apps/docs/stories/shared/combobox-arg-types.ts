@@ -102,7 +102,7 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 	createSeparators: {
 		control: 'object',
 		description:
-			"Splits typed or pasted text on any of these strings, such as `[',', ' ']`, and adds every part as a value in one `onChange`. Needs `multiple` and `allowCreate`.",
+			"Splits typed or pasted text on any of these strings, such as `[',', ' ']`, and adds every part as a value in one `onChange`. Double quotes keep a separator inside a part. Needs `multiple` and `allowCreate`.",
 		table: { category: 'Behavior', type: { summary: 'readonly string[]' } },
 	},
 	searchInputProps: {

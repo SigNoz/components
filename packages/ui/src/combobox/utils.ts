@@ -504,28 +504,74 @@ export function flattenComboboxRows(entries: readonly ComboboxEntry[]): Combobox
 }
 
 /**
- * The parts of a text between separators, untrimmed. A text without a separator is one part. The
- * first `hintLength` characters come from a hint, so a separator in them does not split.
+ * A text without the double quotes around it. Any other text is handed back as it is.
+ *
+ * @access private
+ */
+export function unquoteTypedText(text: string): string {
+	return /^\s*"([^"]*)"\s*$/.exec(text)?.[1] ?? text;
+}
+
+function scanTypedText(
+	text: string,
+	separators: readonly string[],
+	readsQuotes: boolean,
+	hintLength: number,
+): { parts: string[]; hasOpenQuote: boolean } {
+	const parts: string[] = [];
+	let start = 0;
+	let index = hintLength;
+	let inQuotes = false;
+
+	while (index < text.length) {
+		// An empty string would split between every character.
+		const separator = inQuotes
+			? undefined
+			: separators.find((entry) => entry !== '' && text.startsWith(entry, index));
+
+		if (separator !== undefined) {
+			parts.push(text.slice(start, index));
+			index += separator.length;
+			start = index;
+			continue;
+		}
+
+		if (readsQuotes && text[index] === '"') {
+			// A quote opens only at the start of a part, so the one in `5" pipe` is plain text.
+			inQuotes = !inQuotes && text.slice(start, index).trim() === '';
+		}
+
+		index += 1;
+	}
+
+	parts.push(text.slice(start));
+
+	return { parts, hasOpenQuote: inQuotes };
+}
+
+/**
+ * The parts of a text between separators, untrimmed. A text without a separator is one part. Double
+ * quotes around a part keep the separators in it, and are dropped. The first `hintLength` characters
+ * come from a hint, so nothing in them splits or opens a quote.
+ *
+ * While a quote is open the text is one part, since the user may still close it. With `isFinal`
+ * nothing more is coming, so the text is split as if it had no quotes.
  *
  * @access private
  */
 export function splitTypedText(
 	text: string,
 	separators: readonly string[],
-	hintLength: number,
+	isFinal: boolean,
+	hintLength = 0,
 ): string[] {
-	let parts = [text.slice(hintLength)];
+	const { parts, hasOpenQuote } = scanTypedText(text, separators, true, hintLength);
 
-	for (const separator of separators) {
-		// An empty string would split between every character.
-		if (separator !== '') {
-			parts = parts.flatMap((part) => part.split(separator));
-		}
+	if (!hasOpenQuote) {
+		return parts.map(unquoteTypedText);
 	}
 
-	const [first = '', ...rest] = parts;
-
-	return [text.slice(0, hintLength) + first, ...rest];
+	return isFinal ? scanTypedText(text, separators, false, hintLength).parts : [text];
 }
 
 /**

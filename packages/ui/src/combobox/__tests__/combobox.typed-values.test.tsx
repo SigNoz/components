@@ -1160,3 +1160,110 @@ describe('Combobox createSeparators', () => {
 		expect(onChange.mock.calls).toEqual([[['a']]]);
 	});
 });
+
+describe('Combobox createSeparators, quotes', () => {
+	it.each([
+		['splits text without quotes', [','], 'a, b', ['a', 'b']],
+		['keeps a separator inside quotes', [','], '"a, b", c', ['a, b', 'c']],
+		['keeps a space that is a separator', [' '], 'x "a b" c', ['x', 'a b', 'c']],
+		['keeps two quoted values apart', [',', ' '], '"a, b","c d"', ['a, b', 'c d']],
+		['reads a quote inside a part as text', [','], '5" pipe, 6" pipe', ['5" pipe', '6" pipe']],
+		['drops an empty pair of quotes', [','], '"", a', ['a']],
+		['keeps quotes that do not wrap the whole part', [','], '"a" b, c', ['"a" b', 'c']],
+		['splits on a separator that is a quote', ['"'], 'a"b', ['a', 'b']],
+	])('%s', async (_name, createSeparators, text, expected) => {
+		const onChange = vi.fn();
+		render(<Harness createSeparators={createSeparators} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.paste(text);
+
+		expect(onChange.mock.calls).toEqual([[expected]]);
+		expect(searchInput()).toHaveValue('');
+	});
+
+	it('splits nothing while a quote is open, then on the separator after it closes', async () => {
+		const onChange = vi.fn();
+		render(<Harness createSeparators={[',']} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('"a, b');
+
+		expect(searchInput()).toHaveValue('"a, b');
+
+		await userEvent.keyboard('"');
+
+		expect(searchInput()).toHaveValue('"a, b"');
+		expect(onChange).not.toHaveBeenCalled();
+
+		await userEvent.keyboard(',');
+
+		expect(onChange.mock.calls).toEqual([[['a, b']]]);
+	});
+
+	it('leaves a paste with an open quote in the search row', async () => {
+		const onChange = vi.fn();
+		render(<Harness createSeparators={[',']} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.paste('c, "a, b');
+
+		expect(onChange).not.toHaveBeenCalled();
+		expect(searchInput()).toHaveValue('c, "a, b');
+	});
+
+	it('creates the value without its quotes from the create row', async () => {
+		const onChange = vi.fn();
+		render(<Harness createSeparators={[',']} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('"a, b"');
+
+		expect(screen.getByRole('option', { name: 'Create "a, b"' })).toBeInTheDocument();
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange.mock.calls).toEqual([[['a, b']]]);
+	});
+
+	it('finds a row by its quoted value, and does not offer to create it', async () => {
+		const items: ComboboxItemType[] = [{ type: 'item', value: 'a, b', label: 'Both' }];
+		render(<Harness items={items} createSeparators={[',']} />);
+
+		await openCombobox();
+		await userEvent.keyboard('"a, b"');
+
+		expect(screen.getAllByRole('option')).toHaveLength(1);
+		expect(screen.getByRole('option', { name: 'Both' })).toBeInTheDocument();
+	});
+
+	it.each([
+		['a closed quote whole', '"a, b"', ['a, b']],
+		['an open quote split as plain text', '"a, b', ['"a', 'b']],
+	])('adds %s on leave with createOnBlur', async (_name, text, expected) => {
+		const onChange = vi.fn();
+		render(<Harness createOnBlur createSeparators={[',']} onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard(text);
+		await userEvent.tab();
+		await waitForClosed();
+
+		expect(onChange.mock.calls).toEqual([[expected]]);
+	});
+
+	it.each([
+		['the create row', () => userEvent.keyboard('{Enter}')],
+		['a leave', () => userEvent.tab()],
+	])('never touches quotes without createSeparators, on %s', async (_name, add) => {
+		const onChange = vi.fn();
+		render(<Harness createOnBlur onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('"a, b"');
+		await add();
+		await settle();
+
+		expect(onChange.mock.calls).toEqual([[['"a, b"']]]);
+	});
+});
