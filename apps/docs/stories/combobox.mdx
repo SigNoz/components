@@ -162,6 +162,9 @@ something it is reported on close too. Update `value` in the call itself when yo
 for a server shows the old selection until it arrives, and replaces what the user picked if they
 opened the popup again in between.
 
+When `disabled` or `readOnly` turns on and closes the popup, a change `value` already holds is still
+reported, and other picks are dropped.
+
 A multiple combobox shows a chip per value. `maxDisplayedPills` folds the rest into a `+N` chip,
 whose tooltip lists them. Chips that do not fit wrap, and the trigger grows to hold them. The
 chevron stays on the first row.

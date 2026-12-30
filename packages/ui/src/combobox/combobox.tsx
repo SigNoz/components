@@ -150,6 +150,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						toReportedValue(values, { multiple, nullable }),
 					)),
 			open,
+			isInert,
 			formResetRef: rootRef,
 		});
 

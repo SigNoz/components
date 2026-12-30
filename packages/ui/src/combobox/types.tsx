@@ -377,8 +377,9 @@ interface ComboboxSingleNullableProps extends ComboboxSingleShared, ComboboxNull
 	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
 	 * reported on close like one, unless it is the selection the popup opened with.
 	 *
-	 * @note Not called when the popup closes because `disabled` or `readOnly` turned on, or when the
-	 * combobox unmounts. Picks `value` does not hold are dropped then.
+	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
+	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
+	 * the combobox unmounts.
 	 */
 	onAfterChange?: (value: string | null) => void;
 }
@@ -413,8 +414,9 @@ interface ComboboxSingleProps extends ComboboxSingleShared, ComboboxNullableOff 
 	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
 	 * reported on close like one, unless it is the selection the popup opened with.
 	 *
-	 * @note Not called when the popup closes because `disabled` or `readOnly` turned on, or when the
-	 * combobox unmounts. Picks `value` does not hold are dropped then.
+	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
+	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
+	 * the combobox unmounts.
 	 */
 	onAfterChange?: (value: string | undefined) => void;
 }
@@ -470,8 +472,9 @@ interface ComboboxMultipleNullableProps extends ComboboxMultipleShared, Combobox
 	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
 	 * reported on close like one, unless it is the selection the popup opened with.
 	 *
-	 * @note Not called when the popup closes because `disabled` or `readOnly` turned on, or when the
-	 * combobox unmounts. Picks `value` does not hold are dropped then.
+	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
+	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
+	 * the combobox unmounts.
 	 */
 	onAfterChange?: (value: string[]) => void;
 }
@@ -504,8 +507,9 @@ interface ComboboxMultipleProps extends ComboboxMultipleShared, ComboboxNullable
 	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
 	 * reported on close like one, unless it is the selection the popup opened with.
 	 *
-	 * @note Not called when the popup closes because `disabled` or `readOnly` turned on, or when the
-	 * combobox unmounts. Picks `value` does not hold are dropped then.
+	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
+	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
+	 * the combobox unmounts.
 	 */
 	onAfterChange?: (value: string[]) => void;
 }

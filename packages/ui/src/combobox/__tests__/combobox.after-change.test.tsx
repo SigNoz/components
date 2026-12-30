@@ -584,6 +584,77 @@ describe('Combobox onAfterChange', () => {
 		expect(withoutBlur(calls)).toEqual(['change vue,react']);
 	});
 
+	it.each(['disabled', 'readOnly'] as const)(
+		'reports a change `value` holds once when %s closes it',
+		async (prop) => {
+			const calls: Calls = [];
+			function Parent(): ReactElement {
+				const [value, setValue] = useState<string[]>([]);
+				const [isBusy, setIsBusy] = useState(false);
+
+				return (
+					<>
+						<Multiple
+							calls={calls}
+							value={value}
+							onPick={(next) => {
+								setValue(next);
+								setIsBusy(true);
+							}}
+							{...{ [prop]: isBusy }}
+						/>
+						<button type="button" onClick={() => setIsBusy(false)}>
+							Settle
+						</button>
+					</>
+				);
+			}
+			render(
+				<StrictMode>
+					<Parent />
+				</StrictMode>,
+			);
+
+			await openCombobox();
+			await pick('React');
+			await waitForClosed();
+
+			expect(chips()).toEqual(['react']);
+			expect(withoutBlur(calls)).toEqual(['change react', 'after react']);
+
+			await userEvent.click(screen.getByRole('button', { name: 'Settle' }));
+
+			expect(withoutBlur(calls)).toEqual(['change react', 'after react']);
+		},
+	);
+
+	it('reports nothing more when onAfterChange disables it before `value` is updated', async () => {
+		const calls: Calls = [];
+		function Parent(): ReactElement {
+			const [isBusy, setIsBusy] = useState(false);
+
+			return <Multiple calls={calls} value={[]} disabled={isBusy} onDone={() => setIsBusy(true)} />;
+		}
+		render(<Parent />);
+
+		await openCombobox();
+		await pick('React');
+		await pressOutside();
+
+		expect(withoutBlur(calls)).toEqual(['change react', 'after react']);
+	});
+
+	it('reports nothing when `disabled` closes it over a new value and no pick', async () => {
+		const calls: Calls = [];
+		const { rerender } = render(<Multiple calls={calls} value={[]} />);
+
+		await openCombobox();
+		rerender(<Multiple calls={calls} value={['vue']} disabled />);
+		await waitForClosed();
+
+		expect(withoutBlur(calls)).toEqual([]);
+	});
+
 	it('reports nothing when it unmounts while open', async () => {
 		const calls: Calls = [];
 		const { unmount } = render(<Multiple calls={calls} value={[]} />);

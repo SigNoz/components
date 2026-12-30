@@ -91,12 +91,17 @@ export function useSelectionDraft({
 	commit: commitValues,
 	onAfterChange,
 	open,
+	isInert,
 	formResetRef,
 }: {
 	selectedValues: string[];
 	commit: (next: string[]) => void;
 	onAfterChange: ((values: string[]) => void) | undefined;
 	open: boolean;
+	/**
+	 * Whether the field is disabled or read-only, which closes the popup without `finishChange`.
+	 */
+	isInert: boolean;
 	/**
 	 * An element inside the field's form, whose reset drops the picks.
 	 */
@@ -120,11 +125,19 @@ export function useSelectionDraft({
 
 	const selectedValues = draft?.picks ?? written;
 	const start = draft?.start ?? written;
+	const isUnreported = draft?.hasPicked === true;
 	// A close can add typed text and report it before the next render.
-	const changeRef = useRef({ start, latest: selectedValues });
+	const changeRef = useRef({ start, latest: selectedValues, isUnreported });
 
 	useIsomorphicLayoutEffect(() => {
-		changeRef.current = { start, latest: selectedValues };
+		const previous = changeRef.current;
+
+		changeRef.current = { start, latest: selectedValues, isUnreported };
+
+		// `value` kept the pick, as with `disabled={isFetching}`, so the parent has to hear of it.
+		if (isInert && previous.isUnreported && !hasSameValues(previous.start, written)) {
+			onAfterChange?.(written);
+		}
 	});
 
 	useFormReset(onAfterChange === undefined ? undefined : formResetRef, () => setDraft(null));
@@ -132,6 +145,8 @@ export function useSelectionDraft({
 	function commit(next: string[]): void {
 		if (onAfterChange !== undefined && open) {
 			changeRef.current.latest = next;
+			// The parent can turn `disabled` on in `onChange`, and the pick then never renders open.
+			changeRef.current.isUnreported = true;
 			setDraft(
 				(current) =>
 					current && {
@@ -152,6 +167,8 @@ export function useSelectionDraft({
 
 	function finishChange(): void {
 		const { start: from, latest } = changeRef.current;
+
+		changeRef.current.isUnreported = false;
 
 		if (onAfterChange === undefined || hasSameValues(from, latest)) {
 			return;
