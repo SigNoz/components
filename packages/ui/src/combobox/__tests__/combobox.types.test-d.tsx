@@ -178,6 +178,7 @@ describe('value', () => {
 				defaultValue={['a']}
 				onChange={(value: string[]) => value}
 				maxDisplayedPills={2}
+				checkboxPosition="start"
 			/>,
 		);
 	});
@@ -203,6 +204,18 @@ describe('value', () => {
 				multiple
 				items={ONE}
 				value="a"
+			/>,
+		);
+	});
+
+	test('rejects checkboxPosition without multiple', () => {
+		assertType(
+			// @ts-expect-error - only the rows of a multiple combobox carry a checkbox
+			<Combobox
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				checkboxPosition="start"
 			/>,
 		);
 	});

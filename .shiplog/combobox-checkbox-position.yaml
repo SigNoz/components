@@ -1,0 +1,5 @@
+change_type: feature
+component: combobox
+note: "`Combobox` takes `checkboxPosition`, so a filter can show its checkboxes at the start of the row."
+subtext: "Only with `multiple`, and `'end'` by default, so nothing changes until you set it. With `'start'` the `prefix` of a row moves to the end, and a row that has both a `prefix` and a `suffix` shows only the `suffix`."
+prs: []

@@ -34,6 +34,7 @@ export type ComboboxVirtualRowsProps = {
 	reportRenderedItems: RenderedItemsReport | undefined;
 	comboboxTestId: string | undefined;
 	multiple: boolean;
+	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
 };
 

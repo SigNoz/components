@@ -147,6 +147,27 @@ function forEachRow(
 }
 
 /**
+ * Whether any row has both a `prefix` and a `suffix`, groups included.
+ *
+ * @access private
+ */
+export function hasRowWithBothAffixes(items: readonly ComboboxItemType[]): boolean {
+	let found = false;
+
+	forEachRow(items, (row) => {
+		if (
+			row.type === ComboboxItemKind.Item &&
+			row.prefix !== undefined &&
+			row.suffix !== undefined
+		) {
+			found = true;
+		}
+	});
+
+	return found;
+}
+
+/**
  * Every `item` row by its `value`, groups included.
  *
  * @access private

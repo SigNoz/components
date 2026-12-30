@@ -256,6 +256,7 @@ describe('multiple still narrows value, onChange and maxDisplayedPills', () => {
 				defaultValue={['a']}
 				onChange={(value: string[]) => value}
 				maxDisplayedPills={2}
+				checkboxPosition="start"
 			/>,
 		);
 	});
@@ -283,6 +284,19 @@ describe('multiple still narrows value, onChange and maxDisplayedPills', () => {
 				multiple
 				items={ONE}
 				value="a"
+			/>,
+		);
+	});
+
+	test('rejects checkboxPosition without multiple', () => {
+		assertType(
+			// @ts-expect-error - only the rows of a multiple combobox carry a checkbox
+			<ComboboxField
+				label="Framework"
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				checkboxPosition="start"
 			/>,
 		);
 	});

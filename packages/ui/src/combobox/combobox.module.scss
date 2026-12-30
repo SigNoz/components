@@ -646,6 +646,16 @@
   visibility: var(--combobox-item-control-check-selected-visibility, visible);
 }
 
+// As wide as the checkbox, so the label of a row that has none lines up with the others.
+.combobox__item-control-slot {
+  display: var(--combobox-item-control-slot-display, inline-flex);
+  align-items: var(--combobox-item-control-slot-align-items, center);
+  justify-content: var(--combobox-item-control-slot-justify-content, center);
+  flex-shrink: var(--combobox-item-control-flex-shrink, 0);
+
+  inline-size: var(--combobox-item-control-size, 16px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .combobox__trigger,
   .combobox__item-control {

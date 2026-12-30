@@ -142,6 +142,9 @@
  * | `--combobox-item-control-selected-background-color` | `var(--combobox-item-control-checked-background)` |
  * | `--combobox-item-control-selected-color` | `var(--combobox-item-control-checked-foreground)` |
  * | `--combobox-item-control-size` | `16px` |
+ * | `--combobox-item-control-slot-align-items` | `center` |
+ * | `--combobox-item-control-slot-display` | `inline-flex` |
+ * | `--combobox-item-control-slot-justify-content` | `center` |
  * | `--combobox-item-control-transition-duration` | `150ms` |
  * | `--combobox-item-control-transition-property` | `background-color, border-color` |
  * | `--combobox-item-control-transition-timing-function` | `ease` |

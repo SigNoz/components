@@ -106,6 +106,9 @@ type ComboboxRowBaseType = {
 	 *
 	 * @note A selected `item` shows it in a single trigger too, before the value. Put an icon here
 	 * rather than in a node label: inside the label it sits on the text baseline, above centre.
+	 *
+	 * @note With `checkboxPosition="start"` it renders at the end of the row, and not at all when the
+	 * row has a `suffix`.
 	 */
 	prefix?: ReactElement;
 	/**
@@ -135,8 +138,8 @@ export type ComboboxOptionItemType = ComboboxRowBaseType &
 		 */
 		displayValue?: string;
 		/**
-		 * Element rendered at the end of the row, before the selection indicator. An icon, sized to
-		 * `--combobox-item-icon-size`.
+		 * Element rendered at the end of the row, before the selection indicator when that sits there
+		 * too. An icon, sized to `--combobox-item-icon-size`.
 		 */
 		suffix?: ReactElement;
 	};
@@ -325,6 +328,7 @@ type ComboboxSingleShared = {
 	 */
 	displayValue?: (item: ComboboxOptionItemType | undefined) => ReactNode;
 	maxDisplayedPills?: never;
+	checkboxPosition?: never;
 };
 
 interface ComboboxSingleNullableProps extends ComboboxSingleShared, ComboboxNullableOn {
@@ -372,6 +376,15 @@ type ComboboxMultipleShared = {
 	 * them. Every chip shows while it is not set.
 	 */
 	maxDisplayedPills?: number;
+	/**
+	 * Which end of the row the checkbox sits on.
+	 *
+	 * @note Each end of a row holds one thing. With `'start'` the row's `prefix` moves to the end, and
+	 * a row that has both a `prefix` and a `suffix` shows only the `suffix`.
+	 *
+	 * @default 'end'
+	 */
+	checkboxPosition?: 'start' | 'end';
 };
 
 interface ComboboxMultipleNullableProps extends ComboboxMultipleShared, ComboboxNullableOn {
