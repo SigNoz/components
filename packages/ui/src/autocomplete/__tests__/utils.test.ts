@@ -1,5 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { caretAfterRewrite, replaceToken, selectedToken, tokenQuery } from '../utils.js';
+import type { AutocompleteItemType } from '../types.js';
+import {
+	caretAfterRewrite,
+	filterAutocompleteItems,
+	hintInsertValue,
+	replaceToken,
+	selectedToken,
+	tokenQuery,
+} from '../utils.js';
+
+describe('filterAutocompleteItems with hints', () => {
+	const rows: AutocompleteItemType[] = [
+		{ type: 'hint', value: 'status', label: 'Status', insertValue: 'status = ' },
+		{
+			type: 'group',
+			value: 'more',
+			label: 'More',
+			items: [{ type: 'hint', value: 'env', label: 'Env', insertValue: 'env = ' }],
+		},
+		{ type: 'item', value: 'status = 200', label: '200' },
+	];
+
+	function shown(query: string | undefined): string[] {
+		return filterAutocompleteItems(rows, query).map(({ value }) => value);
+	}
+
+	it.each([
+		['an empty query', '', ['status', 'more', 'status = 200']],
+		['the insertValue without its last space', 'status =', ['status', 'status = 200']],
+		['the whole insertValue', 'status = ', ['status = 200']],
+		['the insertValue in another case, after a space', ' Status = 2', ['status = 200']],
+		['the insertValue of a hint in a group', 'env = ', []],
+		['no query, for rows filtered elsewhere', undefined, ['status', 'more', 'status = 200']],
+	])('shows the rows for %s', (_name, query, expected) => {
+		expect(shown(query)).toEqual(expected);
+	});
+
+	it('finds the text of a hint, in a group too, and none for an item', () => {
+		expect(hintInsertValue(rows, 'env')).toBe('env = ');
+		expect(hintInsertValue(rows, 'status = 200')).toBeUndefined();
+	});
+});
 
 describe('caretAfterRewrite', () => {
 	it.each([

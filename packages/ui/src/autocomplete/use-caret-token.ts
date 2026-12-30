@@ -30,6 +30,10 @@ export function useCaretToken({
 	 * the next render.
 	 */
 	syncCaret: () => AutocompleteTokenType | null;
+	/**
+	 * Takes the caret a pick is about to place, so the token is right in the render that shows it.
+	 */
+	expectCaret: (caret: number) => void;
 } {
 	const [selection, setSelection] = useState<AutocompleteTokenType | null>(null);
 	const token =
@@ -68,5 +72,11 @@ export function useCaretToken({
 		return readToken();
 	}
 
-	return { token, caret: selection?.start ?? 0, readToken, syncCaret };
+	function expectCaret(caret: number): void {
+		if (getToken !== undefined) {
+			setSelection({ start: caret, end: caret });
+		}
+	}
+
+	return { token, expectCaret, caret: selection?.start ?? 0, readToken, syncCaret };
 }

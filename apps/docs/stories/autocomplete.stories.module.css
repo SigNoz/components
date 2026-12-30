@@ -35,3 +35,17 @@
   gap: 0.5rem;
   inline-size: 100%;
 }
+
+.filterFrame {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--l2-border);
+  border-radius: 0.25rem;
+}
+
+.filterFrame:focus-within {
+  border-color: var(--ring);
+}

@@ -5,7 +5,7 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 	items: {
 		control: 'object',
 		description:
-			'The suggestions, in order: `item` rows, and `group`s that hold them. An empty list opens nothing, unless `noContent` or `loading` has something to show.',
+			'The suggestions, in order: `item` rows, `hint` rows that write the start of a value, and `group`s that hold both. An empty list opens nothing, unless `noContent`, `loadError` or `loading` has something to show.',
 		table: { category: 'Content', type: { summary: 'AutocompleteItemType[]' } },
 	},
 	placeholder: {
@@ -16,8 +16,20 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 	noContent: {
 		control: 'text',
 		description:
-			'What the popup shows with no row to list, such as how to name a new value. Unlike on `Combobox`, there is no default text: without it the popup stays closed, since text that matches nothing is still valid.',
+			'What the popup shows with no row to list, such as how to name a new value. Unlike on `Combobox`, there is no default text: without it the popup stays closed, since text that matches nothing is still valid. For a request that failed, use `loadError`.',
 		table: { category: 'Content', type: { summary: 'ReactNode' } },
+	},
+	loadError: {
+		control: 'object',
+		description:
+			'Says the rows could not be loaded, in a line pinned under the list. Holds `message` and `onRetry`, which adds a retry button. Rows that did load stay. With no rows it takes the place of `noContent`. Hidden while `loading` is true.',
+		table: { category: 'Content', type: { summary: 'AutocompleteLoadErrorType' } },
+	},
+	footerAction: {
+		control: false,
+		description:
+			'A row pinned under the list for an action that is not a value. Holds `label`, `prefix`, `onClick` and `testId`. The popup closes after `onClick`. It does not open the popup on its own.',
+		table: { category: 'Content', type: { summary: 'AutocompleteFooterActionType' } },
 	},
 	prefix: {
 		control: false,

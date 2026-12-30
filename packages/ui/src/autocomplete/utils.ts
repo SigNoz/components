@@ -1,14 +1,30 @@
 import { normalizeSearchText, toSearchText } from '../lib/search-text.js';
 import { AutocompleteItemKind } from './constants.js';
 import type {
+	AutocompleteGroupChildType,
 	AutocompleteItemType,
-	AutocompleteOptionItemType,
 	AutocompleteTokenType,
 } from './types.js';
+
+function rowsOf(items: readonly AutocompleteItemType[]): AutocompleteGroupChildType[] {
+	return items.flatMap((entry) =>
+		entry.type === AutocompleteItemKind.Group ? entry.items : [entry],
+	);
+}
+
+function rowSearchTexts(row: AutocompleteGroupChildType): string[] {
+	const texts = [row.value, toSearchText(row.label)];
+
+	return row.type === AutocompleteItemKind.Hint
+		? [...texts, row.insertValue, row.searchMetadata ?? '']
+		: texts;
+}
 
 /**
  * The entries whose rows match the query, a substring of the label's text or of the `value`. A
  * `query` of `undefined` keeps every row. A group left with no row is dropped either way.
+ *
+ * Once the query starts with the text of a hint, the user is past that step, so no hint matches.
  *
  * @access private
  */
@@ -17,17 +33,29 @@ export function filterAutocompleteItems(
 	query: string | undefined,
 ): AutocompleteItemType[] {
 	const normalized = normalizeSearchText((query ?? '').trim());
+	// Not trimmed at the end: the `insertValue` of a hint often ends in a space.
+	const start = normalizeSearchText((query ?? '').trimStart());
+	const showHints =
+		query === undefined ||
+		!rowsOf(items).some(
+			(row) =>
+				row.type === AutocompleteItemKind.Hint &&
+				start.startsWith(normalizeSearchText(row.insertValue)),
+		);
 
-	function matches({ label, value }: AutocompleteOptionItemType): boolean {
+	function matches(row: AutocompleteGroupChildType): boolean {
+		if (row.type === AutocompleteItemKind.Hint && !showHints) {
+			return false;
+		}
+
 		return (
 			normalized === '' ||
-			normalizeSearchText(value).includes(normalized) ||
-			normalizeSearchText(toSearchText(label)).includes(normalized)
+			rowSearchTexts(row).some((text) => normalizeSearchText(text).includes(normalized))
 		);
 	}
 
 	return items.flatMap((entry): AutocompleteItemType[] => {
-		if (entry.type === AutocompleteItemKind.Item) {
+		if (entry.type !== AutocompleteItemKind.Group) {
 			return matches(entry) ? [entry] : [];
 		}
 
@@ -43,9 +71,21 @@ export function filterAutocompleteItems(
  * @access private
  */
 export function autocompleteRowValues(items: readonly AutocompleteItemType[]): string[] {
-	return items.flatMap((entry) =>
-		entry.type === AutocompleteItemKind.Group ? entry.items.map((row) => row.value) : [entry.value],
-	);
+	return rowsOf(items).map((row) => row.value);
+}
+
+/**
+ * The text a hint writes, or `undefined` when the row with that `value` is not a hint.
+ *
+ * @access private
+ */
+export function hintInsertValue(
+	items: readonly AutocompleteItemType[],
+	value: string,
+): string | undefined {
+	const row = rowsOf(items).find((candidate) => candidate.value === value);
+
+	return row?.type === AutocompleteItemKind.Hint ? row.insertValue : undefined;
 }
 
 /**

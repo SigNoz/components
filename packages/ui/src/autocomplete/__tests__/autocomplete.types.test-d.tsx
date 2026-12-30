@@ -94,7 +94,56 @@ describe('accepted props', () => {
 	});
 });
 
+describe('accepted rows and messages', () => {
+	test('accepts a hint, alone and in a group', () => {
+		assertType(
+			<Autocomplete
+				items={[
+					{ type: 'hint', value: 'a', label: 'A', insertValue: 'a = ' },
+					{
+						type: 'group',
+						value: 'g',
+						label: 'G',
+						items: [
+							{
+								type: 'hint',
+								value: 'b',
+								label: 'B',
+								insertValue: 'b = ',
+								searchMetadata: 'beta',
+								prefix: <b />,
+								testId: 'b',
+							},
+						],
+					},
+				]}
+			/>,
+		);
+	});
+
+	test('accepts a footer action and a load error', () => {
+		assertType(
+			<Autocomplete
+				items={ONE}
+				footerAction={{ label: 'All', prefix: <b />, onClick: () => undefined, testId: 'all' }}
+				loadError={{ message: 'Failed', onRetry: () => undefined }}
+			/>,
+		);
+		assertType(<Autocomplete items={ONE} footerAction={undefined} loadError={undefined} />);
+	});
+});
+
 describe('rejected props', () => {
+	test('rejects a load error with no message', () => {
+		// @ts-expect-error - the line says what failed, so `message` is required
+		assertType(<Autocomplete items={ONE} loadError={{ onRetry: () => undefined }} />);
+	});
+
+	test('rejects a footer action that does nothing', () => {
+		// @ts-expect-error - `onClick` is what the action does
+		assertType(<Autocomplete items={ONE} footerAction={{ label: 'All' }} />);
+	});
+
 	test('rejects a field with nothing to suggest', () => {
 		assertType(
 			// @ts-expect-error - `items` is what the field suggests, it cannot be left out
@@ -182,6 +231,11 @@ describe('rejected rows', () => {
 	test('rejects a row without a type', () => {
 		// @ts-expect-error - `type` tells the kinds apart
 		assertType(<Autocomplete items={[{ value: 'a', label: 'A' }]} />);
+	});
+
+	test('rejects a hint without insertValue', () => {
+		// @ts-expect-error - `insertValue` is the text a hint writes
+		assertType(<Autocomplete items={[{ type: 'hint', value: 'a', label: 'A' }]} />);
 	});
 
 	test('rejects a group in a group', () => {

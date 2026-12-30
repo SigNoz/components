@@ -1,5 +1,5 @@
 import { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
-import type { CSSProperties, FocusEvent, MutableRefObject, ReactNode } from 'react';
+import type { CSSProperties, FocusEvent, KeyboardEvent, MutableRefObject, ReactNode } from 'react';
 import { toCssLength } from '../../lib/css-length.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
 import { usePopupEventBoundary } from '../../lib/popup-event-boundary.js';
@@ -8,7 +8,14 @@ import { hasRenderableContent, partTestId } from '../../lib/utils.js';
 import { Spinner } from '../../spinner/spinner.js';
 import styles from '../autocomplete.module.scss';
 import { AUTOCOMPLETE_LOADING_LABEL } from '../constants.js';
-import type { AutocompleteItemType, AutocompleteProps } from '../types.js';
+import type {
+	AutocompleteFooterActionType,
+	AutocompleteItemType,
+	AutocompleteLoadErrorType,
+	AutocompleteProps,
+} from '../types.js';
+import { AutocompleteFooterAction } from './autocomplete-footer-action.js';
+import { AutocompleteLoadError } from './autocomplete-load-error.js';
 import { AutocompletePositioner } from './autocomplete-positioner.js';
 import { AutocompleteRows } from './autocomplete-rows.js';
 
@@ -19,6 +26,7 @@ export type AutocompletePopupProps = {
 	popupRef: MutableRefObject<HTMLDivElement | null>;
 	frameRef: MutableRefObject<HTMLDivElement | null>;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
+	onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 	accessibleName: string | undefined;
 	labelledBy: string | undefined;
 	container: AutocompleteProps['container'];
@@ -31,6 +39,13 @@ export type AutocompletePopupProps = {
 	loading: boolean;
 	loadingContent: ReactNode;
 	noContent: ReactNode;
+	/**
+	 * Absent while `loading`.
+	 */
+	loadError: AutocompleteLoadErrorType | undefined;
+	footerAction: AutocompleteFooterActionType | undefined;
+	onFooterAction: () => void;
+	inputRef: MutableRefObject<HTMLInputElement | null>;
 	testId: string | undefined;
 };
 
@@ -41,6 +56,7 @@ export function AutocompletePopup({
 	popupRef,
 	frameRef,
 	onBlur,
+	onKeyDown,
 	accessibleName,
 	labelledBy,
 	container,
@@ -50,6 +66,10 @@ export function AutocompletePopup({
 	loading,
 	loadingContent,
 	noContent,
+	loadError,
+	footerAction,
+	onFooterAction,
+	inputRef,
 	testId,
 }: AutocompletePopupProps): ReactNode {
 	const popupContainer = usePopupContainer();
@@ -74,6 +94,7 @@ export function AutocompletePopup({
 					className={styles['autocomplete__popup']}
 					style={popupStyle}
 					onBlur={onBlur}
+					onKeyDown={onKeyDown}
 				>
 					<div
 						ref={viewportRef}
@@ -104,7 +125,7 @@ export function AutocompletePopup({
 									)}
 								</div>
 							)}
-							{!loading && items.length === 0 && (
+							{!loading && items.length === 0 && loadError === undefined && (
 								<div
 									data-slot="autocomplete-empty"
 									data-testid={partTestId(testId, 'empty')}
@@ -127,6 +148,31 @@ export function AutocompletePopup({
 							/>
 						</BaseAutocomplete.List>
 					</div>
+					{loadError !== undefined && (
+						<AutocompleteLoadError
+							error={loadError}
+							isListEmpty={items.length === 0}
+							autocompleteTestId={testId}
+							inputRef={inputRef}
+							onRetry={() => {
+								// The line usually unmounts on retry, which would drop the focus to the body.
+								inputRef.current?.focus();
+								loadError.onRetry?.();
+							}}
+						/>
+					)}
+					{footerAction !== undefined && (
+						<AutocompleteFooterAction
+							action={footerAction}
+							autocompleteTestId={testId}
+							onPress={() => {
+								// The popup goes away with the button, and an action may still move the focus.
+								inputRef.current?.focus();
+								footerAction.onClick();
+								onFooterAction();
+							}}
+						/>
+					)}
 				</BaseAutocomplete.Popup>
 			</AutocompletePositioner>
 		</BaseAutocomplete.Portal>

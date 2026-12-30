@@ -26,10 +26,12 @@ import type {
 } from './types.js';
 import { useCaretToken } from './use-caret-token.js';
 import { useCommittedText } from './use-committed-text.js';
+import { usePopupTabOrder } from './use-popup-tab-order.js';
 import {
 	autocompleteRowValues,
 	caretAfterRewrite,
 	filterAutocompleteItems,
+	hintInsertValue,
 	replaceToken,
 	tokenQuery,
 } from './utils.js';
@@ -65,6 +67,8 @@ const AutocompleteImpl = forwardRef<
 		loading = false,
 		loadingContent,
 		noContent,
+		loadError,
+		footerAction,
 		contentMaxWidth,
 		container,
 		size,
@@ -116,7 +120,11 @@ const AutocompleteImpl = forwardRef<
 		report(onAfterChange, next),
 	);
 
-	const { token, caret, readToken, syncCaret } = useCaretToken({ text, getToken, inputRef });
+	const { token, caret, readToken, syncCaret, expectCaret } = useCaretToken({
+		text,
+		getToken,
+		inputRef,
+	});
 	const hasToken = getToken !== undefined;
 	const isPressedRef = useRef(false);
 	/**
@@ -158,6 +166,8 @@ const AutocompleteImpl = forwardRef<
 		commit,
 	);
 
+	const { tabIntoPopup, handlePopupKeyDown } = usePopupTabOrder({ inputRef, popupRef });
+
 	// Adjusted while rendering, so turning `disabled` or `readOnly` off does not bring back a list
 	// that was open when it turned on.
 	if (wasInert !== isInert) {
@@ -171,10 +181,13 @@ const AutocompleteImpl = forwardRef<
 	const query = token === null ? text : tokenQuery(text, token, caret);
 	const visibleItems = loading ? [] : filterAutocompleteItems(items, filter ? query : undefined);
 	const rowValues = autocompleteRowValues(visibleItems);
-	const hasContent = loading || rowValues.length > 0 || hasRenderableContent(noContent);
+	const shownError = loading ? undefined : loadError;
+	const hasContent =
+		loading || rowValues.length > 0 || shownError !== undefined || hasRenderableContent(noContent);
 	// `openState` outlives an empty list, so rows that arrive after the click or the keystroke show
 	// on their own.
 	const open = (forcedOpen || openState) && hasContent && !isInert && (!hasToken || token !== null);
+	const isHintPickRef = useRef(false);
 	const isRowHighlightedRef = useRef(false);
 	// The row the user moved to, not the first one `autoHighlight` marks.
 	const reachedRowRef = useRef<string | undefined>(undefined);
@@ -249,16 +262,29 @@ const AutocompleteImpl = forwardRef<
 		return (showsText() ? readToken() : null) ?? token ?? { start: 0, end: text.length };
 	}
 
-	function pick(value: string): void {
+	/**
+	 * Writes a picked row over the token, or over the whole text.
+	 */
+	function insert(value: string): void {
 		const picked = replaceToken(text, pickRange(), value);
 
 		pendingRef.current = { ...picked, opensList: false };
 		// The commit reports the text the parent settled on, so the parent renders first.
-		flushSync(() => changeText(picked.text));
+		flushSync(() => {
+			changeText(picked.text);
+			expectCaret(picked.caret);
+		});
 		placePendingCaret();
-		// Base UI reports no close when the picked text left no rows, and later ones would show again.
-		close();
-		commitPick();
+	}
+
+	function pickHint(insertValue: string): void {
+		insert(insertValue);
+
+		// The highlight sticks to its place in the list, now another row. The user is still writing, so
+		// `autoHighlight` marks the first of the new ones.
+		reachedRowRef.current = undefined;
+		setIsTyping(true);
+		setIsDroppingHighlight(true);
 	}
 
 	function handleValueChange(next: string, eventDetails: AutocompleteChangeDetails): void {
@@ -279,7 +305,18 @@ const AutocompleteImpl = forwardRef<
 		// Picked here rather than in the row's `onClick`: a press that starts on the field and ends on a
 		// row picks it too, with no click.
 		if (eventDetails.reason === 'item-press') {
-			pick(next);
+			const insertValue = hintInsertValue(visibleItems, next);
+			isHintPickRef.current = insertValue !== undefined;
+
+			if (insertValue === undefined) {
+				insert(next);
+				// Base UI reports no close when the picked text left no rows, and later ones would show again.
+				close();
+				commitPick();
+			} else {
+				pickHint(insertValue);
+			}
+
 			return;
 		}
 
@@ -344,7 +381,11 @@ const AutocompleteImpl = forwardRef<
 			nextOpen &&
 			(eventDetails.reason === 'input-press' || (showsText() ? syncCaret() : readToken()) === null);
 
-		if (isInert || isTakenByCaller || isOutsideToken) {
+		// Base UI closes the list right after it reports the picked row.
+		const isHintPick = eventDetails.reason === 'item-press' && isHintPickRef.current;
+		isHintPickRef.current = false;
+
+		if (isInert || isTakenByCaller || isOutsideToken || isHintPick) {
 			eventDetails.cancel();
 			return;
 		}
@@ -353,9 +394,18 @@ const AutocompleteImpl = forwardRef<
 
 		if (nextOpen) {
 			setOpenState(true);
-		} else {
-			dismiss();
+			return;
 		}
+
+		// Before the popup goes away with the button that has the focus.
+		if (
+			eventDetails.reason === 'escape-key' &&
+			popupRef.current?.contains(popupRef.current.ownerDocument.activeElement)
+		) {
+			inputRef.current?.focus();
+		}
+
+		dismiss();
 	}
 
 	function handleSelect(): void {
@@ -433,6 +483,10 @@ const AutocompleteImpl = forwardRef<
 		// `Home` and `End` move the caret, with or without `Shift`, never the highlight.
 		if (event.key === 'Home' || event.key === 'End') {
 			event.preventBaseUIHandler();
+			return;
+		}
+
+		if (event.key === 'Tab' && open && tabIntoPopup(event)) {
 			return;
 		}
 
@@ -533,6 +587,7 @@ const AutocompleteImpl = forwardRef<
 				popupRef={popupRef}
 				frameRef={frameRef}
 				onBlur={handleBlur}
+				onKeyDown={handlePopupKeyDown}
 				accessibleName={accessibleName}
 				labelledBy={labelledBy}
 				container={container}
@@ -542,6 +597,10 @@ const AutocompleteImpl = forwardRef<
 				loading={loading}
 				loadingContent={loadingContent}
 				noContent={noContent}
+				loadError={shownError}
+				footerAction={footerAction}
+				onFooterAction={close}
+				inputRef={inputRef}
 				testId={testId}
 			/>
 		</BaseAutocomplete.Root>
@@ -570,6 +629,9 @@ const AutocompleteImpl = forwardRef<
  *
  * `aria-expanded` is false while there is nothing to show, even after a click.
  *
+ * The `loadError` line and the `footerAction` are outside the listbox. The message of the error is a
+ * `role="alert"`, and the retry button and the action are plain buttons.
+ *
  * ### Values
  *
  * `value` is the text, and an empty field is `''`. A `value` that is `undefined` on the first render
@@ -592,6 +654,12 @@ const AutocompleteImpl = forwardRef<
  *
  * `maxLength` stops typing, not a pick.
  *
+ * ### Building a value in steps
+ *
+ * A `hint` row writes its `insertValue` and leaves the list open, on the rows of the next step. It
+ * does not commit: `onAfterChange` waits for an `item`, `Enter` or leaving the field. `footerAction`
+ * pins an action under the list, and does not open the popup on its own.
+ *
  * ### Keyboard
  *
  * | key | what it does |
@@ -601,7 +669,7 @@ const AutocompleteImpl = forwardRef<
  * | `Enter` with no highlighted row | closes the list, commits the text, and submits the form as in an `Input` |
  * | `Enter` with Ctrl, Cmd, Shift or Alt | closes the list and commits the text, never picks |
  * | `Escape` | closes the list and keeps the text. Over a closed list it reaches the dialog around the field |
- * | `Tab` | closes the list and commits the text |
+ * | `Tab` | goes to the retry button and the footer action when the popup has them, and `Shift+Tab` comes back. Otherwise it closes the list and commits the text |
  * | `Home`, `End` | move the caret |
  *
  * ### Rows that change while the list is open
@@ -613,10 +681,11 @@ const AutocompleteImpl = forwardRef<
  * ### Asserting on it
  *
  * `testId` is `data-testid` on the frame, and it names everything else: the `<input>` is
- * `` `${testId}-field` ``, a row `` `${testId}-item-${value}` ``, a group
- * `` `${testId}-group-${value}` ``. The single parts are `` `${testId}-prefix` ``, `-suffix`,
- * `-status`, `-loading` and `-empty`. A row's own `testId` wins. Otherwise use the data attributes,
- * never the hashed class names.
+ * `` `${testId}-field` ``, a row `` `${testId}-item-${value}` ``, a hint
+ * `` `${testId}-hint-${value}` ``, a group `` `${testId}-group-${value}` ``. The single parts are
+ * `` `${testId}-prefix` ``, `-suffix`, `-status`, `-loading`, `-empty`, `-load-error`,
+ * `-load-error-retry` and `-footer-action`. A row's own `testId` wins. Otherwise use the data
+ * attributes, never the hashed class names.
  *
  * | frame attribute | value |
  * |---|---|
@@ -633,9 +702,11 @@ const AutocompleteImpl = forwardRef<
  * | `autocomplete-status` | the live region in the popup |
  * | `autocomplete-loading`, `autocomplete-empty` | in the live region, while `loading` and for `noContent` |
  * | `autocomplete-list` | the listbox |
- * | `autocomplete-item` | one per row, `data-highlighted` on the highlighted one |
+ * | `autocomplete-item` | one per row, `data-highlighted` on the highlighted one, `data-kind="hint"` on a hint |
  * | `autocomplete-item-prefix`, `autocomplete-item-label`, `autocomplete-item-suffix` | the parts of a row |
  * | `autocomplete-group`, `autocomplete-group-label` | one per group |
+ * | `autocomplete-load-error`, `autocomplete-load-error-message` | with `loadError`, while not `loading`. `data-list-empty` with no row above it |
+ * | `autocomplete-footer`, `autocomplete-footer-action`, `autocomplete-footer-action-prefix`, `autocomplete-footer-action-label` | with `footerAction`, the prefix only when given |
  *
  * @example
  * ```tsx
@@ -662,6 +733,20 @@ const AutocompleteImpl = forwardRef<
  *   loading={isFetching}
  *   value={name}
  *   onChange={setName}
+ * />
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // Steps: the caller lists what may follow the text.
+ * <Autocomplete
+ *   aria-label="Filter"
+ *   filter={false}
+ *   items={[{ type: 'hint', value: '=', label: '=', insertValue: 'service.name = ' }]}
+ *   footerAction={{ label: 'Show all fields', onClick: showAllFields }}
+ *   value={text}
+ *   onChange={setText}
+ *   onAfterChange={addFilter}
  * />
  * ```
  *
