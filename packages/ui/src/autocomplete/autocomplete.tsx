@@ -135,9 +135,12 @@ const AutocompleteImpl = forwardRef<
 	// on their own.
 	const open = (forcedOpen || openState) && hasContent && !isInert;
 	const isRowHighlightedRef = useRef(false);
+	// The row the user moved to, not the first one `autoHighlight` marks.
+	const reachedRowRef = useRef<string>();
+	const highlightsFirstRow = autoHighlight && isTyping && text.trim() !== '';
 
-	// Base UI keeps the row `autoHighlight` marked when the field is emptied, and `Enter` would pick
-	// it. It drops the highlight of a list with no rows, so it gets one for a render that never paints.
+	// Base UI has no way to drop a highlight, and keeps some that `Enter` must not pick. It drops the
+	// one of a list with no rows, so it gets such a list for a render that never paints.
 	useIsomorphicLayoutEffect(() => {
 		if (isDroppingHighlight) {
 			setIsDroppingHighlight(false);
@@ -180,15 +183,26 @@ const AutocompleteImpl = forwardRef<
 
 		const input = inputRef.current;
 		const caret = input?.selectionStart ?? next.length;
-		const { inputType } = eventDetails.event as InputEvent;
+		const { inputType, type } = eventDetails.event as InputEvent;
+		// An autofill has no `inputType`, or this one. A composition ends with none too.
+		const isTyped =
+			type === 'compositionend' || (Boolean(inputType) && inputType !== 'insertReplacementText');
+		const isEmptied = next.trim() === '';
 
 		changeText(next);
-		setIsTyping(true);
+		setIsTyping(isTyped);
 
 		// Base UI opens the list on typed text only, not when the keystroke emptied the field.
-		if (next.trim() === '') {
+		if (isTyped && isEmptied) {
 			setOpenState(true);
+		}
+
+		if (!isTyped || isEmptied) {
+			reachedRowRef.current = undefined;
 			setIsDroppingHighlight(true);
+		} else if (autoHighlight) {
+			// Base UI goes back to the first row on each keystroke.
+			reachedRowRef.current = undefined;
 		}
 
 		// React writes the parent's text back once the event is over, which moves the caret to the end.
@@ -222,6 +236,29 @@ const AutocompleteImpl = forwardRef<
 			setOpenState(true);
 		} else {
 			close();
+		}
+	}
+
+	function handleItemHighlighted(row: string | undefined, reason: string): void {
+		isRowHighlightedRef.current = row !== undefined;
+
+		if (reason !== 'none') {
+			reachedRowRef.current = row;
+			return;
+		}
+
+		// From here on the rows changed, not the highlight. Base UI keeps its index, so it now marks
+		// whichever row took the place of the one the user reached.
+		if (reachedRowRef.current === undefined) {
+			reachedRowRef.current = highlightsFirstRow ? undefined : row;
+			return;
+		}
+
+		if (row !== reachedRowRef.current) {
+			reachedRowRef.current = undefined;
+			// Until the next keystroke, or `autoHighlight` would mark the first row instead.
+			setIsTyping(false);
+			setIsDroppingHighlight(row !== undefined);
 		}
 	}
 
@@ -288,10 +325,8 @@ const AutocompleteImpl = forwardRef<
 			openOnInputClick
 			modal={false}
 			// `always` also highlights the first of the rows that arrive after the keystroke.
-			autoHighlight={autoHighlight && isTyping && text.trim() !== '' ? 'always' : false}
-			onItemHighlighted={(highlighted) => {
-				isRowHighlightedRef.current = highlighted !== undefined;
-			}}
+			autoHighlight={highlightsFirstRow ? 'always' : false}
+			onItemHighlighted={(row, { reason }) => handleItemHighlighted(row, reason)}
 			inputRef={hideFormInput}
 			disabled={disabled && !readOnly}
 			readOnly={readOnly}
@@ -386,6 +421,12 @@ const AutocompleteImpl = forwardRef<
  * | `Escape` | closes the list and keeps the text. Over a closed list it reaches the dialog around the field |
  * | `Tab` | closes the list and commits the text |
  * | `Home`, `End` | move the caret |
+ *
+ * ### Rows that change while the list is open
+ *
+ * The highlight is dropped when another row takes the place of the one the user reached, so `Enter`
+ * never picks a row they did not choose. `autoHighlight` marks the first row again on the next
+ * keystroke.
  *
  * ### Asserting on it
  *

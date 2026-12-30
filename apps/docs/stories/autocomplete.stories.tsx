@@ -339,7 +339,8 @@ function CellField({ id, title, props, typed }: Cell): ReactElement {
 			const input = document.querySelector(`[data-testid="${id}-field"]`);
 
 			if (input !== null) {
-				fireEvent.change(input, { target: { value: typed } });
+				// With no `inputType` it is an autofill, which highlights nothing.
+				fireEvent.input(input, { target: { value: typed }, inputType: 'insertText' });
 			}
 		});
 
