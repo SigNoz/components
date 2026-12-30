@@ -25,6 +25,8 @@ const FIELD = {
 	searchInputProps: { placeholder: 'Search' },
 };
 
+const SERVER_SEARCH = { placeholder: 'Search', filter: false } as const;
+
 function placeholder(): Element | null {
 	return document.querySelector('[data-slot="combobox-placeholder"]');
 }
@@ -261,15 +263,69 @@ describe('Combobox row that holds an empty string', () => {
 		expect(screen.queryByTestId('service-clear')).not.toBeInTheDocument();
 	});
 
-	it('falls back to the placeholder when a server-side query leaves the row out', () => {
-		const search = { placeholder: 'Search', filter: false } as const;
+	it('keeps the row when a server-side query leaves it out', () => {
 		const { rerender } = render(
-			<Combobox {...FIELD} searchInputProps={search} items={SERVICES} value="" />,
+			<Combobox {...FIELD} searchInputProps={SERVER_SEARCH} items={SERVICES} value="" />,
 		);
 
 		expect(value()).toHaveTextContent('All services');
 
-		rerender(<Combobox {...FIELD} searchInputProps={search} items={NAMED_SERVICES} value="" />);
+		rerender(
+			<Combobox {...FIELD} searchInputProps={SERVER_SEARCH} items={NAMED_SERVICES} value="" />,
+		);
+
+		expect(value()).toHaveTextContent('All services');
+	});
+
+	it('reports it with the next pick after a server-side query leaves its row out', async () => {
+		const onChange = vi.fn();
+		const props = {
+			...FIELD,
+			multiple: true,
+			searchInputProps: SERVER_SEARCH,
+			value: ['', 'checkout'],
+			onChange,
+		} as const;
+		const { rerender } = render(<Combobox {...props} items={SERVICES} />);
+
+		await openCombobox('Service');
+		rerender(<Combobox {...props} items={NAMED_SERVICES} />);
+
+		expect(chips()).toEqual(['All services', 'checkout']);
+		expect(screen.queryByText('Custom')).not.toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('option', { name: 'billing-worker' }));
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['', 'checkout', 'billing-worker']);
+	});
+
+	it('is no selection with a server-side search while no response held its row', async () => {
+		const onChange = vi.fn();
+		render(
+			<Combobox
+				{...FIELD}
+				multiple
+				searchInputProps={SERVER_SEARCH}
+				items={NAMED_SERVICES}
+				value={['']}
+				onChange={onChange}
+			/>,
+		);
+
+		expect(placeholder()).toHaveTextContent('Select a service...');
+
+		await openCombobox('Service');
+		await userEvent.click(screen.getByRole('option', { name: 'checkout' }));
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['checkout']);
+	});
+
+	it('forgets the row once another one is selected', () => {
+		const props = { ...FIELD, searchInputProps: SERVER_SEARCH };
+		const { rerender } = render(<Combobox {...props} items={SERVICES} value="" />);
+
+		rerender(<Combobox {...props} items={NAMED_SERVICES} value="checkout" />);
+		rerender(<Combobox {...props} items={NAMED_SERVICES} value="" />);
 
 		expect(placeholder()).toHaveTextContent('Select a service...');
 	});

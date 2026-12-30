@@ -21,7 +21,7 @@ import { fieldGroupTriggerAria, useFieldContext } from '../lib/field-context.js'
 import { useControlBlur } from '../lib/use-control-blur.js';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import { useLabelFor } from '../lib/use-label-for.js';
-import { toReportedValue, useSelectionValue } from '../lib/use-selection-value.js';
+import { toReportedValue, useRowValues, useSelectionValue } from '../lib/use-selection-value.js';
 import type { RejectedProps } from '../lib/utils.js';
 import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provider.js';
 import {
@@ -137,13 +137,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			addsOnLeave ? handleControlBlur : onBlur,
 		);
 
-		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
-
 		const selection = useSelectionValue({
 			component: 'Combobox',
 			multiple,
 			nullable,
-			hasEmptyRow: itemOptions.has(''),
 			value,
 			defaultValue,
 			onChange,
@@ -176,8 +173,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 		}
 
-		const { selectedValues, awaitedValues, commit, finishChange } = useSelectionDraft({
-			selectedValues: readAllSelection(selection.selectedValues, allValue),
+		const {
+			selectedValues: heldValues,
+			awaitedValues,
+			commit,
+			finishChange,
+		} = useSelectionDraft({
+			selectedValues: readAllSelection(selection.heldValues, allValue),
 			commit: selection.commit,
 			onAfterChange:
 				onAfterChange &&
@@ -190,10 +192,29 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			formResetRef: rootRef,
 		});
 
+		const filter = searchInputProps.filter !== false;
+		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
+		const isAllOn = isAllSelected(heldValues, allValue);
+		// The values an "only" press found that `items` has no row for, or a server may leave out of its
+		// next answer, until the popup closes. Without them the rows it unselects would go, and the row
+		// under the pointer would move.
+		const [keptValues, setKeptValues] = useState(NO_VALUES);
 		// The order `selectedFirst` holds from the open to the end of the exit animation, and `null`
 		// while closed. The closed list is in order already: Base UI looks the first highlight up in
 		// `items` before the popup opens.
 		const [heldOrder, setHeldOrder] = useState<HeldOrder>(NO_HELD_ORDER);
+
+		const heldLead = multiple && selectedFirst ? heldOrder.values : null;
+		// Looked up by the held values, so the row of a held `''` is remembered like any other. The closed
+		// field shows `value` again when it did not take the picks, so its rows stay known too.
+		const options = useKnownOptions(
+			itemOptions,
+			heldValues,
+			[...keptValues, ...selection.heldValues, ...awaitedValues, ...(heldLead ?? NO_VALUES)],
+			!filter,
+			isAllOn,
+		);
+		const selectedValues = useRowValues(heldValues, options.has(''));
 
 		if (heldOrder.open !== open) {
 			setHeldOrder({ open, values: open ? selectedValues : heldOrder.values });
@@ -215,24 +236,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		// Whether the user erased a query and has not moved the highlight since. Base UI puts it on the
 		// "all" row again: the first row, or the selected one.
 		const hasErasedQueryRef = useRef(false);
-		const filter = searchInputProps.filter !== false;
 		const isAnswerPending = !filter && searchInputProps.loading === true;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
-		const isAllOn = isAllSelected(selectedValues, allValue);
-		// The values an "only" press found that `items` has no row for, or a server may leave out of its
-		// next answer, until the popup closes. Without them the rows it unselects would go, and the row
-		// under the pointer would move.
-		const [keptValues, setKeptValues] = useState(NO_VALUES);
-		// The closed field shows `value` again when it did not take the picks, so its rows stay known too.
-		const options = useKnownOptions(
-			itemOptions,
-			selectedValues,
-			[...keptValues, ...selection.selectedValues, ...awaitedValues, ...leadValues],
-			!filter,
-			isAllOn,
-		);
 		// `selectedFirst` holds the rows of its group in the same way, whatever unselects them.
 		const listedValues = keptValues.concat(
 			leadValues.filter((entry) => entry !== allValue && !itemOptions.has(entry)),

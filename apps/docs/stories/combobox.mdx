@@ -144,8 +144,8 @@ const [service, setService] = useState<string | undefined>('');
 ```
 
 A form submits `''` for that row, the same as for no selection, and `required` refuses it.
-With `filter: false`, keep the row in `items` for every response, or the trigger falls back to the
-placeholder.
+With `filter: false`, the row stays selected when a later response leaves it out. It has to be in
+`items` once while `''` is selected, so send it with the first response.
 
 `onChange` gets `string | undefined` in single mode, `undefined` when the value is cleared, and a
 `string[]` with `multiple`. With `nullable` a single combobox reports `null` when the value is

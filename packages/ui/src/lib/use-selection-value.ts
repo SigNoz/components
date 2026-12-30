@@ -33,10 +33,6 @@ export type UseSelectionValueOptions = {
 	 * Decides what a single selection reports once it is emptied: `null`, or `undefined` without it.
 	 */
 	nullable: boolean;
-	/**
-	 * Whether a row holds `''`. Without one, `''` is no selection.
-	 */
-	hasEmptyRow: boolean;
 	value: string | readonly string[] | null | undefined;
 	defaultValue: string | readonly string[] | undefined;
 	onChange:
@@ -55,19 +51,20 @@ export type UseSelectionValueOptions = {
  * The selection of a field that picks one value or several, as a list in both modes, controlled or
  * not, and `commit`, which reports a change in the shape of the mode, see `toReportedValue`.
  *
+ * `heldValues` may hold an `''` that no row has. `useRowValues` turns it into the selection.
+ *
  * @access private
  */
 export function useSelectionValue({
 	component,
 	multiple,
 	nullable,
-	hasEmptyRow,
 	value,
 	defaultValue,
 	onChange,
 	formResetRef,
 }: UseSelectionValueOptions): {
-	selectedValues: string[];
+	heldValues: string[];
 	commit: (next: string[]) => void;
 } {
 	const written = useMemo(
@@ -82,16 +79,6 @@ export function useSelectionValue({
 		formResetRef,
 	});
 
-	// Dropped here and not from the held value, so an `''` whose row arrives late is still there to
-	// show.
-	const selectedValues = useMemo(
-		() =>
-			hasEmptyRow || !heldValues.includes('')
-				? heldValues
-				: heldValues.filter((entry) => entry !== ''),
-		[hasEmptyRow, heldValues],
-	);
-
 	function commit(next: string[]): void {
 		setHeldValues(next);
 		(onChange as ((value: unknown) => void) | undefined)?.(
@@ -99,5 +86,23 @@ export function useSelectionValue({
 		);
 	}
 
-	return { selectedValues, commit };
+	return { heldValues, commit };
+}
+
+/**
+ * The selection out of `heldValues`: without a row that holds `''`, `''` is no selection.
+ *
+ * Dropped here and not from the held value, so an `''` whose row arrives late is still there to
+ * show.
+ *
+ * @access private
+ */
+export function useRowValues(heldValues: string[], hasEmptyRow: boolean): string[] {
+	return useMemo(
+		() =>
+			hasEmptyRow || !heldValues.includes('')
+				? heldValues
+				: heldValues.filter((entry) => entry !== ''),
+		[hasEmptyRow, heldValues],
+	);
 }

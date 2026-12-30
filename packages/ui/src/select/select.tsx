@@ -15,7 +15,7 @@ import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { useControlBlur } from '../lib/use-control-blur.js';
 import { useLabelFor } from '../lib/use-label-for.js';
-import { useSelectionValue } from '../lib/use-selection-value.js';
+import { useRowValues, useSelectionValue } from '../lib/use-selection-value.js';
 import type { RejectedProps } from '../lib/utils.js';
 import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provider.js';
 import styles from './select.module.scss';
@@ -67,16 +67,16 @@ const SelectImpl = forwardRef<HTMLElement, SelectProps & RejectedProps>(
 		const options = useMemo(() => indexSelectOptions(items), [items]);
 		const rows = useMemo(() => visibleSelectItems(items), [items]);
 
-		const { selectedValues, commit } = useSelectionValue({
+		const { heldValues, commit } = useSelectionValue({
 			component: 'Select',
 			multiple,
 			nullable,
-			hasEmptyRow: options.has(''),
 			value,
 			defaultValue,
 			onChange,
 			formResetRef: rootRef,
 		});
+		const selectedValues = useRowValues(heldValues, options.has(''));
 
 		const isInert = disabled || readOnly;
 
