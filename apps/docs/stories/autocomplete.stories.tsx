@@ -764,7 +764,13 @@ function FilterBuilder(): ReactElement {
 		<div className={styles.playground}>
 			<div className={styles.filterFrame}>
 				{filters.map((filter) => (
-					<Badge key={filter} variant="outlined" color="secondary" textTransform="none">
+					<Badge
+						key={filter}
+						variant="outlined"
+						color="secondary"
+						textTransform="none"
+						maxWidth="none"
+					>
 						{filter}
 					</Badge>
 				))}
