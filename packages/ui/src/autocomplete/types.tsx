@@ -209,7 +209,9 @@ type AutocompleteBaseProps = AutocompleteInputProps &
 		 *
 		 * @note The built-in filter matches the text from `start` to the caret.
 		 *
-		 * @note Called while rendering, so it must be pure.
+		 * @note Offsets that are not a range of the text, such as a `start` of `-1`, count as `null`.
+		 *
+		 * @note Called while rendering, so it must be pure. It must not throw, or the field unmounts.
 		 */
 		getToken?: (text: string, caret: number) => AutocompleteTokenType | null;
 		/**

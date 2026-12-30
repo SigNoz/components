@@ -41,6 +41,17 @@ describe('selectedToken', () => {
 	});
 });
 
+describe('selectedToken with a range outside the text', () => {
+	it.each([
+		['a start of -1, as from lastIndexOf', { start: -1, end: 3 }],
+		['an end before the start', { start: 4, end: 2 }],
+		['an end past the text', { start: 0, end: 7 }],
+		['a start that is not a number', { start: Number.NaN, end: 3 }],
+	])('is no token for %s', (_name, range) => {
+		expect(selectedToken(() => range, 'abcdef', { start: 3, end: 3 })).toBeNull();
+	});
+});
+
 describe('tokenQuery', () => {
 	it('is the token up to the caret', () => {
 		expect(tokenQuery('for $service', { start: 4, end: 12 }, 7)).toBe('$se');

@@ -86,7 +86,15 @@ export function selectedToken(
 	const caret = Math.min(selection.start, text.length);
 	const token = getToken(text, caret);
 
-	if (token === null || caret < token.start || caret > token.end) {
+	// `lastIndexOf` gives `-1`, which `slice` would count from the end of the text.
+	if (
+		token === null ||
+		!(token.start >= 0 && token.start <= token.end && token.end <= text.length)
+	) {
+		return null;
+	}
+
+	if (caret < token.start || caret > token.end) {
 		return token;
 	}
 

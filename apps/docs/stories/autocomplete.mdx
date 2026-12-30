@@ -195,7 +195,8 @@ A click or a keystroke in a token opens the list. Moving the caret there with th
 and moving it out closes the list. Selected text is replaced by the pick. `maxLength` stops typing,
 not a pick, so validate the length on your side.
 
-`getToken` runs while rendering: keep it pure and cheap.
+`getToken` runs while rendering: keep it pure and cheap, and never let it throw. Offsets that are not a
+range of the text, such as the `-1` of `lastIndexOf`, count as `null`.
 
 ## Picking with Enter
 
@@ -262,8 +263,9 @@ read-only field keeps its tab stop and its text can be copied. As on `Input`, `r
 ## Holding the popup open in a story or a test
 
 `ForceOpenProvider`, from `@signozhq/ui/testing`, keeps the popup of every Autocomplete under it on
-screen while it has something to show. A disabled or read-only field stays closed. There is no
-`open` prop.
+screen while it has something to show. A disabled or read-only field stays closed. With `getToken` it
+shows nothing until the user clicks or types in the field, since the token depends on the caret.
+There is no `open` prop.
 
 ```tsx
 import { ForceOpenProvider } from '@signozhq/ui/testing';

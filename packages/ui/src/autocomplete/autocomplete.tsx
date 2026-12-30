@@ -191,6 +191,11 @@ const AutocompleteImpl = forwardRef<
 	useIsomorphicLayoutEffect(() => {
 		placePickedCaret();
 		pickedRef.current = undefined;
+
+		// A text the parent writes moves the caret with no event.
+		if (openState) {
+			syncCaret();
+		}
 	}, [text]);
 
 	function pick(value: string): void {
@@ -423,7 +428,11 @@ const AutocompleteImpl = forwardRef<
 					isPressedRef.current = true;
 				}}
 				onClick={handleClick}
-				onBlur={handleBlur}
+				onBlur={(event) => {
+					// A right click is a press with no click after it.
+					isPressedRef.current = false;
+					handleBlur(event);
+				}}
 				render={
 					<InputBase
 						member="autocomplete"

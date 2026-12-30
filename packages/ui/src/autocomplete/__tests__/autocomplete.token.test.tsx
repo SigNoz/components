@@ -196,6 +196,21 @@ describe('Autocomplete getToken, opening', () => {
 		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
 	});
 
+	it('does not open on a click on its label after a right click in the field', async () => {
+		render(
+			<>
+				<label htmlFor="title">Title</label>
+				<Autocomplete id="title" items={VARIABLES} getToken={atCaret} />
+			</>,
+		);
+
+		await userEvent.click(page.elementLocator(field('Title')), { button: 'right' });
+		await userEvent.click(page.getByText('Title', { exact: true }));
+
+		expect(field('Title')).toHaveFocus();
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+	});
+
 	it('stays closed while read-only, and calls the onClick of the caller', async () => {
 		const onClick = vi.fn();
 		render(
@@ -321,6 +336,38 @@ describe('Autocomplete getToken, picking', () => {
 
 		expect(field('Title')).toHaveValue('for $service now');
 		expectCaret(12);
+	});
+
+	it('picks at the caret after the parent changes the text under an open list', async () => {
+		let write = (_text: string): void => undefined;
+
+		function Title() {
+			const [text, setText] = useState('abcdef');
+			write = setText;
+
+			return (
+				<Autocomplete
+					aria-label="Title"
+					items={VARIABLES}
+					getToken={atCaret}
+					value={text}
+					onChange={setText}
+				/>
+			);
+		}
+
+		render(<Title />);
+		await clickAt(3);
+		expect(rowNames()).toHaveLength(4);
+
+		act(() => write('NEW abcdef'));
+		const caret = field('Title').selectionStart as number;
+		await userEvent.click(page.getByRole('option', { name: 'env' }));
+
+		expect(field('Title')).toHaveValue(
+			`${'NEW abcdef'.slice(0, caret)}$env${'NEW abcdef'.slice(caret)}`,
+		);
+		expectCaret(caret + '$env'.length);
 	});
 
 	it('leaves the caret alone when the parent writes another text', async () => {
