@@ -58,9 +58,9 @@ export function ComboboxChips({
 	// The focus stays on the trigger, so the browser does not follow the active chip on its own.
 	useEffect(() => {
 		if (activeValue !== undefined) {
-			chipsRef.current
-				?.querySelector('[data-active]')
-				?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+			const chip = chipsRef.current?.querySelector('[data-active]');
+			// jsdom has no `scrollIntoView`.
+			chip?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 		}
 	}, [activeValue]);
 
