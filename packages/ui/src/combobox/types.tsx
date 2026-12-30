@@ -374,6 +374,7 @@ type ComboboxSingleShared = {
 	maxDisplayedPills?: never;
 	checkboxPosition?: never;
 	allItem?: never;
+	allowOnly?: never;
 };
 
 interface ComboboxSingleNullableProps extends ComboboxSingleShared, ComboboxNullableOn {
@@ -511,6 +512,16 @@ type ComboboxMultipleShared = {
 	 * drops its focus.
 	 */
 	allItem?: ComboboxAllItemType;
+	/**
+	 * When true, `Alt` with a press on a row, or `Alt+Enter` on the highlighted one, selects that row
+	 * and nothing else. On the only selected row it turns `allItem` on, when there is one. A line
+	 * under the list says so.
+	 *
+	 * @note A selected `removeDisabled` row stays selected.
+	 *
+	 * @default false
+	 */
+	allowOnly?: boolean;
 };
 
 interface ComboboxMultipleNullableProps extends ComboboxMultipleShared, ComboboxNullableOn {

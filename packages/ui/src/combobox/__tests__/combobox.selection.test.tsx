@@ -1,10 +1,11 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import { Combobox } from '../index.js';
-import type { ComboboxItemType } from '../types.js';
-import { FRAMEWORKS, openCombobox } from './combobox.test-utils.js';
+import { type ReactElement, useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { Combobox, ComboboxField } from '../index.js';
+import type { ComboboxAllItemType, ComboboxItemType, ComboboxProps } from '../types.js';
+import { FRAMEWORKS, openCombobox, searchInput } from './combobox.test-utils.js';
 
 function trigger(): HTMLElement {
 	return screen.getByRole('combobox', { name: 'Framework' });
@@ -515,5 +516,411 @@ describe('Combobox groups and separators', () => {
 		expect(screen.queryByRole('group', { name: 'Frontend' })).toBeNull();
 		expect(screen.getByRole('group', { name: 'Backend' })).toBeInTheDocument();
 		expect(document.querySelector('[data-slot="combobox-separator"]')).toBeNull();
+	});
+});
+
+describe('Combobox allowOnly', () => {
+	const ALL: ComboboxAllItemType = { value: '__all__', label: 'All frameworks' };
+	const LOCKED: ComboboxItemType = {
+		type: 'item',
+		value: 'core',
+		label: 'Core',
+		removeDisabled: true,
+		removeDisabledTooltip: 'Always on',
+	};
+	const DISABLED: ComboboxItemType = {
+		type: 'item',
+		value: 'ember',
+		label: 'Ember',
+		disabled: true,
+		disabledTooltip: 'Retired',
+	};
+	const onChange = vi.fn<(values: string[]) => void>();
+
+	type MultipleProps = Extract<ComboboxProps, { multiple: true; nullable?: false }>;
+
+	function Only({
+		initial = [],
+		...rest
+	}: { initial?: string[] } & Partial<
+		Omit<MultipleProps, 'multiple' | 'value' | 'onChange' | 'disabled' | 'readOnly'>
+	>): ReactElement {
+		const [values, setValues] = useState(initial);
+
+		return (
+			<Combobox
+				placeholder="Select a framework..."
+				searchInputProps={{ placeholder: 'Search' }}
+				multiple
+				allowOnly
+				aria-label="Framework"
+				items={FRAMEWORKS}
+				testId="cb"
+				{...rest}
+				value={values}
+				onChange={(next) => {
+					onChange(next);
+					setValues(next);
+				}}
+			/>
+		);
+	}
+
+	async function altPress(name: string): Promise<void> {
+		const user = userEvent.setup();
+
+		await user.keyboard('{Alt>}');
+		await user.click(screen.getByRole('option', { name }));
+		await user.keyboard('{/Alt}');
+	}
+
+	async function altEnterOn(name: string): Promise<void> {
+		await userEvent.hover(screen.getByRole('option', { name }));
+		await waitFor(() => {
+			expect(screen.getByRole('option', { name })).toHaveAttribute('data-highlighted');
+		});
+		await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+	}
+
+	function hint(): HTMLElement | null {
+		return screen.queryByTestId('cb-shortcut-hint');
+	}
+
+	beforeEach(() => {
+		onChange.mockClear();
+	});
+
+	describe.each([
+		['Alt and a press', altPress],
+		['Alt+Enter', altEnterOn],
+	])('%s', (_, pressOnly) => {
+		it('selects that row alone and keeps the popup open', async () => {
+			render(<Only initial={['react', 'vue', 'angular']} />);
+			await openCombobox();
+
+			await pressOnly('Vue');
+
+			expect(onChange.mock.calls).toEqual([[['vue']]]);
+
+			await pressOnly('Svelte');
+
+			expect(onChange).toHaveBeenLastCalledWith(['svelte']);
+			expect(screen.getByRole('listbox')).toBeInTheDocument();
+			expect(searchInput()).toHaveFocus();
+		});
+
+		it('turns allItem on from the only selected row, and does nothing without it', async () => {
+			const { unmount } = render(<Only initial={['vue']} allItem={ALL} />);
+			await openCombobox();
+			await pressOnly('Vue');
+
+			expect(onChange.mock.calls).toEqual([[['__all__']]]);
+
+			unmount();
+			onChange.mockClear();
+			render(<Only initial={['vue']} />);
+			await openCombobox();
+			await pressOnly('Vue');
+
+			expect(onChange).not.toHaveBeenCalled();
+			expect(screen.getByRole('listbox')).toBeInTheDocument();
+		});
+
+		it.each([true, false])(
+			'selects the row alone while allItem is on, filter %s',
+			async (filter) => {
+				render(
+					<Only
+						initial={['__all__']}
+						allItem={ALL}
+						searchInputProps={{ placeholder: 'Search', filter }}
+					/>,
+				);
+				await openCombobox();
+
+				await pressOnly('Vue');
+
+				expect(onChange.mock.calls).toEqual([[['vue']]]);
+			},
+		);
+
+		it('acts as a plain press on the "all" row, a hint and the create row', async () => {
+			render(
+				<Only
+					initial={['vue']}
+					allItem={ALL}
+					allowCreate
+					items={[
+						...FRAMEWORKS,
+						{ type: 'hint', value: 'by-tag', label: 'By tag', insertValue: 'tag:' },
+					]}
+				/>,
+			);
+			await openCombobox();
+
+			await pressOnly('By tag');
+
+			expect(onChange).not.toHaveBeenCalled();
+			expect(searchInput()).toHaveValue('tag:');
+
+			await userEvent.type(searchInput(), 'web');
+			await pressOnly('Create "tag:web"');
+
+			expect(onChange).toHaveBeenLastCalledWith(['vue', 'tag:web']);
+
+			await pressOnly('All frameworks');
+
+			expect(onChange).toHaveBeenLastCalledWith(['__all__']);
+
+			await pressOnly('All frameworks');
+
+			expect(onChange).toHaveBeenLastCalledWith([]);
+		});
+
+		it('does nothing on a disabled row', async () => {
+			render(<Only initial={['vue']} items={[...FRAMEWORKS, DISABLED]} />);
+			await openCombobox();
+
+			await pressOnly('Ember');
+
+			expect(onChange).not.toHaveBeenCalled();
+		});
+
+		it('keeps every selected removeDisabled value', async () => {
+			render(<Only initial={['core', 'react', 'vue']} items={[...FRAMEWORKS, LOCKED]} />);
+			await openCombobox();
+
+			await pressOnly('Vue');
+
+			expect(onChange.mock.calls).toEqual([[['core', 'vue']]]);
+		});
+
+		it('leaves a selected removeDisabled row alone when it is the one pressed', async () => {
+			render(
+				<Only initial={['core', 'react', 'vue']} items={[...FRAMEWORKS, LOCKED]} allItem={ALL} />,
+			);
+			await openCombobox();
+			await userEvent.keyboard('cor');
+
+			await pressOnly('Core');
+
+			expect(onChange.mock.calls).toEqual([[['core']]]);
+			expect(searchInput()).toHaveValue('');
+			expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+			await pressOnly('Core');
+
+			expect(onChange).toHaveBeenLastCalledWith(['__all__']);
+
+			await pressOnly('Core');
+
+			expect(onChange).toHaveBeenLastCalledWith(['core']);
+		});
+
+		it('clears the query after the pick', async () => {
+			render(<Only initial={['react', 'vue']} />);
+			await openCombobox();
+			await userEvent.keyboard('vu');
+
+			await pressOnly('Vue');
+
+			expect(onChange.mock.calls).toEqual([[['vue']]]);
+			await waitFor(() => {
+				expect(searchInput()).toHaveValue('');
+			});
+			expect(screen.getAllByRole('option')).toHaveLength(FRAMEWORKS.length);
+		});
+
+		it('selects a value that is not in items alone', async () => {
+			render(<Only initial={['react', 'solid']} />);
+			await openCombobox();
+
+			await pressOnly('solid');
+
+			expect(onChange.mock.calls).toEqual([[['solid']]]);
+		});
+	});
+
+	it('ignores Alt+Enter during an IME composition', async () => {
+		render(<Only initial={['react', 'vue']} />);
+		await openCombobox();
+		await userEvent.hover(screen.getByRole('option', { name: 'Vue' }));
+
+		fireEvent.keyDown(searchInput(), { key: 'Enter', altKey: true, isComposing: true });
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('ignores Alt+Enter right after a separator emptied the search row', async () => {
+		render(<Only initial={['react']} allowCreate createSeparators={[',']} />);
+		await openCombobox();
+		await userEvent.keyboard('vue,');
+		onChange.mockClear();
+
+		await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('keeps the default of Alt+Enter from running, such as a new line or a submit', async () => {
+		render(<Only />);
+		await openCombobox();
+		const event = createEvent.keyDown(searchInput(), { key: 'Enter', altKey: true });
+
+		fireEvent(searchInput(), event);
+
+		expect(event.defaultPrevented).toBe(true);
+	});
+
+	it('leaves a press without Alt as it is', async () => {
+		render(<Only initial={['react']} />);
+		await openCombobox();
+
+		await userEvent.click(screen.getByRole('option', { name: 'Vue' }));
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange.mock.calls).toEqual([[['react', 'vue']], [['react']]]);
+	});
+
+	it('toggles as usual with Alt when allowOnly is off, and shows no hint', async () => {
+		render(<Only initial={['react']} allowOnly={false} />);
+		await openCombobox();
+
+		await altPress('Vue');
+		await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+
+		expect(onChange.mock.calls).toEqual([[['react', 'vue']]]);
+		expect(hint()).toBeNull();
+		expect(searchInput()).not.toHaveAttribute('aria-keyshortcuts');
+		expect(searchInput()).not.toHaveAttribute('aria-describedby');
+	});
+
+	it('works on a virtual list', async () => {
+		render(<Only initial={['react', 'vue']} virtualized />);
+		await openCombobox();
+
+		await altPress('Vue');
+
+		expect(onChange.mock.calls).toEqual([[['vue']]]);
+	});
+
+	it('reports once through onAfterChange', async () => {
+		const onAfterChange = vi.fn();
+		render(<Only initial={['react', 'vue']} onAfterChange={onAfterChange} />);
+		await openCombobox();
+		await altPress('Vue');
+
+		expect(onAfterChange).not.toHaveBeenCalled();
+
+		await userEvent.keyboard('{Escape}');
+
+		expect(onAfterChange.mock.calls).toEqual([[['vue']]]);
+	});
+
+	it('says so in a line outside the listbox, which describes the search input', async () => {
+		render(
+			<Only footerAction={{ label: 'Create a framework', onClick: vi.fn() }} initial={['vue']} />,
+		);
+		const listbox = await openCombobox();
+		const line = hint();
+
+		expect(line).toHaveTextContent('Alt + click to select only one');
+		expect(listbox).not.toContainElement(line);
+		expect(searchInput()).toHaveAccessibleDescription('Alt + click to select only one');
+		expect(searchInput()).toHaveAttribute('aria-keyshortcuts', 'Alt+Enter');
+		expect(
+			line?.compareDocumentPosition(screen.getByRole('button', { name: 'Create a framework' })),
+		).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
+	it('hides the hint on a small screen, and keeps the description whole', async () => {
+		const { innerWidth, innerHeight } = window;
+		render(<Only />);
+		await openCombobox();
+
+		try {
+			await page.viewport(1280, 800);
+			expect(hint()).toBeVisible();
+
+			await page.viewport(414, 800);
+			expect(hint()).not.toBeVisible();
+			expect(searchInput()).toHaveAccessibleDescription('Alt + click to select only one');
+		} finally {
+			await page.viewport(innerWidth, innerHeight);
+		}
+	});
+
+	it('keeps the focus in the search input when the hint is pressed', async () => {
+		render(<Only />);
+		await openCombobox();
+
+		await userEvent.click(hint() as HTMLElement);
+
+		expect(searchInput()).toHaveFocus();
+	});
+
+	it('hides the hint while loading, and with no row to select', async () => {
+		const { rerender } = render(<Only loading />);
+		await openCombobox();
+
+		expect(hint()).toBeNull();
+		expect(searchInput()).not.toHaveAttribute('aria-describedby');
+
+		rerender(<Only />);
+
+		expect(hint()).toBeInTheDocument();
+
+		await userEvent.keyboard('nothing');
+
+		expect(screen.getByTestId('cb-empty')).toBeInTheDocument();
+		expect(hint()).toBeNull();
+	});
+
+	it('hides the hint while only the create row is listed', async () => {
+		render(<Only allowCreate />);
+		await openCombobox();
+		await userEvent.keyboard('nothing');
+
+		expect(screen.getByRole('option', { name: 'Create "nothing"' })).toBeInTheDocument();
+		expect(hint()).toBeNull();
+	});
+
+	it('is forwarded by ComboboxField', async () => {
+		render(
+			<ComboboxField
+				label="Framework"
+				description="Pick some"
+				placeholder="Select a framework..."
+				searchInputProps={{ placeholder: 'Search' }}
+				multiple
+				allowOnly
+				items={FRAMEWORKS}
+				defaultValue={['react', 'vue']}
+				onChange={onChange}
+			/>,
+		);
+		await openCombobox();
+
+		await altPress('Vue');
+
+		expect(onChange.mock.calls).toEqual([[['vue']]]);
+	});
+
+	it('is ignored by a single combobox an untyped caller passes it to', async () => {
+		const props = { allowOnly: true } as object;
+		render(
+			<Combobox
+				placeholder="Select a framework..."
+				searchInputProps={{ placeholder: 'Search' }}
+				aria-label="Framework"
+				items={FRAMEWORKS}
+				testId="cb"
+				{...props}
+			/>,
+		);
+		await openCombobox();
+
+		expect(hint()).toBeNull();
+		expect(trigger()).not.toHaveAttribute('allowOnly');
 	});
 });

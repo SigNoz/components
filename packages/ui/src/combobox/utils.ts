@@ -377,6 +377,59 @@ function isAllItemText(
 	);
 }
 
+/**
+ * The value a press toggled. `next` is `current` with it added or removed, as Base UI reports it.
+ *
+ * @access private
+ */
+export function toggledValue(
+	next: readonly string[],
+	current: readonly string[],
+): string | undefined {
+	return (
+		next.find((value) => !current.includes(value)) ?? current.find((value) => !next.includes(value))
+	);
+}
+
+/**
+ * The selection after `allowOnly` picks `pressed` alone: that value and every locked one. When that
+ * is the selection already, the "all" row, or `undefined` without one.
+ *
+ * @access private
+ */
+export function resolveOnlyPress(
+	pressed: string,
+	current: readonly string[],
+	{
+		allValue,
+		locked,
+		options,
+	}: {
+		allValue: string | undefined;
+		locked: readonly string[];
+		options: ReadonlyMap<string, ComboboxOptionItemType>;
+	},
+): string[] | undefined {
+	const next = isAllSelected(current, allValue)
+		? replaceAll([pressed], options)
+		: keepLockedValues(current, [pressed], locked);
+
+	if (next.length !== current.length || next.some((value) => !current.includes(value))) {
+		return next;
+	}
+
+	return allValue === undefined ? undefined : [allValue];
+}
+
+/**
+ * Whether the list has a row that holds a value: not the "all" row, a hint or the create row.
+ *
+ * @access private
+ */
+export function hasValueRow(options: readonly ComboboxOptionEntry[]): boolean {
+	return options.some(({ kind }) => kind === 'item' || kind === 'remembered' || kind === 'custom');
+}
+
 type BuildEntriesOptions = {
 	items: readonly ComboboxItemType[];
 	options: ReadonlyMap<string, ComboboxOptionItemType>;

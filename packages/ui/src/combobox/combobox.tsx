@@ -37,6 +37,7 @@ import {
 	buildComboboxEntries,
 	type ComboboxBaseValue,
 	flattenComboboxOptions,
+	hasValueRow,
 	hasRowWithBothAffixes,
 	indexComboboxOptions,
 	isAllSelected,
@@ -47,7 +48,9 @@ import {
 	readAllSelection,
 	replaceAll,
 	resolveAllPress,
+	resolveOnlyPress,
 	splitTypedText,
+	toggledValue,
 	unquoteTypedQuery,
 } from './utils.js';
 
@@ -67,6 +70,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			maxDisplayedPills,
 			checkboxPosition = 'end',
 			allItem: allItemProp,
+			allowOnly: allowOnlyProp = false,
 			placeholder,
 			variant = 'default',
 			allowClear = false,
@@ -108,6 +112,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const allLabelText = toSearchText(allItem?.label);
 		const allDisplayValue = allItem?.displayValue;
 		const allNames = allItemNames(allLabelText, allDisplayValue);
+		const allowOnly = multiple && allowOnlyProp;
 
 		const addsOnLeave = allowCreate !== false && createOnBlur;
 		const splitsTyped =
@@ -457,6 +462,24 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					? [next]
 					: [];
 
+			const { event, reason } = eventDetails;
+
+			if (allowOnly && reason === 'item-press' && 'altKey' in event && event.altKey) {
+				const pressed = toggledValue(nextValues, selectedValues);
+
+				if (pressed !== undefined && pressed !== allValue) {
+					const only = resolveOnlyPress(pressed, selectedValues, { allValue, locked, options });
+
+					if (only === undefined) {
+						eventDetails.cancel();
+					} else {
+						commit(only);
+					}
+
+					return;
+				}
+			}
+
 			if (allValue !== undefined && (isAllOn || nextValues.includes(allValue))) {
 				commit(
 					resolveAllPress(nextValues, selectedValues, { allValue, isWholeList: filter, options }),
@@ -493,6 +516,42 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 
 			commit(nextValues);
+		}
+
+		// A locked row is disabled, so its press never reaches `handleValueChange`.
+		function handleLockedOnlyPress(pressed: string): void {
+			const only = resolveOnlyPress(pressed, selectedValues, { allValue, locked, options });
+
+			if (only !== undefined) {
+				commit(only);
+				changeQuery('');
+				ignoresEnterRef.current = false;
+			}
+		}
+
+		// Base UI ignores a key held with `Alt`.
+		function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+			const isAltEnter =
+				event.key === 'Enter' &&
+				event.altKey &&
+				!event.ctrlKey &&
+				!event.metaKey &&
+				!event.shiftKey;
+
+			if (!isAltEnter || event.nativeEvent.isComposing) {
+				return;
+			}
+
+			event.preventDefault();
+			event.stopPropagation();
+
+			if (!ignoresEnterRef.current) {
+				popupRef.current
+					?.querySelector('[data-slot="combobox-item"][data-highlighted]')
+					?.dispatchEvent(
+						new MouseEvent('click', { bubbles: true, cancelable: true, altKey: true }),
+					);
+			}
 		}
 
 		// Every close the user causes ends here. `beforeClose` runs once the change is reported.
@@ -703,6 +762,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						contentMaxHeight={contentMaxHeight}
 						searchInputProps={searchInputProps}
 						onSearchInput={handleSearchInput}
+						onSearchKeyDown={handleSearchKeyDown}
 						entries={entries}
 						hasItems={itemOptions.size > 0}
 						optionCount={flatOptions.length}
@@ -722,6 +782,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						checkboxAtStart={checkboxAtStart}
 						createLabel={typeof allowCreate === 'function' ? allowCreate : undefined}
 						allItem={allItem}
+						allowOnly={allowOnly}
+						hasOnlyRow={hasValueRow(flatOptions)}
+						onLockedOnlyPress={handleLockedOnlyPress}
 						testId={testId}
 					/>
 				</BaseCombobox.Root>
@@ -776,6 +839,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * query that matches the row's label or `displayValue` moves it under the other matches, and any
  * other query hides it.
  *
+ * `allowOnly` lets `Alt` and a press on a row select that row alone, and says so in a line under the
+ * list. With `allItem`, the same press on the only selected row turns the "all" row on. On the "all"
+ * row, a hint and the create row `Alt` changes nothing.
+ *
  * `onAfterChange` runs once when a change ends: as the popup closes over a selection that differs
  * from the one it opened with, or right after `onChange` while the popup is closed. With it, a
  * `value` updated only there is enough: the open combobox shows the picks until it closes. It gets
@@ -810,7 +877,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * keys move the highlight and wrap, and the first match is highlighted while typing, so `Enter`
  * picks it. A single combobox closes on a pick. A multiple one stays open and clears the query.
  * `Esc` closes and returns the focus to the trigger. With `allowClear`, `Delete` and `Backspace`
- * on the trigger clear the value.
+ * on the trigger clear the value. With `allowOnly`, `Alt+Enter` selects the highlighted row alone.
  *
  * ### Disabled, read-only, invalid and loading
  *
@@ -871,7 +938,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `` `${testId}-group-${value}` ``, a custom value `` `${testId}-custom-${value}` ``, a chip
  * `` `${testId}-chip-${value}` `` and its button `` `${testId}-chip-${value}-remove` ``. The single
  * parts are `` `${testId}-all` ``, `-create`, `-chip-overflow`, `-clear`, `-search`, `-loading`,
- * `-empty`, `-load-error`, `-load-error-retry`, `-incomplete` and `-footer-action`. A row's own `testId` wins. Otherwise use the data attributes, never the hashed
+ * `-empty`, `-load-error`, `-load-error-retry`, `-incomplete`, `-shortcut-hint` and
+ * `-footer-action`. A row's own `testId` wins. Otherwise use the data attributes, never the hashed
  * class names.
  *
  * | root attribute | value |
@@ -903,6 +971,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | `combobox-loading-status` | while `searchInputProps.loading` is true, for screen readers only |
  * | `combobox-incomplete` | after the last row, with `incompleteContent` |
  * | `combobox-load-error`, `combobox-load-error-message` | with `loadError`, `data-list-empty` when there are no rows |
+ * | `combobox-shortcut-hint` | with `allowOnly`, while the list has a row to select |
  * | `combobox-footer`, `combobox-footer-action`, `combobox-footer-action-prefix`, `combobox-footer-action-label` | with `footerAction`, the prefix only when given |
  *
  * @example

@@ -696,3 +696,31 @@ describe('allItem', () => {
 		);
 	});
 });
+
+describe('allowOnly', () => {
+	test('is accepted with multiple', () => {
+		assertType(
+			<ComboboxField
+				label="Framework"
+				multiple
+				allowOnly
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('is rejected without multiple', () => {
+		assertType(
+			// @ts-expect-error - a single combobox always holds one row alone
+			<ComboboxField
+				label="Framework"
+				allowOnly
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+});

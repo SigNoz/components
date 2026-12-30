@@ -839,6 +839,32 @@ const POPUP_CELLS: PopupCell[] = [
 		query: 'se',
 	},
 	{
+		id: 'popup-allow-only',
+		title: 'allowOnly',
+		note: (
+			<>
+				<code>allowOnly</code> lets <code>Alt</code> and a press on a row, or <code>Alt+Enter</code>
+				, select that row and nothing else. A line under the list says so.
+			</>
+		),
+		props: {
+			...ALL_ITEM_PROPS,
+			allowOnly: true,
+			defaultValue: FILTER_SERVICES.map(({ value }) => value),
+		},
+	},
+	{
+		id: 'popup-allow-only-footer',
+		title: 'allowOnly, footer action',
+		note: 'The line sits between the list and the footer action.',
+		props: {
+			...ALL_ITEM_PROPS,
+			allowOnly: true,
+			defaultValue: ['billing'],
+			footerAction: { label: 'Add a service', prefix: <Plus />, onClick: fn() },
+		},
+	},
+	{
 		id: 'popup-search-metadata',
 		title: 'searchMetadata',
 		note: (

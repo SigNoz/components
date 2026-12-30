@@ -1,6 +1,6 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { Check, Plus } from '@signozhq/icons';
-import { type ReactNode, useMemo } from 'react';
+import { type MouseEvent, type ReactNode, useMemo } from 'react';
 import { useIsLabelTruncated } from '../../lib/useIsLabelTruncated.js';
 import { hasRenderableContent, partTestId } from '../../lib/utils.js';
 import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
@@ -28,6 +28,10 @@ export type ComboboxRowProps = {
 	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
 	allItem: ComboboxAllItemType | undefined;
+	/**
+	 * Called for an `Alt` press on a selected row that cannot be removed, with `allowOnly`.
+	 */
+	onLockedOnlyPress: ((value: string) => void) | undefined;
 	/**
 	 * The row's position among the rows the user can pick. Only the virtual list passes it: Base UI
 	 * reads the index off the DOM otherwise.
@@ -149,10 +153,14 @@ export function ComboboxRow({
 	checkboxAtStart,
 	createLabel,
 	allItem,
+	onLockedOnlyPress,
 	index,
 	setSize,
 }: ComboboxRowProps): ReactNode {
 	const row = describeRow(entry, comboboxTestId, createLabel, allItem);
+	const isLocked =
+		(entry.kind === 'remembered' || (entry.kind === 'item' && entry.selected)) &&
+		entry.item.removeDisabled === true;
 	const isLabelEmpty = !hasRenderableContent(row.label);
 	const label = isLabelEmpty ? COMBOBOX_EMPTY_LABEL : row.label;
 	const [isLabelTruncated, labelRef] = useIsLabelTruncated(true);
@@ -223,6 +231,15 @@ export function ComboboxRow({
 			// render a hidden input for each.
 			{...(entry.kind === 'item' &&
 				entry.coveredByAll && { 'aria-selected': true, 'data-selected': '' })}
+			// Base UI drops the `onClick` of a disabled row, but not the capture one.
+			{...(isLocked &&
+				onLockedOnlyPress !== undefined && {
+					onClickCapture: (event: MouseEvent<HTMLElement>) => {
+						if (event.altKey) {
+							onLockedOnlyPress(entry.value);
+						}
+					},
+				})}
 			// The anchor sits inside the row, never around it: around it, the id of the tooltip trigger
 			// replaces the one Base UI gives the row, and the `aria-activedescendant` of the search input
 			// points at nothing.

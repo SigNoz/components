@@ -286,6 +286,29 @@ stays off and the trigger shows chips.
 Pass `allItem` from the first render. Adding or removing it later remounts the trigger, which drops
 its focus.
 
+## Selecting one row alone
+
+With `allowOnly`, `Alt` and a press on a row selects that row and unselects the others, in a multiple
+combobox. A line under the list says so.
+
+```tsx
+<Combobox
+	multiple
+	allowOnly
+	allItem={{ value: '__all__', label: 'All services' }}
+	aria-label="Service"
+	placeholder="Select services"
+	searchInputProps={{ placeholder: 'Search services' }}
+	items={serviceItems}
+	value={services}
+	onChange={setServices}
+/>
+```
+
+The same press on the only selected row turns the `allItem` row on. Without `allItem` it does nothing.
+A selected `removeDisabled` row stays selected. On the "all" row, a hint and the create row, `Alt`
+changes nothing.
+
 ## Clearing
 
 `allowClear` shows a clear button over the chevron while the pointer is over a combobox that has a
@@ -527,6 +550,7 @@ field spread onto `ComboboxField`.
 - The arrow keys move the highlight and wrap. The first match is highlighted while typing, so
   `Enter` picks it.
 - A single combobox closes on a pick. A multiple one stays open and clears the query.
+- With `allowOnly`, `Alt+Enter` selects the highlighted row and nothing else.
 - `Escape` closes the popup and gives the focus back to the trigger. Inside a `Dialog`, it closes
   only the popup.
 
@@ -647,6 +671,7 @@ import { ForceOpenProvider } from '@signozhq/ui/testing';
 | load error         | `` `${testId}-load-error` ``           |
 | retry button       | `` `${testId}-load-error-retry` ``     |
 | incomplete line    | `` `${testId}-incomplete` ``           |
+| `allowOnly` line   | `` `${testId}-shortcut-hint` ``        |
 | footer action      | `` `${testId}-footer-action` ``        |
 
 `rowTestId` is the row's own `testId` or the generated one. A row, a group, `allItem` or the footer

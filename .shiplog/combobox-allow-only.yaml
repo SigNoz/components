@@ -1,0 +1,5 @@
+change_type: feature
+component: combobox
+note: "`Combobox` takes `allowOnly`: `Alt` and a press on a row selects that row alone."
+subtext: |
+  `Alt+Enter` does the same for the highlighted row, and a line under the list says so. On the only selected row it turns `allItem` on.
