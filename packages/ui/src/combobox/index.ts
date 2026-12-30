@@ -17,6 +17,7 @@
  * | `--combobox-background` | `-` |
  * | `--combobox-border` | `-` |
  * | `--combobox-box-sizing` | `border-box` |
+ * | `--combobox-chip-active-forced-colors-outline-style` | `dashed` |
  * | `--combobox-chip-active-forced-colors-outline-width` | `2px` |
  * | `--combobox-chip-active-outline-color` | `var(--combobox-trigger-focus-ring)` |
  * | `--combobox-chip-active-outline-offset` | `-1px` |
@@ -71,8 +72,8 @@
  * | `--combobox-chip-remove-justify-content` | `center` |
  * | `--combobox-chip-remove-margin` | `0` |
  * | `--combobox-chip-remove-padding` | `0` |
- * | `--combobox-chip-selected-background-color` | `var(--combobox-item-control-checked-background)` |
- * | `--combobox-chip-selected-color` | `var(--combobox-item-control-checked-foreground)` |
+ * | `--combobox-chip-selected-background-color` | `var(--primary-background-hover)` |
+ * | `--combobox-chip-selected-color` | `var(--primary-foreground)` |
  * | `--combobox-chip-selected-forced-colors-outline-color` | `Highlight` |
  * | `--combobox-chip-selected-forced-colors-outline-style` | `solid` |
  * | `--combobox-chip-selected-forced-colors-outline-width` | `1px` |

@@ -76,21 +76,75 @@ export function isChipSelected({ active, anchor, all }: ChipSelection, index: nu
 	);
 }
 
+type ChipRemoval = {
+	removed: readonly string[];
+	/**
+	 * The value whose chip becomes active once the removal shows, by value because a parent can also
+	 * sort the list.
+	 */
+	next: string | null;
+	announcement: string;
+};
+
 type ChipState = {
 	selection: ChipSelection;
 	announcement: string;
 	/**
 	 * The values the indexes of `selection` belong to.
 	 */
-	values: readonly string[] | null;
+	values: readonly string[];
 	/**
-	 * The values a removal started from. A controlled parent can answer late, and until it does the
-	 * removal has not happened: nothing is drawn or announced.
+	 * A removal the parent has not applied. It can answer late or never, and until it does the chips
+	 * stay as they are and nothing is announced.
 	 */
-	replaces: readonly string[] | null;
+	removal: ChipRemoval | null;
+	/**
+	 * True from the moment a key removes a chip until the user leaves the chips. `Delete` and
+	 * `Backspace` never clear the field meanwhile, even with no chip left active.
+	 */
+	guarded: boolean;
 };
 
-const IDLE: ChipState = { selection: NO_CHIP, announcement: '', values: null, replaces: null };
+const IDLE: ChipState = {
+	selection: NO_CHIP,
+	announcement: '',
+	values: [],
+	removal: null,
+	guarded: false,
+};
+
+/**
+ * The state once the field holds `values`, or the same one when they have not changed.
+ */
+function followValues(state: ChipState, values: readonly string[], shownCount: number): ChipState {
+	if (state === IDLE || hasSameValues(state.values, values)) {
+		return state;
+	}
+
+	const { selection, removal, guarded } = state;
+	const isApplied = removal !== null && !removal.removed.some((value) => values.includes(value));
+	const isReordered = hasSameValues([...state.values].sort(), [...values].sort());
+	const activeValue = selection.active === null ? undefined : state.values[selection.active];
+
+	if (!guarded && (!isReordered || (activeValue === undefined && !selection.all))) {
+		return IDLE;
+	}
+
+	const index = values.indexOf((isApplied ? removal.next : activeValue) ?? '');
+	const isWaiting = removal?.removed.every((value) => values.includes(value)) === true;
+
+	return {
+		selection: {
+			active: index >= 0 && index < shownCount ? index : null,
+			anchor: null,
+			all: selection.all && isReordered,
+		},
+		announcement: isApplied ? removal.announcement : '',
+		values: [...values],
+		removal: isWaiting ? removal : null,
+		guarded: true,
+	};
+}
 
 function countValues(count: number): string {
 	return count === 1 ? '1 value' : `${count} values`;
@@ -105,9 +159,14 @@ function hasPageSelection(element: Element): boolean {
  */
 export type UseChipSelectionOptions = {
 	/**
-	 * False without `multiple`, while disabled and while the popup is open.
+	 * False without `multiple` and while the popup is open, which drops the state.
 	 */
 	enabled: boolean;
+	/**
+	 * Nothing is drawn and no key works, but the state stays: a parent can disable the field while it
+	 * saves a removal.
+	 */
+	disabled: boolean;
 	values: readonly string[];
 	/**
 	 * How many values have a chip of their own. The keys walk only those.
@@ -148,6 +207,7 @@ export type ChipSelectionControls = {
  */
 export function useChipSelection({
 	enabled,
+	disabled,
 	values,
 	shownCount,
 	locked,
@@ -156,25 +216,32 @@ export function useChipSelection({
 	onRemove,
 }: UseChipSelectionOptions): ChipSelectionControls {
 	const [state, setState] = useState(IDLE);
-	const isCurrent = state.values !== null && hasSameValues(state.values, values);
-	const isWaiting = state.replaces !== null && hasSameValues(state.replaces, values);
+	const current = enabled ? followValues(state, values, shownCount) : IDLE;
 
 	// Adjusted while rendering, so no frame draws the state over chips it does not belong to.
-	if (state !== IDLE && (!enabled || (!isCurrent && !isWaiting))) {
-		setState(IDLE);
-	} else if (isCurrent && state.replaces !== null) {
-		setState({ ...state, replaces: null });
+	if (current !== state) {
+		setState(current);
 	}
 
-	const isShown = isCurrent && enabled && (state.selection.active ?? 0) < Math.max(1, shownCount);
-	const { selection, announcement } = isShown ? state : IDLE;
+	const { announcement } = current;
+	const isShown = !disabled && (current.selection.active ?? 0) < Math.max(1, shownCount);
+	const selection = isShown ? current.selection : NO_CHIP;
 	const selected = values.filter((_, index) => isChipSelected(selection, index));
 	const active = selection.active === null ? undefined : values[selection.active];
 
-	const gotClipboardEventRef = useRef(false);
+	const clipboardPressRef = useRef<'waiting' | 'answered' | 'fallback'>('answered');
 
 	function clear(): void {
 		setState(IDLE);
+	}
+
+	// A live region stays silent when its text does not change, as on a second copy.
+	function renewed(text: string): string {
+		return announcement === text ? `${text}\u00a0` : text;
+	}
+
+	function announce(text: string): void {
+		setState({ ...current, announcement: renewed(text), values: [...values] });
 	}
 
 	function select(next: ChipSelection): void {
@@ -188,7 +255,14 @@ export function useChipSelection({
 			text = `${getText(nextActive)}, ${next.active + 1} of ${values.length}`;
 		}
 
-		setState({ selection: next, announcement: text, values: [...values], replaces: null });
+		setState({
+			selection: next,
+			announcement: text,
+			values: [...values],
+			removal: null,
+			// Walking past the last chip leaves the chips.
+			guarded: current.guarded && next !== NO_CHIP,
+		});
 	}
 
 	function remove(targets: readonly string[]): void {
@@ -199,21 +273,29 @@ export function useChipSelection({
 			return;
 		}
 
-		const next = values.filter((value) => !removed.includes(value));
-		const nextActive = Math.min(Math.max(0, values.indexOf(first) - 1), shownCount - 1);
+		const rest = values.filter((value) => !removed.includes(value));
 
 		setState({
-			selection: next.length === 0 || nextActive < 0 ? NO_CHIP : { ...NO_CHIP, active: nextActive },
-			announcement: `${removed.length === 1 ? getText(first) : countValues(removed.length)} removed`,
-			values: next,
-			replaces: [...values],
+			selection,
+			announcement: '',
+			values: [...values],
+			removal: {
+				removed,
+				next: rest[Math.max(0, values.indexOf(first) - 1)] ?? null,
+				announcement: `${removed.length === 1 ? getText(first) : countValues(removed.length)} removed`,
+			},
+			guarded: true,
 		});
 		onRemove(removed);
 	}
 
 	function valuesToCopy(isCut: boolean, trigger: Element): readonly string[] {
-		if (!enabled || selected.length > 0) {
-			return enabled ? selected : [];
+		if (!enabled || disabled) {
+			return [];
+		}
+
+		if (selected.length > 0) {
+			return selected;
 		}
 
 		// With no chip selected, text the user selected on the page is what they mean to copy.
@@ -226,15 +308,7 @@ export function useChipSelection({
 			return;
 		}
 
-		const text = `${countValues(copied.length)} copied`;
-
-		setState({
-			selection,
-			// A live region stays silent when its text does not change, as on a second copy.
-			announcement: announcement === text ? `${text}\u00a0` : text,
-			values: [...values],
-			replaces: null,
-		});
+		announce(`${countValues(copied.length)} copied`);
 	}
 
 	const finishCopyRef = useRef(finishCopy);
@@ -244,7 +318,13 @@ export function useChipSelection({
 	});
 
 	function handleClipboard(event: ClipboardEvent<HTMLElement>, isCut: boolean): void {
-		gotClipboardEventRef.current = true;
+		// The event of a key press the fallback already answered, late as on macOS.
+		if (clipboardPressRef.current === 'fallback') {
+			clipboardPressRef.current = 'answered';
+			return;
+		}
+
+		clipboardPressRef.current = 'answered';
 		const copied = valuesToCopy(isCut, event.currentTarget);
 
 		if (copied.length > 0) {
@@ -263,25 +343,47 @@ export function useChipSelection({
 			return;
 		}
 
-		gotClipboardEventRef.current = false;
+		clipboardPressRef.current = 'waiting';
 		window.setTimeout(() => {
 			const clipboard = navigator.clipboard as Clipboard | undefined;
 
-			if (!gotClipboardEventRef.current && clipboard !== undefined) {
-				clipboard.writeText(formatCopiedValues(copied)).then(
-					() => finishCopyRef.current(copied, isCut),
-					// Refused by the browser: nothing was copied, so nothing is removed or announced.
-					() => undefined,
-				);
+			if (clipboardPressRef.current !== 'waiting' || clipboard === undefined) {
+				return;
 			}
+
+			clipboardPressRef.current = 'fallback';
+			clipboard.writeText(formatCopiedValues(copied)).then(
+				() => finishCopyRef.current(copied, isCut),
+				// Refused by the browser: nothing was copied, so nothing is removed or announced.
+				() => {
+					clipboardPressRef.current = 'answered';
+				},
+			);
 		}, 0);
 	}
 
+	function handleRemoveKey(isRepeat: boolean): void {
+		const targets = selected.length > 0 || active === undefined ? selected : [active];
+		const [first] = targets;
+
+		if (!canRemove || first === undefined) {
+			return;
+		}
+
+		if (targets.some((value) => !locked.includes(value))) {
+			remove(targets);
+		} else if (!isRepeat) {
+			const name = targets.length === 1 ? getText(first) : countValues(targets.length);
+			announce(`${name} cannot be removed`);
+		}
+	}
+
 	function handleKeyDown(event: KeyboardEvent<HTMLElement>): boolean {
-		if (!enabled) {
+		if (!enabled || disabled) {
 			return false;
 		}
 
+		clipboardPressRef.current = 'answered';
 		const { key, shiftKey, altKey } = event;
 		const isCommand = event.ctrlKey || event.metaKey;
 
@@ -303,12 +405,16 @@ export function useChipSelection({
 		const isEngaged = active !== undefined || selected.length > 0;
 
 		if (key === 'Delete' || key === 'Backspace') {
-			if (!isEngaged) {
+			if (!isEngaged && !current.guarded) {
 				return false;
 			}
 
 			event.preventDefault();
-			remove(selected.length > 0 || active === undefined ? selected : [active]);
+
+			if (current.removal === null) {
+				handleRemoveKey(event.repeat);
+			}
+
 			return true;
 		}
 

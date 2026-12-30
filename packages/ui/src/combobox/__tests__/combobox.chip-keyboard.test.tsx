@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { type ReactElement, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { userEvent as browserUser } from 'vitest/browser';
+import { cdp, userEvent as browserUser } from 'vitest/browser';
 import { required } from '../../__tests__/test-utils.js';
 import { Dialog } from '../../dialog/index.js';
 import { Combobox } from '../combobox.js';
@@ -29,9 +29,10 @@ type HarnessProps = {
 	disabled?: boolean;
 	readOnly?: boolean;
 	/**
-	 * `never` is a parent that refuses every change, `late` one that applies it on a press.
+	 * `never` is a parent that refuses every change, `late` one that applies it on a press, and
+	 * `sorted` one that keeps its values in reverse order.
 	 */
-	answers?: 'now' | 'late' | 'never';
+	answers?: 'now' | 'late' | 'never' | 'sorted';
 };
 
 function Harness({
@@ -63,6 +64,8 @@ function Harness({
 
 					if (answers === 'now') {
 						setValues(next);
+					} else if (answers === 'sorted') {
+						setValues([...next].sort().reverse());
 					}
 				}}
 				maxDisplayedPills={maxDisplayedPills}
@@ -74,6 +77,12 @@ function Harness({
 			/>
 			<button type="button" onClick={() => setValues(pending)}>
 				Apply
+			</button>
+			<button type="button" onClick={() => setValues(initial)}>
+				Undo
+			</button>
+			<button type="button" onClick={() => setValues([...values].reverse())}>
+				Reverse
 			</button>
 			<button type="button" onClick={() => setValues(['cart', 'search'])}>
 				Replace
@@ -244,13 +253,20 @@ describe('Combobox chips, removing', () => {
 		expect(announcement()).toBe('2 values removed');
 	});
 
-	it('does nothing on a locked chip, with allowClear too', async () => {
+	it('says a locked chip cannot be removed, once per press, with allowClear too', async () => {
 		const onChange = vi.fn();
 		render(<Harness allowClear initial={['cart', 'core']} onChange={onChange} />);
 		await press('{ArrowLeft}{Backspace}');
 
 		expect(onChange).not.toHaveBeenCalled();
 		expect(activeChips()).toEqual(['core']);
+		expect(announcement()).toBe('core cannot be removed');
+
+		fireEvent.keyDown(trigger(), { key: 'Backspace', repeat: true });
+		expect(announcement()).toBe('core cannot be removed');
+
+		await press('{Backspace}');
+		expect(announcement()).toBe('core cannot be removed\u00a0');
 	});
 
 	it('stays on the first chip when the first one goes, down to none', async () => {
@@ -277,15 +293,81 @@ describe('Combobox chips, removing', () => {
 
 	it('claims nothing while a parent has not applied the change', async () => {
 		const onChange = vi.fn();
-		render(<Harness answers="never" onChange={onChange} />);
-		await press('{ArrowLeft}{Backspace}');
+		render(<Harness allowClear answers="never" onChange={onChange} />);
+		await press('{ArrowLeft}{Backspace}{Backspace}{Delete}');
 
-		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing', 'shipping']]]);
 		expect(announcement()).toBe('');
-		expect(activeChips()).toEqual([]);
-
-		await press('{ArrowLeft}');
 		expect(activeChips()).toEqual(['search']);
+
+		await press('{ArrowLeft}{ArrowRight}{Backspace}');
+		expect(onChange).toHaveBeenCalledTimes(2);
+		expect(onChange).toHaveBeenLastCalledWith(['checkout', 'cart', 'billing', 'shipping']);
+	});
+
+	it('never clears the field while a late parent holds the removal', async () => {
+		const onChange = vi.fn();
+		render(<Harness allowClear answers="late" onChange={onChange} />);
+		await press('{ArrowLeft}{Backspace}{Backspace}');
+		expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing', 'shipping']]]);
+
+		fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+		await press('{Backspace}');
+		expect(onChange).toHaveBeenLastCalledWith(['checkout', 'cart', 'billing']);
+	});
+
+	it('follows the chip by value when the parent sorts', async () => {
+		const onChange = vi.fn();
+		render(<Harness allowClear answers="sorted" onChange={onChange} />);
+		await press('{ArrowLeft>3/}{Backspace}');
+		expect(announcement()).toBe('billing removed');
+		expect(activeChips()).toEqual(['cart']);
+
+		await press('{Backspace}');
+		expect(onChange).toHaveBeenLastCalledWith(['shipping', 'search', 'checkout']);
+	});
+
+	it('follows the active chip when the values are only reordered', async () => {
+		render(<Harness />);
+		await press('{ArrowLeft}');
+		fireEvent.click(screen.getByRole('button', { name: 'Reverse' }));
+
+		expect(activeChips()).toEqual(['search']);
+	});
+
+	it.each([
+		['one is active', '{ArrowLeft}{Backspace}'],
+		['none is left', '{Control>}a{/Control}{Backspace}'],
+	])('never clears after a parent undoes a removal, when %s', async (_name, keys) => {
+		const onChange = vi.fn();
+		render(<Harness allowClear onChange={onChange} />);
+		await press(keys);
+		fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+		await press('{Backspace}');
+
+		expect(onChange.mock.calls.slice(1)).not.toContainEqual([[]]);
+	});
+
+	it('never clears after a parent disabled the field to save', async () => {
+		const onChange = vi.fn();
+		const { rerender } = render(<Harness allowClear onChange={onChange} />);
+		await press('{ArrowLeft}{Backspace}');
+		rerender(<Harness allowClear disabled onChange={onChange} />);
+		rerender(<Harness allowClear onChange={onChange} />);
+		await press('{Backspace}');
+
+		expect(onChange).toHaveBeenLastCalledWith(['checkout', 'cart', 'billing']);
+	});
+
+	it.each([
+		['Escape', '{Escape}'],
+		['walking past the last chip', '{ArrowRight}'],
+	])('clears again after %s', async (_name, leave) => {
+		const onChange = vi.fn();
+		render(<Harness allowClear onChange={onChange} />);
+		await press(`{ArrowLeft}{Backspace}${leave}{Backspace}`);
+
+		expect(onChange).toHaveBeenLastCalledWith([]);
 	});
 
 	it('picks up again once a late parent applies the change', async () => {
@@ -391,6 +473,20 @@ describe('Combobox chips, clipboard', () => {
 
 			expect(writeText.mock.calls).toEqual([['search'], ['search']]);
 			expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing', 'shipping']]]);
+		});
+
+		it('ignores the event of the same press when it lands after the fallback', async () => {
+			const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+			render(<Harness />);
+			await press('{Control>}c{/Control}');
+			await waitFor(() => expect(announcement()).toBe('5 values copied'));
+
+			expect(clipboard('copy')).toBeNull();
+			expect(writeText).toHaveBeenCalledTimes(1);
+			expect(announcement()).toBe('5 values copied');
+
+			// The next one is a copy of its own, as from the browser's menu.
+			expect(clipboard('copy')).toBe('checkout, cart, billing, shipping, search');
 		});
 
 		it('removes nothing when the browser refuses', async () => {
@@ -521,8 +617,8 @@ describe('Combobox chips, look', () => {
 				style={
 					{
 						'--combobox-trigger-focus-ring': 'rgb(1, 2, 3)',
-						'--combobox-item-control-checked-background': 'rgb(4, 5, 6)',
-						'--combobox-item-control-checked-foreground': 'rgb(7, 8, 9)',
+						'--primary-background-hover': 'rgb(4, 5, 6)',
+						'--primary-foreground': 'rgb(7, 8, 9)',
 					} as never
 				}
 			>
@@ -542,5 +638,43 @@ describe('Combobox chips, look', () => {
 		expect(getComputedStyle(screen.getByTestId('cb-chip-shipping')).outlineColor).toBe(
 			'rgb(7, 8, 9)',
 		);
+	});
+
+	it('dashes a chip that is only active in forced colors, where the fill is gone', async () => {
+		const setForcedColors = (value: string): Promise<unknown> =>
+			cdp().send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value }] });
+		render(<Harness />);
+		await press('{ArrowLeft}');
+		await setForcedColors('active');
+
+		try {
+			const chip = screen.getByTestId('cb-chip-search');
+			expect(getComputedStyle(chip).outlineStyle).toBe('dashed');
+
+			await press('{ArrowRight}{Shift>}{ArrowLeft}{/Shift}');
+			expect(getComputedStyle(chip).outlineStyle).toBe('solid');
+		} finally {
+			await setForcedColors('');
+		}
+	});
+
+	it('scrolls the active chip into view, and stays put when it is already there', async () => {
+		render(
+			<div data-testid="box" style={{ height: 60, width: 120, overflow: 'auto' }}>
+				<Harness />
+			</div>,
+		);
+		const box = screen.getByTestId('box');
+		focusTrigger();
+		box.scrollTop = 0;
+		await userEvent.keyboard('{ArrowLeft}');
+
+		const chip = screen.getByTestId('cb-chip-search').getBoundingClientRect();
+		expect(box.scrollTop).toBeGreaterThan(0);
+		expect(chip.bottom).toBeLessThanOrEqual(box.getBoundingClientRect().bottom + 1);
+
+		const before = box.scrollTop;
+		await userEvent.keyboard('{ArrowRight}{ArrowLeft}');
+		expect(box.scrollTop).toBe(before);
 	});
 });

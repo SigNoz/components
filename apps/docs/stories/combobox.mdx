@@ -591,7 +591,9 @@ trigger, and a screen reader hears what changed.
 
 On a Mac, `Cmd` does the same as `Ctrl`. The copied text is each `value`, joined with `, `, with a value
 that holds a comma in double quotes. Pasted into a combobox with `createSeparators={[',']}` and
-`allowCreate`, it gives the same values. Safari copies only on `https`. With `readOnly`, walking and
+`allowCreate`, it gives the same values, except that line breaks become spaces, outer spaces are
+trimmed, and custom values that differ only in case become one. One value alone waits in the search
+row for `Enter`. Safari copies only on `https`. With `readOnly`, walking and
 copying work and removing does not.
 
 ## Large lists

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { partTestId } from '../../lib/utils.js';
 import styles from '../combobox.module.scss';
 import { selectedValueLabel, selectedValueText } from '../labels.js';
@@ -52,9 +52,21 @@ export function ComboboxChips({
 }: ComboboxChipsProps): ReactNode {
 	const shown = valuesWithChip(values, maxDisplayed);
 	const hidden = values.slice(shown.length);
+	const chipsRef = useRef<HTMLSpanElement>(null);
+	const activeValue = selection.active === null ? undefined : shown[selection.active];
+
+	// The focus stays on the trigger, so the browser does not follow the active chip on its own.
+	useEffect(() => {
+		if (activeValue !== undefined) {
+			chipsRef.current
+				?.querySelector('[data-active]')
+				?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		}
+	}, [activeValue]);
 
 	return (
 		<span
+			ref={chipsRef}
 			data-slot="combobox-chips"
 			data-single-line={maxDisplayed === 1 || undefined}
 			className={styles['combobox__chips']}

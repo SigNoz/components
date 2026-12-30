@@ -749,7 +749,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		}
 
 		const chips = useChipSelection({
-			enabled: multiple && !disabled && !open && !isAllOn,
+			enabled: multiple && !open && !isAllOn,
+			disabled,
 			values: selectedValues,
 			shownCount: valuesWithChip(selectedValues, maxDisplayedPills).length,
 			locked,
@@ -1068,8 +1069,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * stays on the trigger, and a polite live region says what changed.
  *
  * `Ctrl+C` copies the selected values, or every value with none selected, and `Ctrl+X` cuts the
- * selected ones. The text is each `value`, joined with `, `, and `createSeparators={[',']}` reads it
- * back as the same values. Safari copies only on `https`.
+ * selected ones. The text is each `value`, joined with `, `, and `createSeparators={[',']}` splits
+ * it back into the same values, except that line breaks become spaces, outer spaces are trimmed, and
+ * custom values that differ only in case become one. One value alone waits in the search row for
+ * `Enter`. Safari copies only on `https`.
  *
  * ### Disabled, read-only, invalid and loading
  *

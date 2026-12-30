@@ -12,8 +12,8 @@
   --combobox-internal-chip-remove-icon: var(--combobox-chip-remove-color, var(--combobox-chip-remove-icon));
   --combobox-internal-chip-remove-icon-hover: var(--combobox-chip-remove-hover-color, var(--combobox-chip-remove-icon-hover));
   --combobox-internal-chip-active-ring: var(--combobox-chip-active-outline-color, var(--combobox-trigger-focus-ring));
-  --combobox-internal-chip-selected-background: var(--combobox-chip-selected-background-color, var(--combobox-item-control-checked-background));
-  --combobox-internal-chip-selected-label: var(--combobox-chip-selected-color, var(--combobox-item-control-checked-foreground));
+  --combobox-internal-chip-selected-background: var(--combobox-chip-selected-background-color, var(--primary-background-hover));
+  --combobox-internal-chip-selected-label: var(--combobox-chip-selected-color, var(--primary-foreground));
   --combobox-internal-chip-block-size: var(--combobox-chip-block-size, 1.25rem);
   // The space a 2rem trigger leaves above and below one row of chips. A trigger with chips keeps it
   // on the inline start too, so the chips sit as far from the left edge as from the top one.
@@ -791,6 +791,11 @@
 
   .combobox__chip[data-active] {
     outline-width: var(--combobox-chip-active-forced-colors-outline-width, 2px);
+  }
+
+  // Dashed, since copying acts on a selected chip and not on one that is only active.
+  .combobox__chip[data-active]:not([data-selected]) {
+    outline-style: var(--combobox-chip-active-forced-colors-outline-style, dashed);
   }
 }
 
