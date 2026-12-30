@@ -1,5 +1,6 @@
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { type ReactElement, useEffect, useId, useMemo, useState } from 'react';
+import { useElementSwap } from '../../lib/use-element-swap.js';
 import {
 	POPOVER_HOVER_CLOSE_DELAY,
 	POPOVER_HOVER_DELAY,
@@ -57,6 +58,7 @@ export function PopoverHandleTrigger<Payload>({
 	const id = (children as ReactElement<{ id?: string }>).props.id ?? generatedId;
 	const focus = usePopoverPreviewFocus(handle, id, delay);
 	const [element, setElement] = useState<HTMLElement | null>(null);
+	const { ref: triggerRef, swapped } = useElementSwap<HTMLElement>(setElement);
 
 	// Base UI keeps a popup open after its trigger has gone, placed against nothing at the top left
 	// of the page: a row deleted or filtered out while its popover is open. It goes with the trigger.
@@ -77,14 +79,14 @@ export function PopoverHandleTrigger<Payload>({
 
 	return (
 		<PopoverPrimitive.Trigger
-			ref={setElement}
+			ref={triggerRef}
 			handle={handle.primitive}
 			payload={envelope}
 			id={id}
 			nativeButton={nativeButton}
 			data-slot="popover-trigger"
 			render={children}
-			{...((openOnHover || preview) && { openOnHover: true, delay, closeDelay })}
+			{...((openOnHover || preview) && !swapped && { openOnHover: true, delay, closeDelay })}
 			{...(preview && POPOVER_PREVIEW_TRIGGER_RESET)}
 			onClick={
 				preview

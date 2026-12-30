@@ -1,6 +1,7 @@
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import * as React from 'react';
 import { getElementRef, mergeRefs } from '../../lib/merge-refs.js';
+import { useElementSwap } from '../../lib/use-element-swap.js';
 import { cn, joinIdRefs } from '../../lib/utils.js';
 import { useTooltipContentId } from '../tooltip-content-id-context.js';
 import { TooltipTriggerProvider, useIsInsideTooltipTrigger } from '../tooltip-trigger-context.js';
@@ -31,6 +32,7 @@ export const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTrigger
 	function TooltipTrigger({ testId, handle, contentId, children, ...props }, ref) {
 		const inheritedContentId = useTooltipContentId();
 		const insideTrigger = useIsInsideTooltipTrigger();
+		const { ref: triggerRef, swapped } = useElementSwap(ref);
 		const childRef = React.isValidElement(children)
 			? getElementRef<HTMLButtonElement>(children)
 			: undefined;
@@ -77,11 +79,12 @@ export const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTrigger
 			return (
 				<TooltipTriggerProvider>
 					<TooltipPrimitive.Trigger
-						ref={ref}
+						ref={triggerRef}
 						data-slot="tooltip-trigger"
 						handle={handle}
 						{...testIdProps}
 						{...props}
+						disabled={swapped || props.disabled}
 						className={cn(styles['tooltip__trigger'], props.className)}
 						aria-describedby={ownDescribedBy}
 					>
@@ -100,11 +103,12 @@ export const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTrigger
 		return (
 			<TooltipTriggerProvider>
 				<TooltipPrimitive.Trigger
-					ref={ref}
+					ref={triggerRef}
 					data-slot="tooltip-trigger"
 					handle={handle}
 					{...testIdProps}
 					{...props}
+					disabled={swapped || props.disabled}
 					id={props.id ?? children.props.id}
 					aria-describedby={describedBy}
 					render={
