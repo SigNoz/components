@@ -16,7 +16,7 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 	noContent: {
 		control: 'text',
 		description:
-			'What the popup shows with no row to list, such as an error. Without it the popup stays closed, since text that matches nothing is still valid.',
+			'What the popup shows with no row to list, such as how to name a new value. Unlike on `Combobox`, there is no default text: without it the popup stays closed, since text that matches nothing is still valid.',
 		table: { category: 'Content', type: { summary: 'ReactNode' } },
 	},
 	prefix: {
@@ -159,8 +159,7 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 	status: {
 		control: 'select',
 		options: [undefined, ...Object.values(InputStatus)],
-		description:
-			'The validation state of the text. `danger` also sets `aria-invalid`. For a failed request use `noContent`.',
+		description: 'The validation state of the text. `danger` also sets `aria-invalid`.',
 		table: { category: 'Appearance', type: { summary: 'InputStatusType' } },
 	},
 	noFocusRing: {

@@ -138,8 +138,6 @@ export type AutocompleteProps = AutocompleteInputProps &
 		 * is the user's text.
 		 *
 		 * @note Leaving the field calls it one task after the blur, once the focus has settled.
-		 *
-		 * @note Leaving the field calls it one task after the blur, once the focus has settled.
 		 */
 		onAfterChange?: (value: string) => void;
 		/**
@@ -167,8 +165,10 @@ export type AutocompleteProps = AutocompleteInputProps &
 		 */
 		loadingContent?: ReactNode;
 		/**
-		 * What the popup shows with no row to list, such as an error. Without it the popup stays
-		 * closed, since text that matches nothing is still valid.
+		 * What the popup shows with no row to list, such as how to name a new value.
+		 *
+		 * @note Unlike on `Combobox`, there is no default text: without it the popup stays closed,
+		 * since text that matches nothing is still valid.
 		 */
 		noContent?: ReactNode;
 		/**

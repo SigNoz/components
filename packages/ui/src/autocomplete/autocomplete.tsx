@@ -472,13 +472,12 @@ const AutocompleteImpl = forwardRef<
  *
  * @example
  * ```tsx
- * // Rows a server filters, with the error of the request in the popup.
+ * // Rows a server filters.
  * <Autocomplete
  *   aria-label="Metric name"
  *   items={metrics}
  *   filter={false}
  *   loading={isFetching}
- *   noContent={error?.message}
  *   value={name}
  *   onChange={setName}
  * />

@@ -254,10 +254,11 @@ const POPUP_CELLS: Cell[] = [
 		props: { items: METRICS, loading: true },
 	},
 	{
-		id: 'popup-error',
-		title: 'Error',
-		note: 'noContent holds the message of a failed request.',
-		props: { items: [], noContent: 'Could not load the metrics' },
+		id: 'popup-no-content',
+		title: 'noContent',
+		note: 'What to say with no row to list.',
+		props: { items: METRICS, noContent: 'Press Enter to use a new name' },
+		typed: 'payments.new_metric',
 	},
 	{
 		id: 'popup-no-match',
@@ -297,8 +298,8 @@ export const AutocompleteShowcase: Story = {
 			'aria-selected',
 			'false',
 		);
-		await expect(screen.getByTestId('popup-error-empty')).toHaveTextContent(
-			'Could not load the metrics',
+		await expect(screen.getByTestId('popup-no-content-empty')).toHaveTextContent(
+			'Press Enter to use a new name',
 		);
 		await expect(canvas.getByTestId('popup-no-match-field')).toHaveAttribute(
 			'aria-expanded',
