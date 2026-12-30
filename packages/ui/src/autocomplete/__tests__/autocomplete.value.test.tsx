@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
@@ -113,6 +113,44 @@ describe('Autocomplete in a form', () => {
 			expect(field()).toHaveValue('http');
 		});
 		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('puts one text field in the form, whose reset leaves no stale text behind', async () => {
+		render(
+			<form data-testid="form">
+				<Autocomplete aria-label="Metric" name="metric" items={METRICS} defaultValue="http" />
+			</form>,
+		);
+		const form = screen.getByTestId<HTMLFormElement>('form');
+		const textFields = [...form.elements].filter(
+			(element) => (element as HTMLInputElement).type === 'text',
+		);
+
+		expect(textFields).toEqual([field()]);
+
+		await userEvent.click(field());
+		await userEvent.keyboard('x');
+		expect([...new FormData(form).entries()]).toEqual([['metric', 'httpx']]);
+
+		form.reset();
+		await waitFor(() => {
+			expect(field()).toHaveValue('http');
+		});
+		expect([...new FormData(form).entries()]).toEqual([['metric', 'http']]);
+	});
+
+	it('submits an autofilled text', () => {
+		render(
+			<form data-testid="form">
+				<Autocomplete aria-label="Metric" name="metric" items={METRICS} />
+			</form>,
+		);
+
+		fireEvent.input(field(), { target: { value: 'http' } });
+
+		expect([...new FormData(screen.getByTestId<HTMLFormElement>('form')).entries()]).toEqual([
+			['metric', 'http'],
+		]);
 	});
 
 	it('blocks the submit with a native required', () => {

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { userEvent as browserUser } from 'vitest/browser';
 import { Autocomplete } from '../index.js';
 import { field, METRICS } from './autocomplete.test-utils.js';
 
@@ -197,26 +198,30 @@ describe('Autocomplete onAfterChange', () => {
 });
 
 describe('Autocomplete Enter in a form', () => {
-	function renderForm() {
+	function renderForm(hasButton = true) {
 		const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
 		render(
 			<form onSubmit={onSubmit}>
 				<Autocomplete aria-label="Metric" items={METRICS} />
-				<button type="submit">Save</button>
+				{hasButton && <button type="submit">Save</button>}
 			</form>,
 		);
 
 		return onSubmit;
 	}
 
-	it('submits without a highlighted row', async () => {
-		const onSubmit = renderForm();
+	it.each([true, false])(
+		'submits without a highlighted row, submit button: %s',
+		async (hasButton) => {
+			const onSubmit = renderForm(hasButton);
 
-		await userEvent.click(field());
-		await userEvent.keyboard('http{Enter}');
+			// Real keys: `user-event` counts the fields of a form in its own way.
+			await browserUser.click(field());
+			await browserUser.keyboard('http{Enter}');
 
-		expect(onSubmit).toHaveBeenCalledOnce();
-	});
+			expect(onSubmit).toHaveBeenCalledOnce();
+		},
+	);
 
 	it('picks without submitting with one', async () => {
 		const onSubmit = renderForm();

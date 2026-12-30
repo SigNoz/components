@@ -30,6 +30,16 @@ type AutocompleteKeyDownEvent = Parameters<
 	NonNullable<BaseAutocomplete.Input.Props['onKeyDown']>
 >[0];
 
+/**
+ * Base UI adds an `<input>` of its own to the form. As a text field it is a second one, and the
+ * browser submits a form with no submit button on `Enter` only when it has a single one.
+ */
+function hideFormInput(input: HTMLInputElement | null): void {
+	if (input !== null) {
+		input.type = 'hidden';
+	}
+}
+
 const AutocompleteImpl = forwardRef<
 	HTMLInputElement,
 	AutocompleteProps & RejectedProps<'className' | 'style' | AutocompleteOwnedAriaKeys>
@@ -281,6 +291,7 @@ const AutocompleteImpl = forwardRef<
 			onItemHighlighted={(highlighted) => {
 				isRowHighlightedRef.current = highlighted !== undefined;
 			}}
+			inputRef={hideFormInput}
 			disabled={disabled && !readOnly}
 			readOnly={readOnly}
 		>
@@ -369,7 +380,7 @@ const AutocompleteImpl = forwardRef<
  * |---|---|
  * | `ArrowDown`, `ArrowUp` | open the list, then move through it and back to the field |
  * | `Enter` on a highlighted row | picks it, and does not submit the form |
- * | `Enter` with no highlighted row | closes the list, commits the text, and submits the form |
+ * | `Enter` with no highlighted row | closes the list, commits the text, and submits the form as in an `Input` |
  * | `Enter` with Ctrl, Cmd, Shift or Alt | closes the list and commits the text, never picks |
  * | `Escape` | closes the list and keeps the text. Over a closed list it reaches the dialog around the field |
  * | `Tab` | closes the list and commits the text |
