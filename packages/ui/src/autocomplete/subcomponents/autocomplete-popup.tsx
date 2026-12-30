@@ -26,6 +26,7 @@ export type AutocompletePopupProps = {
 	 * The rows to list, already filtered. Empty while `loading`.
 	 */
 	items: readonly AutocompleteItemType[];
+	isDroppingHighlight: boolean;
 	loading: boolean;
 	loadingContent: ReactNode;
 	noContent: ReactNode;
@@ -44,6 +45,7 @@ export function AutocompletePopup({
 	container,
 	contentMaxWidth,
 	items,
+	isDroppingHighlight,
 	loading,
 	loadingContent,
 	noContent,
@@ -113,7 +115,11 @@ export function AutocompletePopup({
 							aria-labelledby={labelledBy}
 							className={styles['autocomplete__list']}
 						>
-							<AutocompleteRows items={items} autocompleteTestId={testId} />
+							<AutocompleteRows
+								items={items}
+								isDroppingHighlight={isDroppingHighlight}
+								autocompleteTestId={testId}
+							/>
 						</BaseAutocomplete.List>
 					</div>
 				</BaseAutocomplete.Popup>

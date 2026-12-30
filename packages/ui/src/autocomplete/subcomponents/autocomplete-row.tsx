@@ -12,13 +12,20 @@ import type { AutocompleteOptionItemType } from '../types.js';
  */
 export type AutocompleteRowProps = {
 	item: AutocompleteOptionItemType;
+	isDroppingHighlight: boolean;
 	autocompleteTestId: string | undefined;
 };
+
+function registerAgain(): void {}
 
 /**
  * @access private
  */
-export function AutocompleteRow({ item, autocompleteTestId }: AutocompleteRowProps): ReactNode {
+export function AutocompleteRow({
+	item,
+	isDroppingHighlight,
+	autocompleteTestId,
+}: AutocompleteRowProps): ReactNode {
 	const { value, prefix, suffix } = item;
 	const testId = item.testId ?? partTestId(autocompleteTestId, `item-${value}`);
 	const isLabelEmpty = !hasRenderableContent(item.label);
@@ -30,6 +37,10 @@ export function AutocompleteRow({ item, autocompleteTestId }: AutocompleteRowPro
 	return (
 		<BaseAutocomplete.Item
 			value={value}
+			// Dropping the highlight empties Base UI's list of row elements, which `Enter`, the pointer
+			// and the scroll to a row go through. A row signs up when its ref changes, so this changes it
+			// without unmounting the row.
+			ref={isDroppingHighlight ? registerAgain : undefined}
 			// Base UI sets `aria-selected` only on rows that hold a selection. The highlighted row
 			// carries it here, so a screen reader announces the row `Enter` picks.
 			//

@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { expect } from 'vitest';
-import type { AutocompleteItemType } from '../types.js';
+import { Autocomplete } from '../index.js';
+import type { AutocompleteItemType, AutocompleteProps } from '../types.js';
 
 export const METRICS: AutocompleteItemType[] = [
 	{ type: 'item', value: 'http.server.duration', label: 'http.server.duration' },
@@ -31,4 +32,18 @@ export async function expectClosed(): Promise<void> {
 	await waitFor(() => {
 		expect(screen.queryByRole('listbox')).toBeNull();
 	});
+}
+
+/**
+ * A field whose rows a server filters, as a function of the rows it sent.
+ */
+export function serverField(props: Partial<AutocompleteProps> = {}) {
+	return (names: string[]) => (
+		<Autocomplete
+			aria-label="Metric"
+			filter={false}
+			items={names.map((name) => ({ type: 'item', value: name, label: name }))}
+			{...props}
+		/>
+	);
 }

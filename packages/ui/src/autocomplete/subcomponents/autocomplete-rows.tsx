@@ -11,13 +11,18 @@ import { AutocompleteRow } from './autocomplete-row.js';
  */
 export type AutocompleteRowsProps = {
 	items: readonly AutocompleteItemType[];
+	isDroppingHighlight: boolean;
 	autocompleteTestId: string | undefined;
 };
 
 /**
  * @access private
  */
-export function AutocompleteRows({ items, autocompleteTestId }: AutocompleteRowsProps): ReactNode {
+export function AutocompleteRows({
+	items,
+	isDroppingHighlight,
+	autocompleteTestId,
+}: AutocompleteRowsProps): ReactNode {
 	return items.map((entry) =>
 		entry.type === AutocompleteItemKind.Group ? (
 			<BaseAutocomplete.Group
@@ -33,13 +38,19 @@ export function AutocompleteRows({ items, autocompleteTestId }: AutocompleteRows
 					{entry.label}
 				</BaseAutocomplete.GroupLabel>
 				{entry.items.map((row) => (
-					<AutocompleteRow key={row.value} item={row} autocompleteTestId={autocompleteTestId} />
+					<AutocompleteRow
+						key={row.value}
+						item={row}
+						isDroppingHighlight={isDroppingHighlight}
+						autocompleteTestId={autocompleteTestId}
+					/>
 				))}
 			</BaseAutocomplete.Group>
 		) : (
 			<AutocompleteRow
 				key={`item-${entry.value}`}
 				item={entry}
+				isDroppingHighlight={isDroppingHighlight}
 				autocompleteTestId={autocompleteTestId}
 			/>
 		),

@@ -374,6 +374,7 @@ const AutocompleteImpl = forwardRef<
 				container={container}
 				contentMaxWidth={contentMaxWidth}
 				items={visibleItems}
+				isDroppingHighlight={isDroppingHighlight}
 				loading={loading}
 				loadingContent={loadingContent}
 				noContent={noContent}

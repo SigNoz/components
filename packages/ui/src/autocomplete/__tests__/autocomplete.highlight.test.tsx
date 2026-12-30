@@ -3,19 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { Autocomplete } from '../index.js';
-import type { AutocompleteProps } from '../types.js';
-import { field, highlightedRow, METRICS } from './autocomplete.test-utils.js';
-
-function serverField(props: Partial<AutocompleteProps> = {}) {
-	return (names: string[]) => (
-		<Autocomplete
-			aria-label="Metric"
-			filter={false}
-			items={names.map((name) => ({ type: 'item', value: name, label: name }))}
-			{...props}
-		/>
-	);
-}
+import { field, highlightedRow, METRICS, serverField } from './autocomplete.test-utils.js';
 
 describe.each([
 	{ autoHighlight: false, reach: 'http{ArrowDown}{ArrowDown}' },
