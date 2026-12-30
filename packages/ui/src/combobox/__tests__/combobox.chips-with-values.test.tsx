@@ -181,3 +181,17 @@ it('Combobox with allItem shows the +N list from the +N chip only', async () => 
 		expect(document.querySelectorAll('[data-slot="combobox-chip-overflow-item"]')).toHaveLength(2);
 	});
 });
+
+it('Combobox keeps the other values next to an empty one when allItem.value is empty too', () => {
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+	render(
+		<Services
+			initial={['', 'cart']}
+			items={SERVICES.slice(1)}
+			allItem={{ value: '', label: 'All services' }}
+		/>,
+	);
+
+	expect(trigger()).toHaveTextContent(/^cart$/);
+	warn.mockRestore();
+});
