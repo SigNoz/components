@@ -553,6 +553,16 @@ describe('item Button props', () => {
 		});
 	});
 
+	test('take `type` and `form`, and no other form attribute', () => {
+		assertType<ButtonGroupItemType>({ ...DAY, type: 'submit', form: 'filters' });
+		assertType<ButtonGroupItemType>({
+			...DAY,
+			type: 'submit',
+			// @ts-expect-error - `Button` takes no `name`
+			name: 'intent',
+		});
+	});
+
 	test('reject what the group owns', () => {
 		assertType<ButtonGroupItemType>({
 			...DAY,

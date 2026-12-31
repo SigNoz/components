@@ -167,4 +167,21 @@ describe('ButtonGroup collapsed member', () => {
 			`"${painted?.dataset['label']}"`,
 		);
 	});
+
+	it('is found by its text once: in the row while visible, in the open menu while collapsed', async () => {
+		renderInFrame(<ButtonGroup {...BASE} items={MANY_ITEMS} testId="group" />, {
+			size: 300,
+			style: TOKENS,
+		});
+		await screen.findByTestId('group-overflow');
+
+		expect(screen.getAllByText('Option 0')).toHaveLength(1);
+		expect(screen.queryByText('Option 5')).not.toBeInTheDocument();
+
+		await userEvent.click(screen.getByTestId('group-overflow'));
+		const menu = await screen.findByRole('menu');
+
+		expect(screen.getAllByText('Option 0')).toHaveLength(1);
+		expect(screen.getAllByText('Option 5')).toEqual([within(menu).getByText('Option 5')]);
+	});
 });

@@ -213,6 +213,9 @@ last one, a select or an inline editor for instance. Both take any node.
 - The corners and the border of the content are yours to style. In an `outlined` or `dashed` group
   the first member drops its start border and the last segment keeps its end border. So a prefix
   draws the line it shares with the first member, and a suffix drops its own start border.
+- A slot is there as soon as you pass an element, even one whose component renders `null`, and the
+  member next to it is still joined to it. Keep the condition outside the element:
+  `prefix={isSyncing && <SyncStatus />}`, not a `SyncStatus` that returns `null`.
 - `disabled` and `loading` do not reach the slots.
 
 A group that is too narrow keeps both slots and collapses its members, a menu member included:
@@ -227,6 +230,9 @@ A label is capped at 120px. `textOverflow` picks what happens past it, and an it
 - `ellipsis` (default) truncates it, marks the member with `data-truncated` and shows the full text
   in a tooltip, only while it is truncated.
 - `hidden` clips it with no marker and no tooltip.
+
+An item's `width` and `maxWidth` size the member and leave the label at 120px. To give the labels
+more room, set `--button-group-label-max-inline-size` on the group or above it, `none` for no cap.
 
 ## Disabled and loading
 
@@ -306,8 +312,9 @@ suffix: how each one meets the segment next to it.
   role. A collapsed member's submenu row in the overflow menu has the member's test id.
 - Assert `aria-disabled` rather than `toBeDisabled()`, because members never carry the native
   attribute.
-- The group keeps a hidden copy of every member to measure the row, so `getByText('Export')` finds
-  two matches. Query with `getByRole` or `getByTestId` instead. Never use the hashed class names.
+- Each member is rendered once, so `getByText('Export')` finds one match while the member is visible.
+  A collapsed member paints a text label from `data-label`, so the query finds nothing until the
+  overflow menu opens, and then only the menu row. Never use the hashed class names.
 
 ## Props
 

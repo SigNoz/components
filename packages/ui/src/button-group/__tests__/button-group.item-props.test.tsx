@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { CSSProperties, ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ButtonGroup } from '../button-group.js';
 import { BASE, ITEMS, noop, renderInFrame, TOKENS } from './button-group.test-utils.js';
@@ -452,6 +453,25 @@ describe('ButtonGroup item layout props', () => {
 			'data-text-overflow',
 			'hidden',
 		);
+	});
+
+	it('caps the label of a wide member too, until the label token lifts the cap', () => {
+		const label = 'Export every panel as a CSV file';
+		const ui = (style: CSSProperties): ReactElement => (
+			<div style={style}>
+				<ButtonGroup {...BASE} items={[{ value: 'csv', label, onClick: noop, width: 320 }]} />
+			</div>
+		);
+		const { rerender } = render(ui(TOKENS));
+		const labelWidth = (): number => screen.getByText(label).getBoundingClientRect().width;
+
+		expect(screen.getByRole('button').getBoundingClientRect().width).toBe(320);
+		expect(labelWidth()).toBe(120);
+
+		rerender(ui({ ...TOKENS, '--button-group-label-max-inline-size': 'none' } as CSSProperties));
+
+		expect(screen.getByRole('button').getBoundingClientRect().width).toBe(320);
+		expect(labelWidth()).toBeGreaterThan(120);
 	});
 
 	it('collapses a member wider than the group, whatever width it asks for', async () => {

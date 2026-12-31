@@ -464,9 +464,13 @@ describe('ButtonGroup prefix and suffix joins', () => {
 		expect(getComputedStyle(byValue('b')).borderInlineEndWidth).toBe('1px');
 	});
 
-	it('keeps the start border of the first member without a prefix', () => {
+	it.each([
+		['no prefix', undefined],
+		['a false prefix', false],
+	])('keeps the start border of the first member with %s', (_name, prefix) => {
 		renderRow({
 			items: [member('a', 'outlined'), member('b', 'outlined')],
+			prefix,
 			suffix: <Block width={40} label="suffix" />,
 		});
 

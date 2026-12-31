@@ -84,7 +84,10 @@ export type ButtonGroupItemVariantType =
  *
  * @note Only `onClick`, the label and the disabled and loading state reach the member's overflow
  * menu row. A `type="submit"` or `type="reset"` member still submits or resets its form from there,
- * `form` and the other form attributes included.
+ * a form named with `form` included.
+ *
+ * @note `width` and `maxWidth` size the member, not its label, which stays capped at 120px. Set
+ * `--button-group-label-max-inline-size` on the group or above it to give the labels more room.
  */
 export type ButtonGroupItemButtonProps = Omit<
 	ButtonBaseProps,
@@ -373,6 +376,9 @@ export type ButtonGroupProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * border are yours to style. In an `outlined` or `dashed` group the member drops the start
 		 * border, so the content draws the line they share.
 		 *
+		 * @note An element counts as content even when its component renders `null`, and the first
+		 * member still drops its border. Keep the condition outside: `prefix={isSyncing && <Status />}`.
+		 *
 		 * @note `disabled` and `loading` do not reach it.
 		 */
 		prefix?: ReactNode;
@@ -384,6 +390,8 @@ export type ButtonGroupProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * between them square off in an `outlined`, `dashed` or `solid` group. Its own corners and
 		 * border are yours to style. In an `outlined` or `dashed` group the member keeps its end
 		 * border, so drop the start border of the content.
+		 *
+		 * @note An element counts as content even when its component renders `null`, as on `prefix`.
 		 *
 		 * @note `disabled` and `loading` do not reach it.
 		 */
