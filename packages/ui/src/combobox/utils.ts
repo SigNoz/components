@@ -839,7 +839,8 @@ export function buildComboboxEntries({
 					isSeparatorEntry,
 				);
 
-	if (allValue === undefined) {
+	// An empty one can never be on, and would be a second copy of the row that holds `''`.
+	if (allValue === undefined || (allValue === '' && options.has(''))) {
 		return listed;
 	}
 

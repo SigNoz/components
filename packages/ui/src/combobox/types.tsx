@@ -315,7 +315,8 @@ export type ComboboxAllItemType = {
 	 * @note Unique across `items`. It cannot be created with `allowCreate`, and neither can the text of
 	 * the label or the `displayValue`: typed text that names the row turns it on.
 	 *
-	 * @note An empty string is no value, so the row could never be on. It logs a warning.
+	 * @note An empty string is no value, so the row could never be on. It logs a warning, and the row
+	 * is left out when a row of `items` holds the empty string.
 	 */
 	value: string;
 	/**

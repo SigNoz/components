@@ -343,6 +343,34 @@ describe('Combobox row that holds an empty string', () => {
 		expect(onChange.mock.calls).toEqual([[[]], [['checkout']]]);
 	});
 
+	it('has no "all" row next to it when allItem holds an empty string too', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+		const onChange = vi.fn();
+		render(
+			<Combobox
+				{...FIELD}
+				multiple
+				allItem={{ value: '', label: 'Every service' }}
+				items={SERVICES}
+				defaultValue={['']}
+				onChange={onChange}
+			/>,
+		);
+		await openCombobox('Service');
+
+		expect(screen.queryByRole('option', { name: 'Every service' })).not.toBeInTheDocument();
+		expect(screen.getAllByRole('option', { selected: true })).toEqual([
+			screen.getByTestId('service-all'),
+		]);
+		expect(warn).toHaveBeenCalledExactlyOnceWith(
+			'Combobox: `allItem.value` is empty, so the row can never be on.',
+		);
+
+		await userEvent.click(screen.getByTestId('service-all'));
+		await userEvent.click(screen.getByTestId('service-all'));
+		expect(onChange.mock.calls).toEqual([[[]], [['']]]);
+	});
+
 	it('forgets the row once another one is selected', () => {
 		const props = { ...FIELD, searchInputProps: SERVER_SEARCH };
 		const { rerender } = render(<Combobox {...props} items={SERVICES} value="" />);
