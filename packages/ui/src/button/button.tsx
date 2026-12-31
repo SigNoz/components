@@ -218,7 +218,7 @@ const PublicButton = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
  * Renders a native `<button>` (Base UI `Button`).
  *
  * Every native `HTMLButtonElement` attribute in {@link ButtonProps}, all `aria-*` and any
- * `data-*` are forwarded.
+ * `data-*` are forwarded, except `data-align`: only the `align` prop sets it.
  *
  * Visual values are `--button-*` custom properties, defaults in the `css-tokens` region of
  * [./index.ts](./index.ts).

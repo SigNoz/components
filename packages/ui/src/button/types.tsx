@@ -335,6 +335,8 @@ export interface ButtonBaseProps
 	/**
 	 * Any `data-*` attribute is forwarded to the rendered element, so consumers can hook
 	 * styling/selectors on top of the button without wrapping it.
+	 *
+	 * Except `data-align`, which only the `align` prop sets. A value passed here is ignored.
 	 */
 	[dataAttribute: `data-${string}`]: unknown;
 }
