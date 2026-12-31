@@ -229,12 +229,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			isAllOn,
 		);
 		// `selectedFirst` holds the rows of its group in the same way, whatever unselects them.
-		const listedValues = useMemo(
-			() => [
-				...keptValues,
-				...leadValues.filter((entry) => entry !== allValue && !itemOptions.has(entry)),
-			],
-			[keptValues, leadValues, allValue, itemOptions],
+		const listedValues = keptValues.concat(
+			leadValues.filter((entry) => entry !== allValue && !itemOptions.has(entry)),
 		);
 		// A selected value whose row is `removeDisabled` stays selected: the chips, the clear button,
 		// `Delete` and the popup all leave it in place.
