@@ -208,6 +208,9 @@ export type ButtonGroupLinkItemType = {
 
 /**
  * The menu a member opens: its rows and where the popup sits, the same props `Dropdown` takes.
+ *
+ * @note `side`, `align`, `contentMaxWidth` and `contentMaxHeight` apply while the member is visible.
+ * Once it collapses, its rows open as a submenu that the overflow menu places and sizes.
  */
 export type ButtonGroupItemMenuType = Pick<
 	DropdownProps,

@@ -96,7 +96,7 @@ never dropped: an action that disappears leaves the group without saying so.
 A member takes `menu` instead of `onClick` to open a `Dropdown` of rows, the chevron of a split
 button for instance. The member is the menu's trigger, so it stays focusable and keeps its tooltips.
 `items` are the rows `Dropdown` takes, and `side` and `align` say where the popup sits.
-`contentMaxWidth` and `contentMaxHeight` cap its size.
+`contentMaxWidth` and `contentMaxHeight` cap its size. All four apply while the member is visible.
 
 ```tsx
 import { ChevronUp, Plus } from '@signozhq/icons';
@@ -150,7 +150,9 @@ import { ChevronUp, Plus } from '@signozhq/icons';
 - A menu member has no `onClick`, the rows carry the actions. A text member and an icon member both
   take `menu`, and an icon member still needs its `aria-label`.
 - `items` takes no `submenu` rows. A collapsed member becomes a submenu row of the overflow menu, and
-  a submenu cannot hold another one.
+  a submenu cannot hold another one. The overflow menu places and sizes that submenu, so `side`,
+  `align`, `contentMaxWidth` and `contentMaxHeight` do not reach it. An open menu closes when its
+  member collapses.
 - The menu does not open while the member or the group is `disabled` or `loading`. The member shows
   the reason the way any member does.
 
