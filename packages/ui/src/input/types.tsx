@@ -108,7 +108,8 @@ type InputAppearanceProps = {
 	 */
 	testId?: string;
 	/**
-	 * Any `data-*` prop is accepted and forwarded to the rendered frame.
+	 * Any `data-*` prop is accepted and forwarded to the rendered frame. On `Input.TextArea`,
+	 * `data-auto-grow` is the exception: only `maxRows` sets it.
 	 */
 	[key: `data-${string}`]: unknown;
 };

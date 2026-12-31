@@ -272,6 +272,22 @@ describe('Input.TextArea', () => {
 	});
 });
 
+describe('data-auto-grow on the members without maxRows', () => {
+	it('reaches the frame like any other data attribute', () => {
+		render(
+			<>
+				<Input aria-label="Name" testId="name" data-auto-grow="mine" />
+				<Input.Password aria-label="Password" testId="password" data-auto-grow="mine" />
+				<Input.Number aria-label="Count" testId="count" data-auto-grow="mine" />
+			</>,
+		);
+
+		expect(screen.getByTestId('name')).toHaveAttribute('data-auto-grow', 'mine');
+		expect(screen.getByTestId('password')).toHaveAttribute('data-auto-grow', 'mine');
+		expect(screen.getByTestId('count')).toHaveAttribute('data-auto-grow', 'mine');
+	});
+});
+
 describe('Input.Number', () => {
 	it('reports the parsed value, and null when cleared', async () => {
 		const onChange = vi.fn();

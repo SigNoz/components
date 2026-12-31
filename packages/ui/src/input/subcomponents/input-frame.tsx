@@ -77,9 +77,9 @@ export function getFrameAttributes({
 		...(noFocusRing ? { 'data-no-focus-ring': true } : {}),
 		...(focusVisible ? { 'data-focus-visible': true } : {}),
 		...(member === undefined ? {} : { 'data-member': member }),
-		// Always written: the styles read limits that only `maxRows` sets, so a caller's value would
-		// leave the field without any.
-		'data-auto-grow': autoGrow ? true : undefined,
+		// Written on every text area: the styles read limits that only `maxRows` sets, so a caller's
+		// value would leave the field without any.
+		...(member === 'textarea' ? { 'data-auto-grow': autoGrow ? true : undefined } : {}),
 		...(testId === undefined ? {} : { 'data-testid': testId }),
 	};
 }
