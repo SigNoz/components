@@ -522,6 +522,29 @@ describe('ButtonGroup item menu in the overflow menu', () => {
 		expect(member).not.toHaveAttribute('data-collapsed');
 	});
 
+	it('closes an open menu when its member collapses, and opens the rows from the submenu', async () => {
+		const user = userEvent.setup();
+		const ui = (width: number): ReactElement => (
+			<div style={{ width, ...TOKENS }}>
+				<ButtonGroup {...BASE} items={[...MANY_ITEMS, menuMember()]} testId="group" />
+			</div>
+		);
+		const { rerender } = render(ui(1200));
+		const member = trigger();
+		await user.click(member);
+		await screen.findByRole('menu');
+
+		rerender(ui(300));
+
+		await waitFor(() => expect(member).toHaveAttribute('data-collapsed'));
+		await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+		expect(member.isConnected).toBe(true);
+
+		const menu = await openOverflow(user);
+		await user.click(within(menu).getByTestId('group-item-section'));
+		expect(await screen.findByRole('menuitem', { name: 'Overview' })).toBeInTheDocument();
+	});
+
 	it('leaves the testId to the submenu row while the member is collapsed', async () => {
 		const user = userEvent.setup();
 		renderCollapsed();

@@ -127,13 +127,14 @@ export function ButtonGroupItem({
 
 	// The member already shows why it is blocked, so the menu only refuses to open: with no reason
 	// of its own it adds no second tooltip. Wrapped while collapsed too, so the member is not
-	// remounted and dropped from the group's measurements when it moves in or out of the row.
+	// remounted and dropped from the group's measurements when it moves in or out of the row. Disabled
+	// then, which closes an open menu that lost its trigger.
 	return (
 		<Dropdown
 			nativeButton
 			items={items}
 			{...placement}
-			disabled={disabled}
+			disabled={disabled || collapsed}
 			disabledTooltip={undefined}
 		>
 			{member}
