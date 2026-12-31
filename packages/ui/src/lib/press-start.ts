@@ -1,22 +1,58 @@
 let pressed: EventTarget | null = null;
+let pressedWith = '';
+let isPressing = false;
+let pressEnd: ReturnType<typeof setTimeout> | undefined;
+
+function startPress(): void {
+	clearTimeout(pressEnd);
+	isPressing = true;
+}
 
 function onPointerDown(event: PointerEvent): void {
 	pressed = event.target;
+	pressedWith = event.pointerType;
+	startPress();
+}
+
+// A task later, so the click of the press and what its handlers do are still part of it.
+function onPressEnd(): void {
+	clearTimeout(pressEnd);
+	pressEnd = setTimeout(() => {
+		isPressing = false;
+	});
 }
 
 // Installed when the module loads: the press that opens a popup starts before the popup is there to
 // listen. Capture phase, so a handler that stops propagation cannot hide an event.
 if (typeof document !== 'undefined') {
-	document.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
+	const options = { capture: true, passive: true };
+
+	document.addEventListener('pointerdown', onPointerDown, options);
+	// A tap sends its mouse events after `pointerup`, and moves the focus on this one.
+	document.addEventListener('mousedown', startPress, options);
+
+	for (const type of ['pointerup', 'pointercancel', 'mouseup']) {
+		// On the window, which hears a release outside the page.
+		window.addEventListener(type, onPressEnd, options);
+	}
 }
 
 /**
- * What the last press began on, or `null` before the first one.
+ * What the press under way began on, or `null` when there is none.
  *
  * @access private
  */
-export function lastPressTarget(): EventTarget | null {
-	return pressed;
+export function currentPressTarget(): EventTarget | null {
+	return isPressing ? pressed : null;
+}
+
+/**
+ * The `pointerType` of the last press, for the mouse events that follow it and do not carry one.
+ *
+ * @access private
+ */
+export function lastPointerType(): string {
+	return pressedWith;
 }
 
 /**

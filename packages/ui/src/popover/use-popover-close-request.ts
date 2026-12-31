@@ -1,5 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { isEventInsideAnchor, type PopupAnchorSource } from '../lib/popup-handle.js';
+import { lastPointerType } from '../lib/press-start.js';
+import { tabbableIn } from '../lib/tabbable.js';
+import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import type { PopoverCloseReasonType, PopoverProps } from './types.js';
 import { type PopoverFocusOut, usePopoverFocusOut } from './use-popover-focus-out.js';
 
@@ -16,12 +19,55 @@ function interactionType(event: Event): InteractionType {
 		return (event.pointerType || 'keyboard') as InteractionType;
 	}
 
-	return 'touches' in event ? 'touch' : 'mouse';
+	if ('touches' in event) {
+		return 'touch';
+	}
+
+	// A browser may send the click of a key as a plain `MouseEvent` too.
+	if (event.type === 'click' && (event as MouseEvent).detail === 0) {
+		return 'keyboard';
+	}
+
+	// The mouse events a tap sends are plain ones.
+	return (lastPointerType() || 'mouse') as InteractionType;
+}
+
+function returnTarget(
+	finalFocus: FinalFocus = true,
+	type: InteractionType,
+	openedFrom: HTMLElement | null,
+): HTMLElement | null {
+	let target: ReturnType<Extract<FinalFocus, (...args: never[]) => unknown>>;
+
+	if (typeof finalFocus === 'function') {
+		target = finalFocus(type);
+	} else {
+		target = typeof finalFocus === 'boolean' ? finalFocus : finalFocus.current;
+	}
+
+	if (target === undefined || target === false) {
+		return null;
+	}
+
+	return target === true || target === null ? openedFrom : target;
+}
+
+function returnFocusTo(target: HTMLElement, type: InteractionType): void {
+	const element = target.tabIndex >= 0 ? target : (tabbableIn(target)[0] ?? target);
+	const options: FocusOptions & { focusVisible?: boolean } = { preventScroll: true };
+
+	if (type === 'keyboard') {
+		options.focusVisible = true;
+	}
+
+	element.focus(options);
 }
 
 /**
- * The close requests of a popover with `open`. Each one is cancelled in Base UI, which then does not
- * know what closed the popup when it returns the focus, so `finalFocus` is told here.
+ * The close requests of a popover with `open`, and the return of the focus once it closes. Each
+ * request is cancelled in Base UI, which then does not know what closed the popup. It also takes the
+ * focus that leaves on a press as a close of its own, and returns no focus after that even when the
+ * request was refused. So Base UI only says when to return the focus, and it is done here.
  *
  * Pass `open` as `undefined` for a popover that owns its state, which gets its `finalFocus` back.
  *
@@ -30,11 +76,13 @@ function interactionType(event: Event): InteractionType {
 export function usePopoverCloseRequest({
 	open,
 	anchor,
+	popup,
 	finalFocus,
 	onClose,
 }: {
 	open: boolean | undefined;
 	anchor: PopupAnchorSource;
+	popup: RefObject<HTMLElement | null>;
 	finalFocus: FinalFocus;
 	onClose: ((reason: PopoverCloseReasonType) => void) | undefined;
 }): {
@@ -53,11 +101,28 @@ export function usePopoverCloseRequest({
 			: undefined,
 	);
 
+	const openedFrom = useRef<HTMLElement | null>(null);
+
 	useEffect(() => {
 		if (open) {
 			lastRequest.current = null;
 		}
 	}, [open]);
+
+	// A layout effect: Base UI moves the focus into the popup right after it.
+	useIsomorphicLayoutEffect(() => {
+		const focused = document.activeElement;
+
+		// Opened again while it closes, the popup may still have the focus.
+		if (
+			open &&
+			focused instanceof HTMLElement &&
+			focused !== document.body &&
+			!popup.current?.contains(focused)
+		) {
+			openedFrom.current = focused;
+		}
+	}, [open, popup]);
 
 	// Back in the anchor or in the popup, the focus says that the request it made by leaving was
 	// refused, and that request has no say in where the focus goes on a later close.
@@ -91,22 +156,27 @@ export function usePopoverCloseRequest({
 			lastRequest.current = { type: interactionType(event), keepsFocus: false };
 			onClose?.(reason);
 		},
-		// Base UI returns the focus for a function even when it is elsewhere on the page, which a
-		// boolean does not, so only a ref or a function is wrapped.
-		finalFocus:
-			finalFocus === undefined || typeof finalFocus === 'boolean'
-				? finalFocus
-				: (closeType) => {
-						const request = lastRequest.current;
+		finalFocus: (closeType) => {
+			const request = lastRequest.current;
 
-						if (request?.keepsFocus) {
-							return false;
-						}
+			if (request?.keepsFocus) {
+				return false;
+			}
 
-						return typeof finalFocus === 'function'
-							? finalFocus(request?.type ?? closeType)
-							: finalFocus.current;
-					},
+			const type = request?.type ?? closeType;
+			const target = returnTarget(finalFocus, type, openedFrom.current);
+			// As in Base UI, only an element the call site named takes a focus that is elsewhere.
+			const isNamed = finalFocus !== undefined && typeof finalFocus !== 'boolean';
+
+			// The popup is gone in the microtask, and a focus that was in it is on the page body.
+			queueMicrotask(() => {
+				if (target?.isConnected && (isNamed || document.activeElement === document.body)) {
+					returnFocusTo(target, type);
+				}
+			});
+
+			return false;
+		},
 		popupProps: {
 			...focusOut,
 			onFocus: () => {

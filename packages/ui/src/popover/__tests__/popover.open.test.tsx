@@ -88,10 +88,15 @@ function TimeRange({
 function Search({
 	onClose,
 	finalFocus,
+	autoFocus = false,
 	children,
 }: {
 	onClose: (reason: PopoverCloseReasonType) => void;
 	finalFocus?: ComponentProps<typeof Popover>['finalFocus'];
+	/**
+	 * Focuses the field as it mounts, so the popover opens from it.
+	 */
+	autoFocus?: boolean;
 	/**
 	 * Between the field and the button that follows it.
 	 */
@@ -105,6 +110,7 @@ function Search({
 		<>
 			<input
 				ref={field}
+				autoFocus={autoFocus}
 				type="search"
 				aria-label="Search"
 				defaultValue="cart"
@@ -650,5 +656,125 @@ describe('Popover with open', () => {
 		await settle();
 
 		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['`finalFocus`', undefined, 'button', 'Run'],
+		['the element it opened from', true, 'searchbox', 'Search'],
+	])(
+		'returns the focus to %s on a pick, after a press outside was refused',
+		async (_, finalFocus, role, name) => {
+			const onClose = vi.fn();
+			render(<Search onClose={onClose} finalFocus={finalFocus} autoFocus />);
+			const option = await screen.findByRole('button', { name: 'Pick' });
+			await waitFor(() => expect(option).toHaveFocus());
+			await browserUser.click(screen.getByRole('button', { name: 'Elsewhere' }));
+			expect(onClose).toHaveBeenCalledExactlyOnceWith('outside-press');
+
+			await browserUser.click(option);
+
+			await waitFor(() => expect(popup()).toBeNull());
+			await waitFor(() => expect(screen.getByRole(role, { name })).toHaveFocus());
+		},
+	);
+
+	it('returns the focus to `finalFocus` on a pick, after a press on the field took it', async () => {
+		render(<Search onClose={() => {}} />);
+		const option = await screen.findByRole('button', { name: 'Pick' });
+		await waitFor(() => expect(option).toHaveFocus());
+		await browserUser.click(screen.getByRole('searchbox', { name: 'Search' }));
+
+		await browserUser.click(option);
+
+		await waitFor(() => expect(popup()).toBeNull());
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Run' })).toHaveFocus());
+	});
+
+	it('leaves the focus alone with `finalFocus` as false, after a press outside was refused', async () => {
+		const onFocus = vi.fn();
+		render(<Search onClose={() => {}} finalFocus={false} />);
+		const option = await screen.findByRole('button', { name: 'Pick' });
+		await waitFor(() => expect(option).toHaveFocus());
+		await browserUser.click(screen.getByRole('button', { name: 'Elsewhere' }));
+		await browserUser.click(option);
+		screen.getByRole('button', { name: 'Run' }).addEventListener('focus', onFocus);
+		screen.getByRole('searchbox', { name: 'Search' }).addEventListener('focus', onFocus);
+
+		await waitFor(() => expect(popup()).toBeNull());
+		await settle();
+
+		expect(onFocus).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['before', true],
+		['after', false],
+	])(
+		'focuses nothing on the way back to the field on Shift+Tab, declared %s it',
+		async (_, isFirst) => {
+			render(<TimeRange isFirst={isFirst} />);
+			const field = await openFromField();
+			act(() => screen.getByRole('button', { name: 'Last hour' }).focus());
+			const focused: EventTarget[] = [];
+			const remember = (event: FocusEvent): void => {
+				if (event.target instanceof Element && event.target.matches('button, input')) {
+					focused.push(event.target);
+				}
+			};
+			document.addEventListener('focusin', remember);
+
+			await browserUser.tab({ shift: true });
+			await settle();
+			document.removeEventListener('focusin', remember);
+
+			expect(focused).toEqual([field]);
+		},
+	);
+
+	it('asks to close when a shortcut moves the focus out, after a press opened it', async () => {
+		const onClose = vi.fn();
+		render(<TimeRange onClose={onClose} focus={{}} />);
+		await openFromField();
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Last hour' })).toHaveFocus());
+		const openPalette = (event: KeyboardEvent): void => {
+			if (event.ctrlKey && event.key === 'k') {
+				event.preventDefault();
+				screen.getByRole('button', { name: 'Elsewhere' }).focus();
+			}
+		};
+		document.addEventListener('keydown', openPalette);
+
+		await browserUser.keyboard('{Control>}k{/Control}');
+		document.removeEventListener('keydown', openPalette);
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledExactlyOnceWith('focus-out'));
+	});
+
+	it('tells `finalFocus` it was a touch on a tap outside, and the mouse on a click after it', async () => {
+		const finalFocus = vi.fn(() => false);
+		render(<TimeRange focus={{ initialFocus: false, finalFocus }} />);
+		await openFromField();
+		const outside = screen.getByRole('button', { name: 'Elsewhere' });
+
+		act(() => {
+			for (const type of ['pointerdown', 'pointerup']) {
+				outside.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', bubbles: true }));
+			}
+			// The mouse events a browser sends after a tap name no pointer.
+			for (const type of ['mousedown', 'mouseup', 'click']) {
+				outside.dispatchEvent(new MouseEvent(type, { bubbles: true, detail: 1 }));
+			}
+		});
+
+		await waitFor(() => expect(popup()).toBeNull());
+		await waitFor(() => expect(finalFocus).toHaveBeenCalledExactlyOnceWith('touch'));
+
+		// A field that kept the focus gets no new focus event.
+		act(() => screen.getByRole('button', { name: 'Before' }).focus());
+		await openFromField();
+		await browserUser.click(outside);
+
+		await waitFor(() => expect(finalFocus).toHaveBeenCalledTimes(2));
+		expect(finalFocus).toHaveBeenLastCalledWith('mouse');
 	});
 });

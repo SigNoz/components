@@ -1,11 +1,10 @@
 import { type FocusEvent, type PointerEvent, useEffect, useRef } from 'react';
-import { isPointerModality } from '../lib/focus-modality.js';
 import {
 	isEventInsideAnchor,
 	type PopupAnchorSource,
 	resolveAnchorElement,
 } from '../lib/popup-handle.js';
-import { lastPressTarget } from '../lib/press-start.js';
+import { currentPressTarget } from '../lib/press-start.js';
 import { tabbableIn } from '../lib/tabbable.js';
 
 const FOCUS_GUARD = '[data-base-ui-focus-guard]';
@@ -43,8 +42,8 @@ function tabDirection(event: FocusEvent<HTMLElement>): 'forward' | 'backward' | 
 
 /**
  * Where `Tab` goes from the popup, which stands right after its anchor whatever its place in the
- * document. Past the last element of the page it starts over, since the page cannot hand the focus
- * to the browser.
+ * document. Past either end of the page it goes around, since the page cannot hand the focus to the
+ * browser.
  */
 function tabTarget(
 	anchor: Element,
@@ -63,7 +62,7 @@ function tabTarget(
 
 	return direction === 'forward'
 		? (stops.find(isAfterAnchor) ?? stops[0])
-		: stops.filter((element) => !isAfterAnchor(element)).pop();
+		: (stops.filter((element) => !isAfterAnchor(element)).pop() ?? stops[stops.length - 1]);
 }
 
 /**
@@ -73,10 +72,10 @@ function tabTarget(
  *
  * Pass `undefined` while the popover is closed or is not the one to ask.
  *
- * A press outside moves the focus before its click lands, and is reported as a press, so it is not
- * reported here as well. A press inside the popup, such as on a button that focuses a field of the
- * page, is no press outside, so the focus it moves is reported. A focus that is lost to the page
- * body went nowhere, such as when the element that had it unmounts.
+ * A press outside moves the focus before its click lands, and is reported as a press, so a focus move
+ * while it is under way is not reported here as well. A press inside the popup, such as on a button
+ * that focuses a field of the page, is no press outside, so the focus it moves is reported. A focus
+ * that is lost to the page body went nowhere, such as when the element that had it unmounts.
  *
  * @access private
  */
@@ -109,23 +108,25 @@ export function usePopoverFocusOut(
 		onBlur: (event) => {
 			clearTimeout(timeout.current);
 
-			if (isPointerModality() && lastPressInside.current !== lastPressTarget()) {
+			const press = currentPressTarget();
+
+			if (press !== null && press !== lastPressInside.current) {
 				return;
 			}
 
 			const popup = event.currentTarget;
 			const direction = tabDirection(event);
 
-			if (direction === 'forward') {
-				// Base UI takes the focus on this guard for a close, and would not return the focus on a
-				// later one when this one is refused. The guard has the focus next, and does not hear it.
+			if (direction === 'forward' || (direction && resolveAnchorElement(anchor) !== null)) {
+				// Base UI moves the focus on from the guard to what is next to the popover in the document,
+				// which may be another field that opens on focus. `tabTarget` makes the only move, so the
+				// guard, which has the focus next, does not hear it.
 				event.relatedTarget?.addEventListener('focusin', (focus) => focus.stopPropagation(), {
 					once: true,
 				});
 			}
 
-			// A task later: a pick may close the popover, or give the focus back to the field, and the
-			// guard before the popup has moved the focus on by then.
+			// A task later: a pick may close the popover, or give the focus back to the field.
 			timeout.current = setTimeout(() => {
 				const { anchor: currentAnchor, onFocusOut: report } = latest.current;
 

@@ -128,7 +128,13 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 			isOpen && hasContent,
 		);
 
-		const closeRequest = usePopoverCloseRequest({ open, anchor, finalFocus, onClose });
+		const closeRequest = usePopoverCloseRequest({
+			open,
+			anchor,
+			popup: popupElement,
+			finalFocus,
+			onClose,
+		});
 
 		if (!hasContent) {
 			return <>{trigger}</>;
