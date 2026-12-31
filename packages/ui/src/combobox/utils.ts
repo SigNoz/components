@@ -568,7 +568,7 @@ function scanTypedText(
  * come from a hint, so nothing in them splits or opens a quote.
  *
  * While a quote is open the text is one part, since the user may still close it. With `isFinal`
- * nothing more is coming, so the text is split as if it had no quotes.
+ * nothing more is coming, so the part with the open quote is split as if it had no quotes.
  *
  * @access private
  */
@@ -584,7 +584,17 @@ export function splitTypedText(
 		return parts.map(unquoteTypedText);
 	}
 
-	return isFinal ? scanTypedText(text, separators, false, hintLength).parts : [text];
+	if (!isFinal) {
+		return [text];
+	}
+
+	// Nothing splits after a quote opens, so the open one is in the last part.
+	const [openPart = ''] = parts.slice(-1);
+
+	return [
+		...parts.slice(0, -1).map(unquoteTypedText),
+		...scanTypedText(openPart, separators, false, 0).parts,
+	];
 }
 
 /**

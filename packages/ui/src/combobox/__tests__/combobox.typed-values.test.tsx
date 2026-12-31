@@ -1280,12 +1280,13 @@ describe('Combobox createSeparators, quotes', () => {
 	it.each([
 		['a closed quote whole', '"a, b"', ['a, b']],
 		['an open quote split as plain text', '"a, b', ['"a', 'b']],
+		['quoted values whole before an open quote', '"a, b", c, "d, e', ['a, b', 'c', '"d', 'e']],
 	])('adds %s on leave with createOnBlur', async (_name, text, expected) => {
 		const onChange = vi.fn();
 		render(<Harness createOnBlur createSeparators={[',']} onChange={onChange} />);
 
 		await openCombobox();
-		await userEvent.keyboard(text);
+		await userEvent.paste(text);
 		await userEvent.tab();
 		await waitForClosed();
 
