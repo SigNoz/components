@@ -757,7 +757,8 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		allowCreate?: boolean | ((query: string) => ReactNode);
 		/**
 		 * When true, text left in the search row becomes a value when the user leaves the field: by
-		 * `Tab`, a press outside, a press on the trigger, or the footer action. `Escape` discards it.
+		 * `Tab`, a press outside, a press on the trigger, or the footer action. `Escape` discards it, and
+		 * so does `Enter` when the row the user had moved to has left the list.
 		 *
 		 * @note Requires `allowCreate`.
 		 *

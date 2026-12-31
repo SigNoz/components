@@ -394,8 +394,9 @@ listed after the ones the server sent, and only when its own text matches the qu
 the first match. While `searchInputProps.loading` is true it is not listed.
 
 When an answer changes the rows, the row the user reached with a key or the pointer stays
-highlighted. If the answer does not have it, no row is highlighted and `Enter` picks nothing. A user
-who only typed gets the first row.
+highlighted. If the answer does not have it, no row is highlighted, and `Enter` closes the popup
+without a pick. `createOnBlur` does not add the typed text then. A user who only typed gets the first
+row.
 
 ```tsx
 <Combobox

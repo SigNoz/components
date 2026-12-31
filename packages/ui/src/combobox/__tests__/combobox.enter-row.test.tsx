@@ -43,6 +43,7 @@ function renderServer(
 		multiple?: boolean;
 		virtualized?: boolean;
 		allowCreate?: boolean;
+		createOnBlur?: boolean;
 		start?: string[];
 		filter?: boolean;
 		inForm?: () => void;
@@ -91,7 +92,13 @@ function renderServer(
 		);
 	}
 
-	render(<Server />);
+	render(
+		<>
+			{/* Above the field, where the popup does not cover it from a real pointer. */}
+			<p>Outside text</p>
+			<Server />
+		</>,
+	);
 
 	return { onChange, answer: (next) => act(() => land(next)) };
 }
@@ -634,6 +641,65 @@ describe.each([
 				);
 			});
 			expect(onChange).not.toHaveBeenCalled();
+		});
+
+		describe('with typed text and the reached row gone', () => {
+			async function loseReachedRow(createOnBlur: boolean): Promise<ReturnType<typeof vi.fn>> {
+				const { onChange, answer } = renderServer(pending, {
+					virtualized,
+					multiple,
+					allowCreate: true,
+					createOnBlur,
+				});
+				await openCombobox();
+				await userEvent.keyboard('car');
+				await reach('billing');
+				answer({ items: [row('cart')] });
+
+				expect(highlighted()).toEqual([]);
+
+				return onChange;
+			}
+
+			async function expectClosed(): Promise<void> {
+				await waitFor(() => {
+					expect(screen.getByRole('combobox', { name: 'Framework' })).toHaveAttribute(
+						'aria-expanded',
+						'false',
+					);
+				});
+			}
+
+			it.each([true, false])(
+				'closes on Enter and adds nothing, createOnBlur: %s',
+				async (createOnBlur) => {
+					const onChange = await loseReachedRow(createOnBlur);
+					await userEvent.keyboard('{Enter}');
+					await expectClosed();
+					// The field loses the focus after the popup is gone.
+					await userEvent.tab();
+
+					expect(onChange).not.toHaveBeenCalled();
+				},
+			);
+
+			it.each([
+				['a press outside', () => userEvent.click(screen.getByText('Outside text'))],
+				['Tab', () => userEvent.tab()],
+			])('adds the text on %s with createOnBlur', async (_name, leave) => {
+				const onChange = await loseReachedRow(true);
+				await leave();
+				await expectClosed();
+
+				expect(onChange.mock.calls).toEqual([[picked('car')]]);
+			});
+
+			it('picks the create row on Enter once the user types on', async () => {
+				const onChange = await loseReachedRow(true);
+				await userEvent.keyboard('d{Enter}');
+
+				expect(onChange.mock.calls).toEqual([[picked('card')]]);
+			});
 		});
 	},
 );

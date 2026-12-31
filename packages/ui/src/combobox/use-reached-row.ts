@@ -62,6 +62,10 @@ type HighlightState = {
 	 * Whether this hook, not the user or Base UI, is moving the highlight.
 	 */
 	isMoving: boolean;
+	/**
+	 * Whether the row the user reached left the list, and they have not moved or typed since.
+	 */
+	isRowGone: boolean;
 };
 
 /**
@@ -145,6 +149,10 @@ export function useReachedRow({
 	 * Whether the rows are not the answer to what the user typed or cleared yet.
 	 */
 	isQueryPending: () => boolean;
+	/**
+	 * Whether nothing is highlighted because the row the user reached is gone.
+	 */
+	isReachedRowGone: () => boolean;
 } {
 	const stateRef = useRef<HighlightState>({
 		rows,
@@ -160,6 +168,7 @@ export function useReachedRow({
 		frame: 0,
 		isShifted: false,
 		isMoving: false,
+		isRowGone: false,
 	});
 
 	function isQueryPending(): boolean {
@@ -274,6 +283,7 @@ export function useReachedRow({
 			state.anchor = 'next';
 			state.isReopened = false;
 			state.isWaiting = false;
+			state.isRowGone = false;
 			return;
 		}
 
@@ -300,7 +310,10 @@ export function useReachedRow({
 		}
 
 		if (state.isTyping || state.row !== undefined) {
-			highlight(findTarget());
+			const target = findTarget();
+
+			state.isRowGone = !state.isTyping && target === -1;
+			highlight(target);
 		}
 
 		state.rows = rows;
@@ -315,6 +328,7 @@ export function useReachedRow({
 		trackQuery(next, isTyped) {
 			const state = stateRef.current;
 			state.isTyping = isTyped;
+			state.isRowGone = false;
 			state.anchor = isTyped ? 'done' : 'next';
 			state.isCleared = isTyped && next.trim() === '' && (query.trim() !== '' || state.isCleared);
 		},
@@ -378,6 +392,7 @@ export function useReachedRow({
 				state.anchor = 'done';
 				state.isShifted = false;
 				state.picked = undefined;
+				state.isRowGone = state.isRowGone && index === -1;
 			}
 
 			return isMovedByUser;
@@ -392,5 +407,6 @@ export function useReachedRow({
 			}
 		},
 		isQueryPending,
+		isReachedRowGone: () => stateRef.current.isRowGone,
 	};
 }
