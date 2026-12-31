@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { Button } from '../button/index.js';
 import { DrawerStackReset } from '../drawer/drawer-stack-context.js';
+import { keepFocusOnBackdropPress } from '../lib/keep-focus-on-backdrop-press.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { useReportModalLayer } from '../lib/modal-layer.js';
 import { PopupContainer } from '../lib/popup-container.js';
@@ -31,7 +32,7 @@ import type {
 } from './types.js';
 import { useCloseHandleOnUnmount } from './use-close-handle-on-unmount.js';
 import { useDialogHandleState } from './use-dialog-handle-state.js';
-import { isDialogCloseReason, keepFocusOnBackdropPress } from './utils.js';
+import { isDialogCloseReason } from './utils.js';
 
 const DialogImpl = forwardRef<HTMLDivElement, DialogProps & RejectedProps>(function Dialog(
 	{
