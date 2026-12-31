@@ -145,10 +145,21 @@ export function ComboboxPopup({
 	const showIncomplete = hasRenderableContent(incompleteContent) && !loading && !isListEmpty;
 
 	// `useScrollEdges` observes the children the viewport had when it mounted. This line can come
-	// later, and the fade would miss the overflow it adds.
+	// later, and the fade would miss the overflow it adds, then and as its content changes.
 	useEffect(() => {
 		measure();
-	}, [showIncomplete, measure]);
+
+		const line = incompleteRef.current;
+
+		if (!showIncomplete || line === null || typeof ResizeObserver === 'undefined') {
+			return undefined;
+		}
+
+		const observer = new ResizeObserver(measure);
+		observer.observe(line);
+
+		return () => observer.disconnect();
+	}, [showIncomplete, viewportElement, incompleteRef, measure]);
 
 	const popupStyle = {
 		...(contentMaxWidth != null && {

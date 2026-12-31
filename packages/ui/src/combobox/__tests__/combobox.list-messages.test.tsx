@@ -365,6 +365,34 @@ describe('Combobox incompleteContent', () => {
 		},
 	);
 
+	it('fades the end of a list scrolled to its end when a line that came later grows', async () => {
+		const withLine = (blockSize: number): ReactElement => (
+			<Services
+				items={LONG_LIST}
+				incompleteContent={<div style={{ blockSize }}>{INCOMPLETE}</div>}
+			/>
+		);
+		const { rerender } = render(<Services items={LONG_LIST} />);
+		await openCombobox('Service');
+		const viewport = document.querySelector('[data-slot="combobox-viewport"]') as HTMLElement;
+
+		rerender(withLine(20));
+		viewport.scrollTop = viewport.scrollHeight;
+		await waitFor(() => {
+			expect(viewport).not.toHaveAttribute('data-scroll-end');
+		});
+
+		rerender(withLine(100));
+		await waitFor(() => {
+			expect(viewport).toHaveAttribute('data-scroll-end');
+		});
+
+		rerender(withLine(20));
+		await waitFor(() => {
+			expect(viewport).not.toHaveAttribute('data-scroll-end');
+		});
+	});
+
 	it('does not scroll when the pointer highlights the last row', async () => {
 		render(<Services items={LONG_LIST} incompleteContent={INCOMPLETE} />);
 		await openCombobox('Service');
