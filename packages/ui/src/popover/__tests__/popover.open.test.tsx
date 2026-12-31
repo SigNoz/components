@@ -474,6 +474,17 @@ describe('Popover with open', () => {
 		expect(field).toHaveValue('cart');
 	});
 
+	it('asks to close on Escape anywhere on the page', async () => {
+		const onClose = vi.fn();
+		render(<TimeRange onClose={onClose} />);
+		await openFromField();
+		act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
+
+		await browserUser.keyboard('{Escape}');
+
+		expect(onClose).toHaveBeenCalledExactlyOnceWith('escape-key');
+	});
+
 	it.each([
 		['keyboard', 'Escape'],
 		['mouse', 'a press outside'],

@@ -119,6 +119,7 @@ export default function TimeRange() {
 					aria-expanded={isOpen}
 					aria-controls="ranges"
 					onFocus={() => setIsOpen(true)}
+					onClick={() => setIsOpen(true)}
 				/>
 			</div>
 			<Popover
@@ -139,14 +140,17 @@ export default function TimeRange() {
 }
 ```
 
+`onClick` is there next to `onFocus` because a field that kept the focus gets no new focus event
+after `Esc`.
+
 The popover never opens or closes itself. `onClose(reason)` asks, and the popover stays until `open`
 is `false`, so ignoring a reason keeps it open.
 
-| `reason`        | When                                                            |
-| --------------- | --------------------------------------------------------------- |
-| `escape-key`    | `Esc` in the anchor or in the popup                             |
-| `outside-press` | a press outside the popup and the anchor                        |
-| `focus-out`     | the focus leaves the popup for something that is not the anchor |
+| `reason`        | When                                                                     |
+| --------------- | ------------------------------------------------------------------------ |
+| `escape-key`    | `Esc` anywhere on the page, unless a dialog or a popup in front takes it |
+| `outside-press` | a press outside the popup and the anchor                                 |
+| `focus-out`     | the focus leaves the popup for something that is not the anchor          |
 
 - A press or a focus move inside `anchor` asks for nothing: the anchor is part of the popover.
 - `Tab` from the field to the page asks for nothing either, since the popup never had the focus. Use
@@ -226,10 +230,10 @@ the handle is showing. `initialFocus={false}` leaves the caret where it was.
 Anywhere else the popup goes to the body. Inside a `Dialog` or `Drawer` it portals into the panel,
 where the focus trap lets the keyboard reach the content.
 
-`Esc` in the element passed to `showAt`, such as a field that keeps the focus, closes the popover
-first, and the dialog on the next press. A point or a `DOMRect` names no element, so with the focus
-in the panel `Esc` closes the dialog. The same goes for a popover with a `trigger` whose `anchor` is
-another element.
+`Esc` in the element passed to `showAt`, or in the `anchor` of a popover with `open`, such as a
+field that keeps the focus, closes the popover first, and the dialog on the next press. A point or
+a `DOMRect` names no element, so with the focus in the panel `Esc` closes the dialog. The same goes
+for a popover with a `trigger` whose `anchor` is another element.
 
 ## Limitations
 

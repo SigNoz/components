@@ -406,7 +406,11 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
  * ```tsx
  * // A list that follows a field, and stays while the typed value is wrong
  * <div ref={field}>
- *   <Input aria-label="Time range" onFocus={() => setIsOpen(true)} />
+ *   <Input
+ *     aria-label="Time range"
+ *     onFocus={() => setIsOpen(true)}
+ *     onClick={() => setIsOpen(true)}
+ *   />
  * </div>
  *
  * <Popover

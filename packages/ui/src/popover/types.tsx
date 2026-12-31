@@ -227,9 +227,9 @@ export type PopoverProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> 
 		 */
 		open?: boolean;
 		/**
-		 * Called when the user asks to close: `Esc` (`escape-key`), a press outside
-		 * (`outside-press`), or the focus leaving the popup (`focus-out`). The popover stays open
-		 * until you set `open` to `false`. To keep it open for one reason, ignore that reason.
+		 * Called when the user asks to close: `Esc` anywhere on the page (`escape-key`), a press
+		 * outside (`outside-press`), or the focus leaving the popup (`focus-out`). The popover stays
+		 * open until you set `open` to `false`. To keep it open for one reason, ignore that reason.
 		 *
 		 * @note Not called for a press or a focus move inside `anchor`, which is part of the popover.
 		 *

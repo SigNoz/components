@@ -329,8 +329,8 @@ Focus moves to the panel on open, so a screen reader reads the title, and return
 element that had it. `initialFocus` moves it to one element instead, such as the first field. A
 `task` traps focus, and an `inspector` lets `Tab` leave it for the page. `Esc` closes the top layer
 only, a popup open inside the panel first. With a `Popover` that leaves the focus in the panel, pass
-the focused element to `showAt`: with a point or a `DOMRect`, `Esc` closes the drawer. The drawer
-acts on no `Enter` or arrow key itself.
+the focused element to `showAt`, or as `anchor` next to `open`: with a point or a `DOMRect`, `Esc`
+closes the drawer. The drawer acts on no `Enter` or arrow key itself.
 
 A `task` keeps the arrow keys, `Home` and `End` in the panel, as `Dialog` does, so a `keydown`
 listener on `document` never sees them. An `inspector` lets them reach the page, so a shortcut on
