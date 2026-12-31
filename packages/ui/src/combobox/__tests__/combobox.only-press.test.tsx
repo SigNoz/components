@@ -489,6 +489,33 @@ describe('Combobox allowOnly, dropped rows', () => {
 		});
 	});
 
+	it.each([
+		['on', []],
+		['off', ['__all__']],
+	])(
+		'does not turn the "all" row %s with Alt+Enter after an erased query, until the user moves to it',
+		async (_, initial) => {
+			render(<Only initial={initial} allItem={ALL} />);
+			await openCombobox();
+			await userEvent.keyboard('v{Backspace}');
+			await waitFor(() => {
+				expect(option('All frameworks')).toHaveAttribute('data-highlighted');
+			});
+
+			await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+
+			expect(onChange).not.toHaveBeenCalled();
+
+			await userEvent.keyboard('{ArrowDown}{ArrowUp}');
+			await waitFor(() => {
+				expect(option('All frameworks')).toHaveAttribute('data-highlighted');
+			});
+			await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+
+			expect(onChange.mock.calls).toEqual([[initial.length === 0 ? ['__all__'] : []]]);
+		},
+	);
+
 	it('acts once for a held Alt+Enter, and keeps its default from running', async () => {
 		render(<Only initial={['react', 'vue']} allItem={ALL} />);
 		await openCombobox();

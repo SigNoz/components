@@ -595,13 +595,18 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			event.preventDefault();
 			event.stopPropagation();
 
+			const row = popupRef.current?.querySelector<HTMLElement>(
+				'[data-slot="combobox-item"][data-highlighted]',
+			);
+			// `handleValueChange` refuses the same presses for a key, and takes the click below for a pointer.
+			const isIgnored =
+				ignoresEnterRef.current || (hasErasedQueryRef.current && row?.dataset.kind === 'all');
+
 			// Held down, it would go back and forth between the row and the "all" row.
-			if (!event.repeat && !ignoresEnterRef.current) {
-				popupRef.current
-					?.querySelector('[data-slot="combobox-item"][data-highlighted]')
-					?.dispatchEvent(
-						new MouseEvent('click', { bubbles: true, cancelable: true, altKey: true }),
-					);
+			if (!event.repeat && !isIgnored) {
+				row?.dispatchEvent(
+					new MouseEvent('click', { bubbles: true, cancelable: true, altKey: true }),
+				);
 			}
 		}
 
