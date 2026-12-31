@@ -47,8 +47,6 @@
 	--dialog-internal-border: var(--dialog-border-color, var(--l2-border));
 	--dialog-internal-shadow: var(--dialog-box-shadow, var(--shadow-dialog));
 	--dialog-internal-max-inline-size: var(--dialog-base-max-inline-size, 32rem);
-	// Room for the close button, which sits over the end of the header, and a gap before it.
-	--dialog-internal-header-padding-inline-end: calc(var(--dialog-header-padding-inline-start, var(--spacing-8)) + var(--dialog-close-size, 1.5rem) + var(--spacing-4));
 
 	position: var(--dialog-position, relative);
 	display: var(--dialog-display, flex);
@@ -111,7 +109,7 @@
 		--dialog-internal-max-inline-size: var(--dialog-full-max-inline-size, 100%);
 	}
 
-	&[data-blocking] {
+	&[data-blocking] > .dialog__header {
 		--dialog-internal-header-padding-inline-end: var(--dialog-header-padding-inline-start, var(--spacing-8));
 	}
 
@@ -125,6 +123,10 @@
 }
 
 .dialog__header {
+	// Room for the close button, which sits over the end of the header, and a gap before it. Here and
+	// not on the panel, so an override set on the header moves both.
+	--dialog-internal-header-padding-inline-end: calc(var(--dialog-header-padding-inline-start, var(--spacing-8)) + var(--dialog-close-size, 1.5rem) + var(--spacing-4));
+
 	position: var(--dialog-header-position, relative);
 	display: var(--dialog-header-display, flex);
 	flex-direction: var(--dialog-header-flex-direction, column);

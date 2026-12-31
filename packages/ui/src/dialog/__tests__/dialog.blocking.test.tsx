@@ -166,6 +166,29 @@ describe('Dialog blocking', () => {
 			tokens.remove();
 		}
 	});
+
+	it('takes the start padding and the close size set on the header into its end padding', async () => {
+		const tokens = document.createElement('style');
+		tokens.textContent = `:root { --spacing-4: 8px; }
+			[data-slot='dialog-header'] {
+				--dialog-header-padding-inline-start: 32px;
+				--dialog-close-size: 20px;
+			}`;
+		document.head.append(tokens);
+
+		try {
+			const { rerender } = await renderOpenDialog();
+			const header = getComputedStyle(screen.getByTestId('dialog-header'));
+
+			expect(header.paddingInlineEnd).toBe('60px');
+
+			rerender(<DialogHarness defaultOpen blocking />);
+
+			expect(header.paddingInlineEnd).toBe('32px');
+		} finally {
+			tokens.remove();
+		}
+	});
 });
 
 describe('Dialog blocking turned on and off while open', () => {
