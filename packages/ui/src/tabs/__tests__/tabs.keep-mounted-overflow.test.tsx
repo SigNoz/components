@@ -123,6 +123,49 @@ describe.each(STRIPS)('$name nested in a kept panel', ({ Strip, viewport, active
 		expectActiveInView();
 	});
 
+	it('keeps its last item in view when it comes back scrolled to the end', async () => {
+		const update = renderNested('nested', 'item-11');
+		await settle();
+		expectActiveInView();
+
+		update('first', 'item-11');
+		await waitFor(() => expect(screen.getByTestId('strip')).not.toBeVisible());
+		update('nested', 'item-11');
+		await settle();
+
+		expectActiveInView();
+	});
+
+	it.each(['first', 'nested'] as const)(
+		'follows a value that changes in the update that shows it, after starting on %s',
+		async (initial) => {
+			const update = renderNested(initial, 'item-0');
+
+			if (initial === 'nested') {
+				await settle();
+				update('first', 'item-0');
+				await waitFor(() => expect(screen.getByTestId('strip')).not.toBeVisible());
+			}
+
+			update('nested', 'item-8');
+			await settle();
+
+			await waitFor(expectActiveInView);
+		},
+	);
+
+	it('follows a value that changes in the update that hides it', async () => {
+		const update = renderNested('nested', 'item-0');
+		await settle();
+
+		update('first', 'item-11');
+		await waitFor(() => expect(screen.getByTestId('strip')).not.toBeVisible());
+		update('nested', 'item-11');
+		await settle();
+
+		expectActiveInView();
+	});
+
 	it('stays where the user scrolled it when the value is the same', async () => {
 		const update = renderNested('nested', 'item-0');
 		await settle();

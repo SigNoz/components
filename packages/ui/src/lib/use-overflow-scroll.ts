@@ -1,4 +1,5 @@
 import { type RefCallback, useCallback, useEffect, useRef, useState } from 'react';
+import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect.js';
 
 /**
  * `scrollWidth`/`clientWidth` are rounded to integers, so a strip that fits can still report a one
@@ -11,6 +12,11 @@ const SCROLL_OVERFLOW_TOLERANCE_PX = 1;
  * sliver left behind is what tells the user the strip moved rather than jumped.
  */
 const SCROLL_STEP_RATIO = 0.8;
+
+/**
+ * A tab panel turns `inert` in the update that closes it, and `hidden` only after its transition.
+ */
+const CLOSING_PANEL_SELECTOR = '[role="tabpanel"][inert]';
 
 /**
  * How far the viewport has scrolled along its inline axis, and how much is left.
@@ -88,6 +94,10 @@ export type UseOverflowScrollReturn = {
  * Shared by `Tabs` and `ToggleGroup`, which scroll the same way and differ only in what marks the
  * active item.
  *
+ * The active item is brought into view when it changes and when the arrows appear. A strip that is
+ * hidden at that point, or about to be, does it once it shows. Any other time the strip stays where
+ * the user scrolled it.
+ *
  * Nothing here listens for the strip moving on its own. Base UI's tab indicator measures an item
  * against the list and both live inside the viewport, so that delta is already scroll invariant, and
  * the browser scrolls a newly focused item into view by itself.
@@ -105,7 +115,6 @@ export function useOverflowScroll({
 	const observer = useRef<ResizeObserver | null>(null);
 	const hasAligned = useRef(false);
 	const isAlignPending = useRef(false);
-	const wasOverflowing = useRef(false);
 
 	const [isOverflowing, setIsOverflowing] = useState(false);
 	const [canScrollToStart, setCanScrollToStart] = useState(false);
@@ -114,86 +123,83 @@ export function useOverflowScroll({
 	const measure = useCallback((): void => {
 		const viewport = viewportNode.current;
 
-		if (!viewport) {
+		// A hidden strip has no size to compare. Dropping the arrows there would show it again with a
+		// wider viewport, which clamps a strip scrolled to its end before the arrows are back.
+		if (!viewport || viewport.clientWidth === 0) {
 			return;
 		}
 
 		const { scrollSize, clientSize, travelled, remaining } = readOverflowAxis(viewport);
 		const overflows = scrollSize - clientSize > SCROLL_OVERFLOW_TOLERANCE_PX;
 
-		wasOverflowing.current = overflows;
 		setIsOverflowing(overflows);
 		setCanScrollToStart(travelled > SCROLL_OVERFLOW_TOLERANCE_PX);
 		setCanScrollToEnd(remaining > SCROLL_OVERFLOW_TOLERANCE_PX);
 	}, []);
 
-	// Identity: the effect on `activeKey` depends on it. A new function each render would scroll the
-	// active item back into view every time the user scrolls the strip far enough to update an arrow.
-	const align = useCallback((): void => {
-		const viewport = viewportNode.current;
+	// Identity: the effects below depend on it. A new function each render would scroll the active item
+	// back into view every time the user scrolls the strip far enough to update an arrow.
+	const align = useCallback(
+		(canAnimate: boolean): void => {
+			const viewport = viewportNode.current;
 
-		if (!viewport) {
-			return;
-		}
+			if (!viewport) {
+				return;
+			}
 
-		// Inside a hidden panel every rect is zero, which would read as already in view.
-		if (viewport.clientWidth === 0) {
-			isAlignPending.current = true;
-			return;
-		}
+			// Inside a hidden panel every rect is zero, which would read as already in view.
+			if (viewport.clientWidth === 0) {
+				isAlignPending.current = true;
+				return;
+			}
 
-		// The first alignment is the strip arriving already scrolled, and so is one that waited for a
-		// hidden panel to show, so neither animates. Every other one is a real change of item and does.
-		const shouldAnimate = hasAligned.current && !isAlignPending.current;
-		isAlignPending.current = false;
+			// The first alignment is the strip arriving already scrolled, and so is one that waited for a
+			// hidden panel to show, so neither animates.
+			const shouldAnimate = canAnimate && hasAligned.current && !isAlignPending.current;
 
-		const item = viewport.querySelector<HTMLElement>(activeItemSelector);
+			// A panel that is closing still has its size, and hiding it cuts the animation short.
+			isAlignPending.current = viewport.closest(CLOSING_PANEL_SELECTOR) !== null;
 
-		if (!item) {
-			return;
-		}
+			const item = viewport.querySelector<HTMLElement>(activeItemSelector);
 
-		hasAligned.current = true;
+			if (!item) {
+				return;
+			}
 
-		const viewportRect = viewport.getBoundingClientRect();
-		const itemRect = item.getBoundingClientRect();
-		const before = itemRect.left - viewportRect.left;
-		const after = itemRect.right - viewportRect.right;
+			hasAligned.current = true;
 
-		// Rect deltas rather than `Element.scrollIntoView`, which walks every scrollable ancestor and
-		// would scroll the page whenever the strip sits below the fold.
-		const delta = before < 0 ? before : after > 0 ? after : 0;
+			const viewportRect = viewport.getBoundingClientRect();
+			const itemRect = item.getBoundingClientRect();
+			const before = itemRect.left - viewportRect.left;
+			const after = itemRect.right - viewportRect.right;
 
-		if (delta === 0) {
-			return;
-		}
+			// Rect deltas rather than `Element.scrollIntoView`, which walks every scrollable ancestor and
+			// would scroll the page whenever the strip sits below the fold.
+			const delta = before < 0 ? before : after > 0 ? after : 0;
 
-		const previousBehavior = viewport.style.scrollBehavior;
+			if (delta === 0) {
+				return;
+			}
 
-		if (!shouldAnimate) {
-			viewport.style.scrollBehavior = 'auto';
-		}
+			const previousBehavior = viewport.style.scrollBehavior;
 
-		viewport.scrollBy({ left: delta });
-		viewport.style.scrollBehavior = previousBehavior;
-	}, [activeItemSelector]);
+			if (!shouldAnimate) {
+				viewport.style.scrollBehavior = 'auto';
+			}
+
+			viewport.scrollBy({ left: delta });
+			viewport.style.scrollBehavior = previousBehavior;
+		},
+		[activeItemSelector],
+	);
 
 	// Identity: `viewportRef` depends on it, and React detaches and attaches a ref callback that
 	// changed. A new function each render would replace the `ResizeObserver` on every commit.
 	const handleResize = useCallback((): void => {
-		const hadArrows = wasOverflowing.current;
 		measure();
 
-		if (!isAlignPending.current) {
-			return;
-		}
-
-		align();
-
-		// The arrows this measure adds take width from the viewport, which resizes it once more and
-		// can cover the item again, so the alignment stays pending until that resize.
-		if (wasOverflowing.current && !hadArrows) {
-			isAlignPending.current = true;
+		if (isAlignPending.current) {
+			align(false);
 		}
 	}, [measure, align]);
 
@@ -258,8 +264,15 @@ export function useOverflowScroll({
 	const scrollTowardsEnd = useCallback((): void => scrollByStep(1), [scrollByStep]);
 
 	useEffect(() => {
-		align();
+		align(true);
 	}, [activeKey, align]);
+
+	// The arrows take their width from the viewport, so they can cover an item that was in view.
+	useIsomorphicLayoutEffect(() => {
+		if (isOverflowing) {
+			align(false);
+		}
+	}, [isOverflowing, align]);
 
 	return {
 		viewportRef,

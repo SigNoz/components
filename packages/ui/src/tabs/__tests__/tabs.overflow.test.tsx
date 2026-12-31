@@ -298,6 +298,28 @@ describe('Tabs overflow', () => {
 		});
 	});
 
+	it.each(['item-8', 'item-11'])('opens with %s in view, past the arrows', async (defaultValue) => {
+		renderInFrame(
+			<Tabs
+				variant="primary"
+				orientation="horizontal"
+				alignment="start"
+				items={MANY_ITEMS}
+				defaultValue={defaultValue}
+			/>,
+			{ size: 320 },
+		);
+
+		await waitFor(() => {
+			expect(scrollButton('end')).not.toBeNull();
+		});
+
+		const tab = screen.getByRole('tab', { selected: true }).getBoundingClientRect();
+		const port = viewport().getBoundingClientRect();
+		expect(tab.right).toBeLessThanOrEqual(port.right + 1);
+		expect(tab.left).toBeGreaterThanOrEqual(port.left - 1);
+	});
+
 	it('keeps the focused tab in view while the arrow keys walk the strip', async () => {
 		const user = userEvent.setup();
 		renderInFrame(
