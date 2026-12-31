@@ -207,12 +207,8 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 			</BaseCombobox.Trigger>
 		);
 
-		if (disabledTooltip == null && readOnlyTooltip == null && multiple && allItem === undefined) {
-			return trigger;
-		}
-
-		// Wrapped whenever a reason or a value can show, not only while one does, so toggling
-		// `disabled` does not remount the trigger and drop its focus.
+		// Wrapped also with nothing to show, so toggling `disabled` or `allItem` does not remount the
+		// trigger and drop its focus.
 		return <TooltipAnchor content={tooltip}>{trigger}</TooltipAnchor>;
 	},
 );

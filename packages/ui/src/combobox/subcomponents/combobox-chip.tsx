@@ -64,8 +64,8 @@ export function ComboboxChip({
 		tooltip.push({ id: 'label', content: label });
 	}
 
-	// The boundary keeps the tooltip on this chip instead of the whole trigger. The trigger's own
-	// tooltip only has content while `hasTooltip` is false, so the two never open on the same hover.
+	// The boundary keeps the tooltip on this chip instead of the whole trigger. The trigger's own can
+	// have content at the same time, the names behind `+N`, and Base UI closes it over this one.
 	return (
 		<TooltipTriggerBoundary>
 			<TooltipAnchor content={tooltip.length === 0 ? null : <TooltipStack items={tooltip} />}>

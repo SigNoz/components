@@ -203,7 +203,8 @@ When `disabled` or `readOnly` turns on and closes the popup, a change `value` al
 reported, and other picks are dropped.
 
 A multiple combobox shows a chip per value. `maxDisplayedPills` folds the rest into a `+N` chip,
-whose tooltip names up to six of them and counts the rest. A cut chip shows its full label in a
+whose tooltip names up to six of them and counts the rest. On a disabled or read-only combobox,
+which does not open, the focus on the trigger shows them too. A cut chip shows its full label in a
 tooltip. Chips that do not fit wrap, and the trigger grows to hold them. The chevron stays on the
 first row. With `maxDisplayedPills={1}` the trigger stays one line high: the chip shrinks to fit next
 to its `+N` chip.
@@ -290,9 +291,6 @@ const names = services[0] === ALL ? serviceIds : services;
 
 A caller that maps `ALL` to every value in `onChange` instead gets a list of values back, so the row
 stays off and the trigger shows chips.
-
-Pass `allItem` from the first render. Adding or removing it later remounts the trigger, which drops
-its focus.
 
 ## Selecting one row alone
 

@@ -80,6 +80,7 @@ export function ComboboxChips({
 						value,
 						text: toSearchText(resolveLabel(value)) || value,
 					}))}
+					isInert={!removable}
 					triggerHasReason={triggerHasReason}
 					testId={partTestId(comboboxTestId, 'chip-overflow')}
 				/>

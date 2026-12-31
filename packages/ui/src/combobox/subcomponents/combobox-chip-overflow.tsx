@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/utils.js';
 import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
+import { useRegisterTooltipContent } from '../../tooltip/tooltip-content-stack-context.js';
 import { TooltipTriggerBoundary } from '../../tooltip/tooltip-trigger-context.js';
 import styles from '../combobox.module.scss';
 import { COMBOBOX_OVERFLOW_TOOLTIP_LINES } from '../constants.js';
@@ -13,6 +14,10 @@ export type ComboboxChipOverflowProps = {
 	 * The values with no chip of their own, with the text that names each one.
 	 */
 	hidden: readonly { value: string; text: string }[];
+	/**
+	 * True while the whole combobox is disabled or read-only.
+	 */
+	isInert: boolean;
 	/**
 	 * True while the trigger shows a disabled or read-only reason.
 	 */
@@ -27,6 +32,7 @@ export type ComboboxChipOverflowProps = {
  */
 export function ComboboxChipOverflow({
 	hidden,
+	isInert,
 	triggerHasReason,
 	testId,
 }: ComboboxChipOverflowProps): ReactNode {
@@ -37,30 +43,34 @@ export function ComboboxChipOverflow({
 			: hidden;
 	const unnamedCount = hidden.length - named.length;
 
-	const chip = (
-		<TooltipAnchor
-			content={
-				<div className={styles['combobox__chip-overflow-list']}>
-					{named.map(({ value, text }) => (
-						<div
-							key={value}
-							data-slot="combobox-chip-overflow-item"
-							className={styles['combobox__chip-overflow-item']}
-						>
-							{text}
-						</div>
-					))}
-					{unnamedCount > 0 && (
-						<div
-							data-slot="combobox-chip-overflow-item"
-							className={styles['combobox__chip-overflow-item']}
-						>
-							{`and ${unnamedCount} more`}
-						</div>
-					)}
+	const names = (
+		<div className={styles['combobox__chip-overflow-list']}>
+			{named.map(({ value, text }) => (
+				<div
+					key={value}
+					data-slot="combobox-chip-overflow-item"
+					className={styles['combobox__chip-overflow-item']}
+				>
+					{text}
 				</div>
-			}
-		>
+			))}
+			{unnamedCount > 0 && (
+				<div
+					data-slot="combobox-chip-overflow-item"
+					className={styles['combobox__chip-overflow-item']}
+				>
+					{`and ${unnamedCount} more`}
+				</div>
+			)}
+		</div>
+	);
+
+	// The popup of an inert combobox does not open, so the focus on the trigger is the only way a
+	// keyboard reaches the names. Under a reason the chip itself adds them.
+	useRegisterTooltipContent(isInert && !triggerHasReason ? names : null);
+
+	const chip = (
+		<TooltipAnchor content={names}>
 			<span
 				// eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- a plain span takes no `aria-label`, and an <img> cannot hold the text.
 				role="img"
@@ -74,7 +84,6 @@ export function ComboboxChipOverflow({
 		</TooltipAnchor>
 	);
 
-	// With no boundary the names join the trigger's reason. The popup does not open then, so nothing
-	// else would name them.
+	// With no boundary the names join the trigger's reason, on hover too.
 	return triggerHasReason ? chip : <TooltipTriggerBoundary>{chip}</TooltipTriggerBoundary>;
 }

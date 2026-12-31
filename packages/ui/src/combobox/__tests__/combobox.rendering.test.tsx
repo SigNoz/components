@@ -456,6 +456,55 @@ describe('Combobox chip tooltips', () => {
 
 		await user.hover(screen.getByTestId('cb-chip-overflow'));
 		expect(await screen.findByText('billing-1')).toBeVisible();
+		await waitFor(() => {
+			expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+		});
+	});
+
+	it.each<[string, Partial<ComboboxMultipleProps>]>([
+		['disabled', { disabled: true, disabledTooltip: undefined }],
+		['readOnly', { readOnly: true, readOnlyTooltip: undefined }],
+		[
+			'readOnly with allItem',
+			{ readOnly: true, readOnlyTooltip: undefined, allItem: { value: '*', label: 'All' } },
+		],
+	])('names the hidden values on focus with no reason to show: %s', async (_name, state) => {
+		renderServices(4, { ...state, maxDisplayedPills: 1 });
+
+		await userEvent.tab();
+
+		expect(screen.getByRole('combobox', { name: 'Services' })).toHaveFocus();
+		expect((await screen.findByRole('tooltip')).textContent).toBe('cartbilling-1billing-2');
+	});
+
+	it('shows no tooltip on the focus of a combobox the user can open', async () => {
+		renderServices(4, { maxDisplayedPills: 1 });
+
+		await userEvent.tab();
+		await new Promise((resolve) => {
+			setTimeout(resolve, 300);
+		});
+
+		expect(screen.queryByRole('tooltip')).toBeNull();
+	});
+
+	it('keeps the focus when allItem or readOnly turns on', async () => {
+		const props = {
+			multiple: true,
+			placeholder: 'Select services...',
+			searchInputProps: { placeholder: 'Search' },
+			'aria-label': 'Services',
+			items: SERVICES,
+			defaultValue: ['cart'],
+		} as const;
+		const { rerender } = render(<Combobox {...props} />);
+		await userEvent.tab();
+
+		rerender(<Combobox {...props} allItem={{ value: '*', label: 'All' }} />);
+		expect(screen.getByRole('combobox', { name: 'Services' })).toHaveFocus();
+
+		rerender(<Combobox {...props} readOnly readOnlyTooltip={undefined} />);
+		expect(screen.getByRole('combobox', { name: 'Services' })).toHaveFocus();
 	});
 
 	it('keeps each tooltip on its own chip when the trigger can carry a reason', async () => {
