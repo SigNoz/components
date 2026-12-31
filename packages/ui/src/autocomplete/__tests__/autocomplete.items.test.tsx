@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { required } from '../../__tests__/test-utils.js';
 import { Autocomplete, type AutocompleteItemType } from '../index.js';
@@ -175,6 +176,29 @@ describe('Autocomplete with no row to list', () => {
 		await waitFor(() => {
 			expect(rowNames()).toHaveLength(3);
 		});
+	});
+
+	it('stays closed when rows arrive after a pick that left none', async () => {
+		function Server({ isLoaded }: { isLoaded: boolean }) {
+			const [text, setText] = useState('');
+
+			return (
+				<Autocomplete
+					aria-label="Metric"
+					filter={false}
+					items={text === '' || isLoaded ? METRICS : []}
+					value={text}
+					onChange={setText}
+				/>
+			);
+		}
+
+		const { rerender } = render(<Server isLoaded={false} />);
+		await userEvent.click(field());
+		await userEvent.click(screen.getByRole('option', { name: 'checkout.orders' }));
+
+		rerender(<Server isLoaded />);
+		await expectClosed();
 	});
 
 	it.each([['{Escape}'], ['{Enter}'], ['{Tab}']])(

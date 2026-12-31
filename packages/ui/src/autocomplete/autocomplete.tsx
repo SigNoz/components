@@ -154,6 +154,8 @@ const AutocompleteImpl = forwardRef<
 
 		const input = inputRef.current;
 		input?.setSelectionRange(input.value.length, input.value.length);
+		// Base UI reports no close when the picked text left no rows, and later ones would show again.
+		close();
 		commitPick();
 	}
 
