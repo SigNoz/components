@@ -215,11 +215,13 @@ describe('Combobox chips, selecting', () => {
 		expect(selectedChips()).toEqual(expected);
 	});
 
-	it('announces how many are selected', async () => {
+	it('announces the chip the selection reached and how many are selected', async () => {
 		render(<Harness />);
 		await press('{Shift>}{ArrowLeft>3/}{/Shift}');
+		expect(announcement()).toBe('billing, 3 selected');
 
-		expect(announcement()).toBe('3 selected');
+		await press('{Shift>}{ArrowRight}{/Shift}');
+		expect(announcement()).toBe('shipping, 2 selected');
 	});
 
 	it.each(['Control', 'Meta'])('%s+A selects every value, the hidden ones too', async (key) => {

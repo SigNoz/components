@@ -279,7 +279,9 @@ export function useChipSelection({
 		let text = '';
 
 		if (count > 0) {
-			text = `${count} selected`;
+			// The end that moved is named too, so nobody removes a chip they did not hear of.
+			const name = next.all || nextActive === undefined ? '' : `${getText(nextActive)}, `;
+			text = `${name}${count} selected`;
 		} else if (next.active !== null && nextActive !== undefined) {
 			text = `${getText(nextActive)}, ${next.active + 1} of ${values.length}`;
 		}
