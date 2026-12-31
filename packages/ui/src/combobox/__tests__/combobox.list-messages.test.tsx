@@ -322,21 +322,48 @@ describe('Combobox incompleteContent', () => {
 		},
 	);
 
-	it('keeps the highlighted row in view when the line is taller than the list', async () => {
-		render(
-			<Services
-				items={LONG_LIST}
-				incompleteContent={<div style={{ blockSize: 1000 }}>{INCOMPLETE}</div>}
-			/>,
-		);
-		await openCombobox('Service');
+	it.each([false, true])(
+		'scrolls into view when the last row was in view already, virtualized %s',
+		async (virtualized) => {
+			render(
+				<Services
+					items={LONG_LIST.slice(0, 5)}
+					virtualized={virtualized}
+					incompleteContent={<div style={{ blockSize: 240 }}>{INCOMPLETE}</div>}
+				/>,
+			);
+			await openCombobox('Service');
+			expect(isInViewport(screen.getByRole('option', { name: 'service-4' }))).toBe(true);
+			expect(isInViewport(screen.getByTestId('cb-incomplete'))).toBe(false);
 
-		await userEvent.keyboard('{ArrowUp}');
+			await userEvent.keyboard('{ArrowUp}');
 
-		await waitFor(() => {
-			expect(isInViewport(screen.getByRole('option', { name: 'service-59' }))).toBe(true);
-		});
-	});
+			await waitFor(() => {
+				expect(isInViewport(screen.getByRole('option', { name: 'service-4' }))).toBe(true);
+				expect(isInViewport(screen.getByTestId('cb-incomplete'))).toBe(true);
+			});
+		},
+	);
+
+	it.each([false, true])(
+		'keeps the highlighted row in view when the line is taller than the list, virtualized %s',
+		async (virtualized) => {
+			render(
+				<Services
+					items={LONG_LIST}
+					virtualized={virtualized}
+					incompleteContent={<div style={{ blockSize: 1000 }}>{INCOMPLETE}</div>}
+				/>,
+			);
+			await openCombobox('Service');
+
+			await userEvent.keyboard('{ArrowUp}');
+
+			await waitFor(() => {
+				expect(isInViewport(screen.getByRole('option', { name: 'service-59' }))).toBe(true);
+			});
+		},
+	);
 
 	it('does not scroll when the pointer highlights the last row', async () => {
 		render(<Services items={LONG_LIST} incompleteContent={INCOMPLETE} />);

@@ -494,9 +494,19 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 							ignoresEnterRef.current = false;
 						}
 
+						const reachesIncomplete =
+							incompleteRef.current !== null &&
+							eventDetails.reason === 'keyboard' &&
+							eventDetails.index === flatOptions.length - 1;
+
 						if (virtualized) {
 							if (eventDetails.reason !== 'pointer' && eventDetails.index >= 0) {
-								scrollerRef.current?.scrollToOption(eventDetails.index);
+								// The virtualizer stops at the end of the scroll range, so the last row only goes
+								// to the top when the line under it needs all of the list.
+								scrollerRef.current?.scrollToOption(
+									eventDetails.index,
+									reachesIncomplete ? 'start' : 'auto',
+								);
 							}
 
 							return;
@@ -504,10 +514,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 						// Base UI scrolls to the row alone, and does it after this call, so a line taller
 						// than the list does not push the row out.
-						if (
-							eventDetails.reason === 'keyboard' &&
-							eventDetails.index === flatOptions.length - 1
-						) {
+						if (reachesIncomplete) {
 							incompleteRef.current?.scrollIntoView({ block: 'nearest' });
 						}
 					}}
