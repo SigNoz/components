@@ -6,7 +6,6 @@ import {
 	type ReactElement,
 	type RefAttributes,
 	forwardRef,
-	useEffect,
 	useRef,
 	useState,
 } from 'react';
@@ -166,16 +165,16 @@ const AutocompleteImpl = forwardRef<
 
 	// Between an `onFocus` and its `onBlur`, wherever in the field or its popup the focus is.
 	const isFocusReportedRef = useRef(false);
-
-	useEffect(() => {
-		// A field disabled under the focus loses it with no blur.
-		if (disabled) {
-			isFocusReportedRef.current = false;
-		}
-	}, [disabled]);
+	// Between a focus and a blur of the input alone.
+	const isInputFocusedRef = useRef(false);
 
 	function handleFocus(event: FocusEvent<HTMLInputElement>): void {
-		if (!isFocusReportedRef.current) {
+		// An input disabled under the focus, by the prop or by a `fieldset`, loses it with no blur. So a
+		// second focus in a row is a new visit, not a return from the popup.
+		const isNewVisit = isInputFocusedRef.current || !isFocusReportedRef.current;
+		isInputFocusedRef.current = true;
+
+		if (isNewVisit) {
 			isFocusReportedRef.current = true;
 			onFocus?.(event);
 		}
@@ -601,6 +600,7 @@ const AutocompleteImpl = forwardRef<
 				onBlur={(event) => {
 					// A right click is a press with no click after it.
 					isPressedRef.current = false;
+					isInputFocusedRef.current = false;
 					handleBlur(event);
 				}}
 				render={

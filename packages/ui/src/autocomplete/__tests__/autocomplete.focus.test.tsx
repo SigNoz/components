@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type FormEvent, type ReactElement, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -255,6 +255,48 @@ describe('Autocomplete focus', () => {
 		await userEvent.keyboard('{Enter}');
 		expect(onClick).toHaveBeenCalledOnce();
 		expect(field()).toHaveValue('http');
+	});
+
+	it('reports the next focus after a fieldset was disabled with the focus in it', async () => {
+		const onFocus = vi.fn();
+		const onBlur = vi.fn();
+		const ui = (disabled: boolean): ReactElement => (
+			<fieldset disabled={disabled}>
+				<Metric
+					onFocus={onFocus}
+					onBlur={onBlur}
+					footerAction={{ label: 'All', onClick: () => undefined }}
+				/>
+			</fieldset>
+		);
+		const { rerender } = render(ui(false));
+		await userEvent.click(field());
+
+		rerender(ui(true));
+		await settle();
+		expect(field()).not.toHaveFocus();
+		rerender(ui(false));
+		await userEvent.click(field());
+		expect(onFocus).toHaveBeenCalledTimes(2);
+
+		await userEvent.keyboard('{Tab}{Shift>}{Tab}{/Shift}');
+		await settle();
+		expect(field()).toHaveFocus();
+		expect(onFocus).toHaveBeenCalledTimes(2);
+		expect(onBlur).not.toHaveBeenCalled();
+	});
+
+	it('reports no focus again when the window gets it back', async () => {
+		const onFocus = vi.fn();
+		render(<Metric onFocus={onFocus} />);
+		await userEvent.click(field());
+
+		// The active element does not change when the window does.
+		fireEvent.focusOut(field());
+		await settle();
+		fireEvent.focusIn(field());
+
+		expect(onFocus).toHaveBeenCalledOnce();
 	});
 
 	it('reports the next focus after the field was disabled with the focus in it', async () => {
