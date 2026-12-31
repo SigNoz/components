@@ -150,6 +150,17 @@ describe('Combobox checkboxPosition', () => {
 		);
 	});
 
+	it('does not warn again when the rows go and come back', () => {
+		const { rerender } = render(
+			<Combobox {...BASE} items={BOTH_AFFIXES} checkboxPosition="start" />,
+		);
+
+		rerender(<Combobox {...BASE} items={SERVICES} checkboxPosition="start" />);
+		rerender(<Combobox {...BASE} items={BOTH_AFFIXES} checkboxPosition="start" />);
+
+		expect(warn).toHaveBeenCalledTimes(1);
+	});
+
 	it('does not warn about a row that has both with the checkbox at the end', async () => {
 		render(<Combobox {...BASE} items={BOTH_AFFIXES} />);
 		await openCombobox('Services');

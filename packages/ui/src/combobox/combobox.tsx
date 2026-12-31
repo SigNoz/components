@@ -191,9 +191,11 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		// A single combobox draws a check mark, which stays at the end.
 		const checkboxAtStart = multiple && checkboxPosition === 'start';
 		const dropsPrefix = checkboxAtStart && hasRowWithBothAffixes(items);
+		const warnedDropsPrefixRef = useRef(false);
 
 		useEffect(() => {
-			if (dropsPrefix) {
+			if (dropsPrefix && !warnedDropsPrefixRef.current) {
+				warnedDropsPrefixRef.current = true;
 				console.warn(
 					'Combobox: a row has both a `prefix` and a `suffix`. With `checkboxPosition="start"` only the `suffix` shows.',
 				);
