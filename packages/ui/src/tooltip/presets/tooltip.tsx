@@ -39,7 +39,8 @@ import type { TooltipProps } from '../types.js';
  * - So the off switch is the title itself: `title={truncated ? label : undefined}`.
  * - `role="tooltip"`, `id` from `id` or generated, trigger points at it with `aria-describedby`.
  * - Every `data-*` from the call site lands here, the only element the component renders itself.
- *   `data-slot` is the exception, it stays `tooltip-content`.
+ *   Two are reserved: `data-slot` stays `tooltip-content`, and `data-tone` comes from a
+ *   `TooltipTone` in the content or is not there at all.
  * - Portalled into `container`, else the provider's container, else the panel of the `Dialog` or
  *   `Drawer` it sits in, else `document.body`.
  * - Clamped to 6 lines (`--tooltip-max-lines`) at 26.25rem. Longer content wants a popover.

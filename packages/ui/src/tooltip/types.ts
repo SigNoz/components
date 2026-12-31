@@ -57,6 +57,8 @@ export interface TooltipProps {
 	 * Any `data-*` attribute is forwarded to the tooltip content, the only element this
 	 * component renders of its own. A stacked tooltip has no content, so its `data-*` land
 	 * on the trigger it clones.
+	 *
+	 * On the content, `data-slot` and `data-tone` are reserved and a value passed here is dropped.
 	 */
 	[dataAttribute: `data-${string}`]: unknown;
 }

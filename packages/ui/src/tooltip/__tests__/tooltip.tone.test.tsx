@@ -262,6 +262,21 @@ describe('TooltipTone', () => {
 		expect(colours(screen.getByRole('tooltip'))).toEqual(NEUTRAL);
 	});
 
+	it('keeps the tone of the content when a data-tone comes from the call site', () => {
+		render(
+			<Tooltip
+				title={<TooltipTone tone="danger">Permission denied</TooltipTone>}
+				data-tone="warning"
+			>
+				<button type="button">Hover</button>
+			</Tooltip>,
+			{ wrapper: ForceOpenProvider },
+		);
+
+		expect(screen.getByRole('tooltip')).toHaveAttribute('data-tone', 'danger');
+		expect(colours(screen.getByRole('tooltip'))).toEqual(DANGER);
+	});
+
 	it.each([
 		{ label: 'undefined', reason: undefined },
 		{ label: 'an empty string', reason: '' },
