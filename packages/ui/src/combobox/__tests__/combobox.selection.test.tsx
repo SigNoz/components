@@ -876,6 +876,56 @@ describe('Combobox allowOnly', () => {
 		expect(hint()).toBeNull();
 	});
 
+	it('hides the hint while every row found is disabled', async () => {
+		render(
+			<Only
+				items={[
+					...FRAMEWORKS,
+					{
+						type: 'item',
+						value: 'ember',
+						label: 'Ember',
+						disabled: true,
+						disabledTooltip: 'Not supported',
+					},
+				]}
+			/>,
+		);
+		await openCombobox();
+		expect(hint()).toBeInTheDocument();
+
+		await userEvent.keyboard('ember');
+
+		expect(screen.getByRole('option', { name: 'Ember' })).toBeInTheDocument();
+		expect(hint()).toBeNull();
+	});
+
+	it.each([
+		['its own value', ['core']],
+		['the "all" row', ['__all__']],
+	])('shows the hint for a locked row selected by %s', async (_, initial) => {
+		render(
+			<Only
+				initial={initial}
+				allItem={{ value: '__all__', label: 'All frameworks' }}
+				items={[
+					{
+						type: 'item',
+						value: 'core',
+						label: 'Core',
+						disabled: true,
+						disabledTooltip: 'Not supported',
+						removeDisabled: true,
+						removeDisabledTooltip: 'Every project runs Core',
+					},
+				]}
+			/>,
+		);
+		await openCombobox();
+
+		expect(hint()).toBeInTheDocument();
+	});
+
 	it('hides the hint while only the create row is listed', async () => {
 		render(<Only allowCreate />);
 		await openCombobox();

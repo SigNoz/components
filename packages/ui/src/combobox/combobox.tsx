@@ -38,7 +38,7 @@ import {
 	buildComboboxEntries,
 	type ComboboxBaseValue,
 	flattenComboboxOptions,
-	hasValueRow,
+	hasOnlyRow,
 	hasRowWithBothAffixes,
 	indexComboboxOptions,
 	isAllSelected,
@@ -846,7 +846,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						createLabel={typeof allowCreate === 'function' ? allowCreate : undefined}
 						allItem={allItem}
 						allowOnly={allowOnly}
-						hasOnlyRow={hasValueRow(flatOptions)}
+						hasOnlyRow={hasOnlyRow(flatOptions)}
 						// A locked row is disabled, so its press never reaches `handleValueChange`.
 						onLockedOnlyPress={pressOnly}
 						rowToHighlight={rowToHighlight}

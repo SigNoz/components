@@ -429,12 +429,28 @@ export function resolveOnlyPress(
 }
 
 /**
- * Whether the list has a row that holds a value: not the "all" row, a hint or the create row.
+ * Whether the list has a row an `allowOnly` press can select alone: one that holds a value and that
+ * the user can pick or already has.
  *
  * @access private
  */
-export function hasValueRow(options: readonly ComboboxOptionEntry[]): boolean {
-	return options.some(({ kind }) => kind === 'item' || kind === 'remembered' || kind === 'custom');
+export function hasOnlyRow(options: readonly ComboboxOptionEntry[]): boolean {
+	return options.some((entry) => {
+		switch (entry.kind) {
+			case 'custom':
+				return true;
+			case 'remembered':
+				return entry.selected || entry.item.disabled !== true;
+			case 'item':
+				// Under the "all" row a row is drawn ticked without having been picked, unless it is locked.
+				return (
+					entry.item.disabled !== true ||
+					(entry.selected && (!entry.coveredByAll || entry.item.removeDisabled === true))
+				);
+			default:
+				return false;
+		}
+	});
 }
 
 type BuildEntriesOptions = {
@@ -948,7 +964,7 @@ export function replaceWithTypedValue(
 		return current;
 	}
 
-	const typed = addTypedValues([], [text], items, options, undefined, []);
+	const typed = addTypedValues([], [text], items, options, [], undefined, []);
 
 	return typed.length === 0 ? current : typed;
 }
