@@ -908,8 +908,9 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * which is `noValidate`, it blocks nothing: the consumer's validation refuses the empty
 		 * value.
 		 *
-		 * @note A row that holds `''` does not satisfy the native `required`, as in a native `<select>`.
-		 * In a required field, give that row a real value.
+		 * @note In single mode, a row that holds `''` does not satisfy the native `required`, as in a
+		 * native `<select>`. In a required field, give that row a real value. With `multiple` it does,
+		 * like any other selected row.
 		 *
 		 * @default false
 		 */

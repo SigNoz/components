@@ -351,6 +351,24 @@ describe('Combobox row that holds an empty string, in a form', () => {
 		expect(form().checkValidity()).toBe(false);
 	});
 
+	it('satisfies required with multiple, like any other value', () => {
+		render(
+			<form data-testid="form">
+				<Combobox
+					{...FIELD}
+					multiple
+					name="service"
+					items={SERVICES}
+					defaultValue={['']}
+					required
+				/>
+			</form>,
+		);
+
+		expect(submitted()).toEqual(['']);
+		expect(form().checkValidity()).toBe(true);
+	});
+
 	it('goes back to an empty string default on a form reset', async () => {
 		render(
 			<form data-testid="form">

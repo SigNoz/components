@@ -116,7 +116,8 @@ const [service, setService] = useState('');
 />;
 ```
 
-A form submits `''` for that row, the same as for no selection, and `required` refuses it.
+A form submits `''` for that row, the same as for no selection, and `required` refuses it. With
+`multiple` it is one of the selected values, which is enough for `required`.
 
 `onChange` gets a `string` in single mode and a `string[]` with `multiple`, so there is nothing to
 cast. A single select has no way to clear its value once picked.

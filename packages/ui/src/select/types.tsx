@@ -368,8 +368,9 @@ type SelectBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * on the trigger, with no native `required`, so the form's own validation runs before the
 		 * browser's. This prop wins over the field, and keeps the native `required`.
 		 *
-		 * @note A row that holds `''` does not satisfy the native `required`, as in a native `<select>`.
-		 * In a required field, give that row a real value.
+		 * @note In single mode, a row that holds `''` does not satisfy the native `required`, as in a
+		 * native `<select>`. In a required field, give that row a real value. With `multiple` it does,
+		 * like any other selected row.
 		 *
 		 * @default false
 		 */
