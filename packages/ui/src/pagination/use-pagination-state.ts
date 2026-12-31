@@ -95,8 +95,9 @@ export function usePaginationState({
 		}
 	}, [correction]);
 
-	// The page size the user picked, until the consumer applies it. The pick already asked for page 1
-	// with that size, so correcting the page on screen meanwhile would put the old size back.
+	// The page size the user picked, until the consumer applies it or the wait ends. The pick
+	// already asked for page 1 with that size, so correcting the page on screen meanwhile would put
+	// the old size back.
 	const pickedSizeRef = useRef<{ pageSize: number; expiresAt: number } | null>(null);
 	const heldCorrectionRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 	const lastRequestedPageRef = useRef(requestedPage);
@@ -104,6 +105,11 @@ export function usePaginationState({
 	useEffect(() => {
 		const hasPageMoved = lastRequestedPageRef.current !== requestedPage;
 		lastRequestedPageRef.current = requestedPage;
+
+		// The same size later on is not an answer to the pick.
+		if (pickedSizeRef.current !== null && Date.now() >= pickedSizeRef.current.expiresAt) {
+			pickedSizeRef.current = null;
+		}
 
 		if (pickedSizeRef.current?.pageSize === pageSize) {
 			pickedSizeRef.current = null;

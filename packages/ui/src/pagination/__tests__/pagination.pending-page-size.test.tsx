@@ -134,6 +134,20 @@ describe('Pagination while a picked page size is not applied yet', () => {
 		expect(onPageChange).toHaveBeenLastCalledWith(3, 10);
 	});
 
+	it('corrects at once when the rejected size is set from outside after the wait', () => {
+		const { update } = renderDeferred();
+		pick(50);
+		update({ current: 1 });
+		wait(PAGINATION_PICK_TIMEOUT_MS);
+		update({ current: 10 });
+		update({ pageSize: 50 });
+
+		expect(onPageChange.mock.calls).toEqual([
+			[1, 50],
+			[2, 50],
+		]);
+	});
+
 	it('waits again from a second pick', () => {
 		const { update } = renderDeferred();
 		pick(50);
