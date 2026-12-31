@@ -139,6 +139,25 @@ describe('Autocomplete in a form', () => {
 		expect([...new FormData(form).entries()]).toEqual([['metric', 'http']]);
 	});
 
+	it('belongs to the form its form attribute names', () => {
+		render(
+			<>
+				<form id="query" data-testid="form" />
+				<Autocomplete
+					aria-label="Metric"
+					name="metric"
+					form="query"
+					items={METRICS}
+					defaultValue="http"
+				/>
+			</>,
+		);
+		const form = screen.getByTestId<HTMLFormElement>('form');
+
+		expect([...form.elements]).toEqual([field()]);
+		expect([...new FormData(form).entries()]).toEqual([['metric', 'http']]);
+	});
+
 	it('submits an autofilled text', () => {
 		render(
 			<form data-testid="form">

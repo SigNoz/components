@@ -30,16 +30,6 @@ type AutocompleteKeyDownEvent = Parameters<
 	NonNullable<BaseAutocomplete.Input.Props['onKeyDown']>
 >[0];
 
-/**
- * Base UI adds an `<input>` of its own to the form. As a text field it is a second one, and the
- * browser submits a form with no submit button on `Enter` only when it has a single one.
- */
-function hideFormInput(input: HTMLInputElement | null): void {
-	if (input !== null) {
-		input.type = 'hidden';
-	}
-}
-
 const AutocompleteImpl = forwardRef<
 	HTMLInputElement,
 	AutocompleteProps & RejectedProps<'className' | 'style' | AutocompleteOwnedAriaKeys>
@@ -335,7 +325,9 @@ const AutocompleteImpl = forwardRef<
 			// `always` also highlights the first of the rows that arrive after the keystroke.
 			autoHighlight={highlightsFirstRow ? 'always' : false}
 			onItemHighlighted={(row, { reason }) => handleItemHighlighted(row, reason)}
-			inputRef={hideFormInput}
+			// Base UI adds a text input of its own. In the form it would be a second one, and `Enter` submits
+			// a form with no submit button only when it has a single one. No form has an empty id.
+			form=""
 			disabled={disabled && !readOnly}
 			readOnly={readOnly}
 		>
@@ -365,6 +357,7 @@ const AutocompleteImpl = forwardRef<
 						// so `InputBase` settles them against the `Field` the way `Input` does.
 						id={id}
 						required={required}
+						form={inputProps.form}
 						aria-labelledby={inputProps['aria-labelledby']}
 						aria-describedby={inputProps['aria-describedby']}
 						aria-invalid={inputProps['aria-invalid']}
