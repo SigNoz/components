@@ -439,6 +439,21 @@ describe('ButtonGroup item layout props', () => {
 		);
 	});
 
+	it('gives a member the textOverflow of the group when its own is undefined', () => {
+		render(
+			<ButtonGroup
+				{...BASE}
+				textOverflow="hidden"
+				items={[{ value: 'day', label: 'Day', onClick: noop, textOverflow: undefined }]}
+			/>,
+		);
+
+		expect(screen.getByRole('button', { name: 'Day' })).toHaveAttribute(
+			'data-text-overflow',
+			'hidden',
+		);
+	});
+
 	it('collapses a member wider than the group, whatever width it asks for', async () => {
 		renderInFrame(
 			<ButtonGroup

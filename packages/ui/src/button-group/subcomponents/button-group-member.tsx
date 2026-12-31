@@ -91,9 +91,11 @@ export const ButtonGroupMember = forwardRef<HTMLButtonElement, ButtonGroupMember
 		// `data-slot` after the spread, so the overflow menu's trigger props do not rename the
 		// ellipsis. A collapsed member leaves its `testId` to its menu row.
 		const memberProps = {
-			textOverflow,
 			// A menu trigger passes handlers of its own in `props`, next to the item's.
 			...mergeProps<ElementType>(buttonProps, props),
+			// After the spread: the item's own value is in there too, and an `undefined` one would
+			// replace the group's.
+			textOverflow,
 			...look,
 			size,
 			disabled,
