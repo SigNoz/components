@@ -49,8 +49,8 @@ export default function InviteForm({ save }) {
 }
 ```
 
-A control with a value that is not a native event (Select, Combobox, Switch, Slider, Checkbox,
-Radio Group and Toggle Group) goes through a `Controller`: pass `field.value` to `value`,
+A control with a value that is not a native event (Select, Combobox, Autocomplete, Switch, Slider,
+Checkbox, Radio Group and Toggle Group) goes through a `Controller`: pass `field.value` to `value`,
 `field.onChange` to `onChange`, `field.onBlur` to `onBlur`, and `fieldState.error?.message` to
 `error`. Pass `defaultValues` to `useForm` for every field that goes through a `Controller`, so the
 control is controlled from its first render. A value that only arrives later is still followed, with
@@ -104,7 +104,8 @@ while it saves: pass `loading` to the `Button`.
 which needs a submit button in the form, or one outside it that names the form with `form`.
 Without one, `Enter` does nothing in a form with more than one text control, and still submits a
 form with only one. `Enter` in `Input.TextArea` adds a line. `Enter` in an open
-Select or Combobox picks the highlighted option and does not submit.
+Select, Combobox or Autocomplete picks the highlighted option and does not submit. With no option
+highlighted, `Enter` in an Autocomplete submits like in an Input.
 
 After a submit with errors, focus moves to the first invalid control. With react-hook-form this is
 `shouldFocusError`, on by default, and it works because every control forwards its `ref` to its
