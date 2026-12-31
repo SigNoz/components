@@ -9,7 +9,9 @@ import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.j
  * a commit, is the new starting point, so leaving the field does not commit it.
  *
  * A parent may show the user's text long after `onChange`, from a transition or a timeout. Until
- * then it looks like a refusal, so a commit in between is kept for the moment the text shows.
+ * then it looks like a refusal, so a commit in between is kept for the moment the text shows. Only
+ * the text the user wrote tells that answer apart from a text the parent sets on its own, so a
+ * parent that rewrites it has to do so in the render `onChange` asks for.
  *
  * @access private
  */
@@ -23,31 +25,32 @@ export function useCommittedText(
 	edit: (next: string, change: () => void) => void;
 	commit: () => void;
 	/**
-	 * Commits a picked row. Reports nothing while the parent has yet to show it, since the field still
-	 * has the text typed to find the row.
+	 * Commits a picked row, given the text it asks for. Reports nothing while the parent has yet to
+	 * show it, since the field still has the text typed to find the row.
 	 */
-	commitPick: () => void;
+	commitPick: (picked: string) => void;
 } {
 	const shownRef = useRef(text);
 	const committedRef = useRef(text);
-	const editedRef = useRef(false);
 	/**
 	 * The text the user wrote or picked, until the parent answers it.
 	 */
 	const requestedRef = useRef<string | undefined>(undefined);
+	/**
+	 * Whether the next text is the parent's answer to `requestedRef`, even when it reads differently.
+	 */
+	const isAnsweringRef = useRef(false);
 	const commitsRequestedRef = useRef(false);
 
 	function edit(next: string, change: () => void): void {
-		editedRef.current = true;
+		isAnsweringRef.current = true;
 		requestedRef.current = next;
 		commitsRequestedRef.current = false;
 		change();
 
-		// After the render `change` asked for, so a text that is still the committed one was refused.
+		// After the render `change` asked for.
 		queueMicrotask(() => {
-			if (shownRef.current === committedRef.current) {
-				editedRef.current = false;
-			}
+			isAnsweringRef.current = false;
 		});
 	}
 
@@ -55,7 +58,6 @@ export function useCommittedText(
 		const shown = shownRef.current;
 		const isUnchanged = shown === committedRef.current;
 
-		editedRef.current = false;
 		committedRef.current = shown;
 		commitsRequestedRef.current = requestedRef.current !== undefined;
 
@@ -73,20 +75,23 @@ export function useCommittedText(
 
 		if (requestedRef.current === text) {
 			requestedRef.current = undefined;
-			editedRef.current = text !== committedRef.current;
 
 			if (commitsRequestedRef.current) {
 				commit();
 			}
-		} else if (editedRef.current) {
+		} else if (isAnsweringRef.current && requestedRef.current !== undefined) {
 			requestedRef.current = undefined;
-			editedRef.current = text !== committedRef.current;
 		} else {
 			committedRef.current = text;
 		}
 	});
 
-	function commitPick(): void {
+	function commitPick(picked: string): void {
+		// What is still asked for is then an older edit the parent refused.
+		if (picked === shownRef.current) {
+			requestedRef.current = undefined;
+		}
+
 		if (requestedRef.current === undefined) {
 			commit();
 		} else {

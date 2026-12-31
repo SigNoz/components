@@ -89,6 +89,18 @@ picked row, on `Enter`, or when they leave the field. It runs only when the user
 since the last call, so it is the place to save or to run a query. When `value` follows `onChange`
 late, as from a transition, the call waits for it.
 
+A parent that rewrites the text, to trim it or change its case, has to do it in `onChange` itself. A
+rewritten text that shows later reads as one the parent set on its own, so `onAfterChange` does not
+report it:
+
+```tsx
+// Reported, with the text the field shows.
+onChange={(next) => setName(next.toLowerCase())}
+
+// Not reported.
+onChange={(next) => startTransition(() => setName(next.toLowerCase()))}
+```
+
 `value` is a `string`. Leave it out and use `defaultValue` for a field that keeps its own state.
 
 `Escape` closes the list and keeps the text. To bring the old text back on the next `Escape`, check

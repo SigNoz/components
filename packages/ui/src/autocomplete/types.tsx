@@ -135,7 +135,8 @@ export type AutocompleteProps = AutocompleteInputProps &
 		 * field. Only when the user changed it since the last call.
 		 *
 		 * @note When `value` follows `onChange` late, as from a transition, it is called once `value`
-		 * is the user's text.
+		 * is the user's text. A late `value` has to be that exact text: one the parent rewrote, such
+		 * as trimmed, reads as set by the parent and is not reported. Rewrite it in `onChange` itself.
 		 *
 		 * @note Leaving the field calls it one task after the blur, once the focus has settled.
 		 */

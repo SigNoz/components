@@ -88,7 +88,7 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 	onAfterChange: {
 		control: false,
 		description:
-			'Called with the text once the user is done with it: a picked row, `Enter`, or leaving the field. Only when the user changed it since the last call.',
+			'Called with the text once the user is done with it: a picked row, `Enter`, or leaving the field. Only when the user changed it since the last call. A `value` that follows `onChange` late has to be the exact text it got.',
 		table: { category: 'Events', type: { summary: '(value: string) => void' } },
 	},
 	onKeyDown: {

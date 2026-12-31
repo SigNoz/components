@@ -259,6 +259,129 @@ describe('Autocomplete onAfterChange', () => {
 		expect(onAfterChange).not.toHaveBeenCalled();
 	});
 
+	it('commits a pick of the text shown after the parent refused a keystroke', async () => {
+		const onAfterChange = vi.fn();
+
+		function NoSpaces() {
+			const [text, setText] = useState('');
+
+			return (
+				<Autocomplete
+					aria-label="Metric"
+					items={METRICS}
+					value={text}
+					onChange={(next) => setText(next.replaceAll(' ', ''))}
+					onAfterChange={onAfterChange}
+				/>
+			);
+		}
+
+		render(<NoSpaces />);
+
+		await userEvent.click(field());
+		await userEvent.keyboard('checkout.orders ');
+		await userEvent.click(screen.getByRole('option', { name: 'checkout.orders' }));
+		expect(onAfterChange).toHaveBeenCalledExactlyOnceWith('checkout.orders');
+
+		await userEvent.tab();
+		await nextTask();
+		expect(onAfterChange).toHaveBeenCalledOnce();
+	});
+
+	it('does not commit a text the parent sets after it took an edit and refused the next', async () => {
+		const onAfterChange = vi.fn();
+		const props = { 'aria-label': 'Metric', items: METRICS, onAfterChange };
+		const { rerender } = render(<Autocomplete {...props} value="" />);
+
+		await userEvent.click(field());
+		await userEvent.keyboard('h');
+		rerender(<Autocomplete {...props} value="h" />);
+		await userEvent.keyboard('x');
+		rerender(<Autocomplete {...props} value="from.server" />);
+		await userEvent.tab();
+		await nextTask();
+
+		expect(onAfterChange).not.toHaveBeenCalled();
+	});
+
+	it('commits a typed text the parent rewrites', async () => {
+		const onAfterChange = vi.fn();
+
+		function Upper() {
+			const [text, setText] = useState('');
+
+			return (
+				<Autocomplete
+					aria-label="Metric"
+					items={METRICS}
+					value={text}
+					onChange={(next) => setText(next.toUpperCase())}
+					onAfterChange={onAfterChange}
+				/>
+			);
+		}
+
+		render(<Upper />);
+
+		await browserUser.click(field());
+		await browserUser.keyboard('ab{Tab}');
+		await waitFor(() => {
+			expect(onAfterChange).toHaveBeenCalledExactlyOnceWith('AB');
+		});
+	});
+
+	it('does not commit a text the parent sets after it took an edit', async () => {
+		const onAfterChange = vi.fn();
+		const props = { 'aria-label': 'Metric', items: METRICS, onAfterChange };
+		const { rerender } = render(<Autocomplete {...props} value="" />);
+
+		await userEvent.click(field());
+		await userEvent.keyboard('h');
+		rerender(<Autocomplete {...props} value="h" />);
+		rerender(<Autocomplete {...props} value="from.server" />);
+		await userEvent.tab();
+		await nextTask();
+		expect(onAfterChange).not.toHaveBeenCalled();
+
+		await userEvent.click(field());
+		await userEvent.keyboard('{End}x');
+		rerender(<Autocomplete {...props} value="from.serverx" />);
+		await userEvent.tab();
+		await nextTask();
+		expect(onAfterChange).toHaveBeenCalledExactlyOnceWith('from.serverx');
+	});
+
+	// A late text that is not the user's looks the same as one the parent sets on its own.
+	it('does not commit a text the parent both rewrites and shows late', async () => {
+		const onAfterChange = vi.fn();
+
+		function LateUpper() {
+			const [text, setText] = useState('');
+
+			return (
+				<Autocomplete
+					aria-label="Metric"
+					items={METRICS}
+					value={text}
+					onChange={(next) => void window.setTimeout(() => setText(next.toUpperCase()), 20)}
+					onAfterChange={onAfterChange}
+				/>
+			);
+		}
+
+		render(<LateUpper />);
+
+		await userEvent.click(field());
+		await userEvent.keyboard('a');
+		await waitFor(() => {
+			expect(field()).toHaveValue('A');
+		});
+		await userEvent.tab();
+		await nextTask();
+
+		expect(onAfterChange).not.toHaveBeenCalled();
+	});
+
 	it.each([
 		['the user', 'x{Backspace}'],
 		['the caller', 'x{Escape}'],
