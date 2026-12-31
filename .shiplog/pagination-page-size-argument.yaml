@@ -1,5 +1,11 @@
-change_type: improvement
+change_type: breaking
 component: pagination
 note: "`onPageChange` gets the page size as its second argument, so one handler can store the page and the size."
-subtext: "A setter whose second parameter is something else is now a type error when it is passed straight in. Wrap it: `(page) => setPage(page)`."
+subtext: "While the page size the user picked waits for your new `pageSize`, the bar does not correct an out-of-range page, so the old size never replaces the new one."
 prs: []
+breaking_steps: |
+  Check each setter that you pass straight to `onPageChange` and that has a second parameter of its own. That parameter now gets the page size, on `Pagination` and on `Pagination.Cursor`.
+  TypeScript reports it, unless the parameter is a number, such as a delay, or `any`. Those still compile and get the page size silently, so look for them by hand.
+  Wrap the setter so it gets only the page.
+  Before: `onPageChange={setPage}`
+  After: `onPageChange={(page) => setPage(page)}`
