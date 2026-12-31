@@ -416,6 +416,42 @@ describe('Combobox createOnBlur', () => {
 		expect(calls).toEqual(['foo', 'footer']);
 	});
 
+	it('keeps the text next to a value the footer action adds', async () => {
+		function Tags(): ReactElement {
+			const [tags, setTags] = useState<string[]>([]);
+
+			return (
+				<Combobox
+					multiple
+					allowCreate
+					createOnBlur
+					aria-label="Tags"
+					placeholder="Pick some"
+					testId="tags"
+					items={ROWS}
+					searchInputProps={{ placeholder: 'Search' }}
+					value={tags}
+					onChange={setTags}
+					footerAction={{
+						label: 'Add default',
+						onClick: () => setTags((current) => [...current, 'default']),
+					}}
+				/>
+			);
+		}
+
+		render(<Tags />);
+
+		await userEvent.click(screen.getByTestId('tags'));
+		await waitFor(() => expect(searchInput()).toHaveFocus());
+		await userEvent.keyboard('foo');
+		await userEvent.click(screen.getByRole('button', { name: 'Add default' }));
+		await waitForClosed();
+
+		expect(screen.getByTestId('tags-chip-foo')).toBeInTheDocument();
+		expect(screen.getByTestId('tags-chip-default')).toBeInTheDocument();
+	});
+
 	it('asks a parent that rejects the value once', async () => {
 		const onChange = vi.fn();
 		render(<Harness createOnBlur rejects onChange={onChange} />);

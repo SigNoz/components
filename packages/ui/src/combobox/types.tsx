@@ -267,6 +267,10 @@ export type ComboboxFooterActionType = {
 	prefix?: ReactElement;
 	/**
 	 * Called when the row is pressed. The popup closes right after.
+	 *
+	 * @note With `createOnBlur`, the text left in the search row becomes a value just before this
+	 * runs, and the value from the last render does not have it yet. To change the value here, use a
+	 * functional state update: `setTags((tags) => [...tags, 'default'])`.
 	 */
 	onClick: () => void;
 	/**
@@ -525,6 +529,10 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * search row. A paste without a separator stays there as a query.
 		 *
 		 * @note The parts are trimmed and matched against the rows as in `createOnBlur`.
+		 *
+		 * @note With `' '` among the separators, a search by a label of several words ends at the first
+		 * space, and its first word becomes a value. Use it for values without spaces, such as email
+		 * addresses.
 		 *
 		 * @note A separator in the `insertValue` of a hint does not split, unless the user edits that
 		 * text.
