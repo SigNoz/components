@@ -2,5 +2,5 @@ change_type: feature
 component: combobox
 note: "`Combobox` takes `onAfterChange`, called once when the popup closes over a new selection, so a filter can run one query instead of one per tick."
 subtext: |
-  It gets the same value as `onChange`. A chip removed or a value cleared while the popup is closed is reported right after `onChange`.
+  It gets the selection the popup closes with, in the shape `onChange` has. A chip removed or a value cleared while the popup is closed is reported right after `onChange`.
   With it, `value` may be updated in `onAfterChange` only: the open popup shows the picks until it closes.

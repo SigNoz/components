@@ -688,7 +688,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *
  * `onAfterChange` runs once when a change ends: as the popup closes over a selection that differs
  * from the one it opened with, or right after `onChange` while the popup is closed. With it, a
- * `value` updated only there is enough: the open combobox shows the picks until it closes.
+ * `value` updated only there is enough: the open combobox shows the picks until it closes. It gets
+ * the selection of that moment, which a `value` passed since the last `onChange` may have replaced.
  *
  * After `createSeparators` or `createOnBlur` empties the search row of an open popup, `Enter` does
  * nothing until the user moves the highlight, clicks a row or types a new query.

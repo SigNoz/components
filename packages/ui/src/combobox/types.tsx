@@ -369,6 +369,10 @@ interface ComboboxSingleNullableProps extends ComboboxSingleShared, ComboboxNull
 	 *
 	 * @note For work that should not run on every pick, such as a request.
 	 *
+	 * @note It gets the selection as the popup closes: a `value` you made of an earlier pick is
+	 * reported as you passed it. A pick that closes the popup, or text `createOnBlur` adds on close,
+	 * is reported as `onChange` got it, before a `value` made of it renders.
+	 *
 	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
 	 * what the user picked, and `value` again once it closes. A `value` updated some time after the
 	 * call shows the old selection until it arrives, and replaces what the user picked if they opened
@@ -405,6 +409,10 @@ interface ComboboxSingleProps extends ComboboxSingleShared, ComboboxNullableOff 
 	 * popup is closed (the clear button, `Delete`, or a letter typed on the trigger).
 	 *
 	 * @note For work that should not run on every pick, such as a request.
+	 *
+	 * @note It gets the selection as the popup closes: a `value` you made of an earlier pick is
+	 * reported as you passed it. A pick that closes the popup, or text `createOnBlur` adds on close,
+	 * is reported as `onChange` got it, before a `value` made of it renders.
 	 *
 	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
 	 * what the user picked, and `value` again once it closes. A `value` updated some time after the
@@ -464,6 +472,10 @@ interface ComboboxMultipleNullableProps extends ComboboxMultipleShared, Combobox
 	 *
 	 * @note For work that should not run on every tick, such as a request.
 	 *
+	 * @note It gets the selection as the popup closes: a `value` you made of an earlier pick is
+	 * reported as you passed it. A pick that closes the popup, or text `createOnBlur` adds on close,
+	 * is reported as `onChange` got it, before a `value` made of it renders.
+	 *
 	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
 	 * what the user picked, and `value` again once it closes. A `value` updated some time after the
 	 * call shows the old selection until it arrives, and replaces what the user picked if they opened
@@ -498,6 +510,10 @@ interface ComboboxMultipleProps extends ComboboxMultipleShared, ComboboxNullable
 	 * popup is closed (a chip's remove button, the clear button, or `Delete`).
 	 *
 	 * @note For work that should not run on every tick, such as a request.
+	 *
+	 * @note It gets the selection as the popup closes: a `value` you made of an earlier pick is
+	 * reported as you passed it. A pick that closes the popup, or text `createOnBlur` adds on close,
+	 * is reported as `onChange` got it, before a `value` made of it renders.
 	 *
 	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
 	 * what the user picked, and `value` again once it closes. A `value` updated some time after the

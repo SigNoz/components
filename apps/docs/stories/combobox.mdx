@@ -136,9 +136,10 @@ const [tags, setTags] = useState<string[]>([]);
 />;
 ```
 
-Use `onAfterChange` for work that should run once, when the user is done, such as a request. It gets
-the same value as `onChange`, when the popup closes over a selection that differs from the one it
-opened with. A chip removed, or a value cleared, while the popup is closed is reported right away.
+Use `onAfterChange` for work that should run once, when the user is done, such as a request. It runs
+when the popup closes over a selection that differs from the one it opened with, and gets that
+selection in the shape `onChange` has. A chip removed, or a value cleared, while the popup is closed
+is reported right away.
 
 ```tsx
 const [applied, setApplied] = useState<string[]>([]);
@@ -161,6 +162,10 @@ A new `value` that arrives while the popup is open replaces the picks, and once 
 something it is reported on close too. Update `value` in the call itself when you can. One that waits
 for a server shows the old selection until it arrives, and replaces what the user picked if they
 opened the popup again in between.
+
+When `onChange` changes a pick before it becomes `value`, such as to lower case, `onAfterChange` gets
+the changed one. A pick that closes the popup, or text `createOnBlur` adds on close, is reported as
+`onChange` got it, because the new `value` renders after the close. Apply the same change in both.
 
 When `disabled` or `readOnly` turns on and closes the popup, a change `value` already holds is still
 reported, and other picks are dropped.

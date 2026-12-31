@@ -152,7 +152,7 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 	onAfterChange: {
 		control: false,
 		description:
-			'Called once when a change ends, with the value `onChange` last reported: when the popup closes over a selection that differs from the one it opened with, and right after `onChange` for a change made while the popup is closed. With it, `value` may be updated here only.',
+			'Called once when a change ends, with the selection of that moment in the shape `onChange` has: when the popup closes over a selection that differs from the one it opened with, and right after `onChange` for a change made while the popup is closed. With it, `value` may be updated here only.',
 		table: { category: 'Events', type: { summary: '(value) => void' } },
 	},
 	onRenderedItemsChange: {

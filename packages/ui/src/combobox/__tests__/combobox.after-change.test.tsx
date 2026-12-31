@@ -388,6 +388,48 @@ describe('Combobox onAfterChange', () => {
 		expect(withoutBlur(calls)).toEqual(['change react,vue,svelte', 'after svelte']);
 	});
 
+	it('reports a multiple pick as the parent has it, and a pick that closes the popup as picked', async () => {
+		const calls: Calls = [];
+		const { unmount } = render(
+			<Live calls={calls} transform={(next) => next.map((entry) => entry.toUpperCase())} />,
+		);
+
+		await openCombobox();
+		await pick('React');
+		await pressOutside();
+
+		expect(withoutBlur(calls)).toEqual(['change react', 'after REACT']);
+
+		unmount();
+		calls.length = 0;
+		function Single(): ReactElement {
+			const [value, setValue] = useState('');
+
+			return (
+				<Combobox
+					aria-label="Framework"
+					placeholder="Pick one"
+					items={FRAMEWORKS}
+					searchInputProps={{ placeholder: 'Search' }}
+					value={value}
+					onChange={(next) => {
+						calls.push(`change ${next}`);
+						setValue(String(next).toUpperCase());
+					}}
+					onAfterChange={(next) => calls.push(`after ${next}`)}
+				/>
+			);
+		}
+		render(<Single />);
+
+		await openCombobox();
+		await pick('React');
+		await waitForClosed();
+
+		expect(calls).toEqual(['change react', 'after react']);
+		expect(screen.getByRole('combobox', { name: 'Framework' })).toHaveTextContent('REACT');
+	});
+
 	it('takes a value that catches up with the picks later for the picks', async () => {
 		const calls: Calls = [];
 		const { rerender } = render(<Multiple calls={calls} value={[]} />);
