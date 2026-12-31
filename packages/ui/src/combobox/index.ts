@@ -243,6 +243,7 @@
  * | `--combobox-loading-text-transform` | `var(--paragraph-base-400-text-transform)` |
  * | `--combobox-max-block-size` | `var(--combobox-internal-max-block-size, 20rem)` |
  * | `--combobox-max-width` | `var(--combobox-internal-max-width, 100%)` |
+ * | `--combobox-min-inline-size` | `0` |
  * | `--combobox-placeholder-color` | `var(--combobox-trigger-placeholder)` |
  * | `--combobox-popup-backdrop-filter` | `blur(40px)` |
  * | `--combobox-popup-background-color` | `var(--combobox-background)` |

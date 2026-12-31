@@ -20,6 +20,7 @@
   display: var(--combobox-display, flex);
   box-sizing: var(--combobox-box-sizing, border-box);
   inline-size: var(--combobox-width, var(--combobox-internal-width, 100%));
+  min-inline-size: var(--combobox-min-inline-size, 0);
   max-inline-size: var(--combobox-max-width, var(--combobox-internal-max-width, 100%));
 
   font-variant-numeric: normal;

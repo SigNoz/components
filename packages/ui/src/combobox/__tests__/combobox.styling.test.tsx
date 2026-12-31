@@ -526,6 +526,37 @@ describe('Combobox variant', () => {
 		},
 	);
 
+	it.each<[string, Partial<ComboboxProps>]>([
+		[
+			'selected label',
+			{
+				items: [{ type: 'item', value: 'a', label: 'a-long-name-'.repeat(20) }],
+				defaultValue: 'a',
+			},
+		],
+		['placeholder', { placeholder: 'A long placeholder '.repeat(20) }],
+	])('keeps an unstyled trigger with a long %s inside its frame', (_, props) => {
+		const comboboxProps = {
+			'aria-label': 'Framework',
+			placeholder: 'Pick a framework',
+			searchInputProps: { placeholder: 'Search' },
+			items: FRAMEWORKS,
+			variant: 'unstyled',
+			...props,
+		} as ComboboxProps;
+		render(
+			<div data-testid="frame" style={{ display: 'flex', inlineSize: 256 }}>
+				<span data-testid="label">service</span>
+				<Combobox {...comboboxProps} />
+			</div>,
+		);
+		const frame = screen.getByTestId('frame').getBoundingClientRect();
+		const label = screen.getByTestId('label').getBoundingClientRect();
+
+		expect(trigger().getBoundingClientRect().left).toBe(label.right);
+		expect(trigger().getBoundingClientRect().right).toBe(frame.right);
+	});
+
 	it('opens a popup at least as wide as the trigger, not as the frame around it', async () => {
 		render(
 			<div style={{ display: 'flex', width: 600 }}>
