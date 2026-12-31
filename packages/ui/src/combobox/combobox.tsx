@@ -248,8 +248,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
 		// `selectedFirst` holds the rows of its group in the same way, whatever unselects them.
-		const listedValues = keptValues.concat(
-			leadValues.filter((entry) => entry !== allValue && !itemOptions.has(entry)),
+		// The row of an `''` can go while it is held, and no row is left to show then.
+		const listedValues = toRowValues(
+			keptValues.concat(
+				leadValues.filter((entry) => entry !== allValue && !itemOptions.has(entry)),
+			),
+			options.has(''),
 		);
 		// The ones that join the group later are held too: a created value, or a row picked from an
 		// answer the server has replaced. A row of `items` stays in its own place instead.

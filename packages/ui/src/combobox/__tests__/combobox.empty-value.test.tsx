@@ -320,6 +320,29 @@ describe('Combobox row that holds an empty string', () => {
 		expect(onChange).toHaveBeenCalledExactlyOnceWith(['checkout']);
 	});
 
+	it('leaves the group of selectedFirst with its row, unlike a custom value', async () => {
+		const onChange = vi.fn();
+		const props = {
+			...FIELD,
+			multiple: true,
+			selectedFirst: true,
+			defaultValue: ['', 'checkout'],
+			onChange,
+		} as const;
+		const { rerender } = render(<Combobox {...props} items={SERVICES} />);
+		await openCombobox('Service');
+		rerender(<Combobox {...props} items={[BILLING]} />);
+
+		expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
+			'checkout',
+			'billing-worker',
+		]);
+
+		await userEvent.click(screen.getByRole('option', { name: 'checkout' }));
+		await userEvent.click(screen.getByRole('option', { name: 'checkout' }));
+		expect(onChange.mock.calls).toEqual([[[]], [['checkout']]]);
+	});
+
 	it('forgets the row once another one is selected', () => {
 		const props = { ...FIELD, searchInputProps: SERVER_SEARCH };
 		const { rerender } = render(<Combobox {...props} items={SERVICES} value="" />);
