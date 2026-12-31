@@ -262,3 +262,24 @@ it('draws the group unticked under the "all" row while a server filters the rows
 	expect(rows()).toEqual(before);
 	expect(ticked()).toEqual(['All tools']);
 });
+
+it('gives its group a test id no group of items can have', async () => {
+	render(
+		<Sorted
+			initial={['go']}
+			items={[
+				{
+					type: 'group',
+					value: 'selected',
+					label: 'Picked by the team',
+					items: [{ type: 'item', value: 'react', label: 'React' }],
+				},
+				{ type: 'item', value: 'go', label: 'Go' },
+			]}
+		/>,
+	);
+	await openCombobox();
+
+	expect(screen.getByTestId('cb-selected-group')).toContainElement(option('Go'));
+	expect(screen.getByTestId('cb-group-selected')).toContainElement(option('React'));
+});

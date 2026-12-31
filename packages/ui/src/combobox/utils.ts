@@ -91,7 +91,10 @@ export type ComboboxSeparatorEntry = { kind: 'separator'; key: string };
 export type ComboboxGroupEntry = {
 	kind: 'group';
 	key: string;
-	value: string;
+	/**
+	 * What follows the combobox `testId` in the one of a group without its own.
+	 */
+	testIdPart: string;
 	label: ReactNode;
 	testId: string | undefined;
 	entries: Array<ComboboxOptionEntry | ComboboxSeparatorEntry>;
@@ -617,7 +620,7 @@ function groupEntry(
 	return {
 		kind: 'group',
 		key: `group:${group.value}`,
-		value: group.value,
+		testIdPart: `group-${group.value}`,
 		label: group.label,
 		testId: group.testId,
 		entries,
@@ -747,7 +750,8 @@ export function buildComboboxEntries({
 		lead.push({
 			kind: 'group',
 			key: 'selected-group',
-			value: 'selected',
+			// Not under `group-`, where a group of `items` whose `value` is `selected` has the same one.
+			testIdPart: 'selected-group',
 			label: selectedGroupLabel,
 			testId: undefined,
 			entries: leadEntries,
@@ -783,7 +787,7 @@ export function buildComboboxEntries({
 			// Outside the `group:` and `separator:` key spaces of `items`, so a group or a separator
 			// whose `value` is `custom` or `lead` cannot share a React key with these.
 			key: 'custom-group',
-			value: 'custom',
+			testIdPart: 'group-custom',
 			label: customGroupLabel,
 			testId: undefined,
 			entries: custom.map((value) => ({ kind: 'custom', key: `custom:${value}`, value })),
