@@ -451,6 +451,23 @@ describe('Combobox list messages while loading', () => {
 		},
 	);
 
+	it('warns about empty items once the list settles, not during a retry', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+		const { rerender } = render(<Services items={[]} loadError={{ message: MESSAGE }} />);
+
+		rerender(<Services items={[]} searching />);
+		expect(warn).not.toHaveBeenCalled();
+
+		rerender(<Services items={[]} />);
+		expect(warn).toHaveBeenCalledExactlyOnceWith(
+			'Combobox: `items` is empty, showing the empty row.',
+		);
+
+		rerender(<Services items={[]} searching />);
+		rerender(<Services items={[]} />);
+		expect(warn).toHaveBeenCalledTimes(1);
+	});
+
 	it('keeps the empty row during a search that follows no failure', async () => {
 		const { rerender } = render(<Services items={[]} noContent="Nothing" />);
 		await openCombobox('Service');

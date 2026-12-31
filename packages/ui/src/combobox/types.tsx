@@ -509,9 +509,9 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * The rows, in the order they are rendered. The combobox owns its markup, so there are no
 		 * children to compose.
 		 *
-		 * @note An empty list renders the `noContent` row, and logs a warning unless `noContent` is
-		 * or `loadError` is set, `allowCreate` is on, `loading` is true or `searchInputProps.filter`
-		 * is `false`.
+		 * @note An empty list renders the `noContent` row, and logs a warning unless `noContent` or
+		 * `loadError` is set, `allowCreate` is on, `loading` or `searchInputProps.loading` is true, or
+		 * `searchInputProps.filter` is `false`.
 		 */
 		items: ComboboxItemType[];
 		/**

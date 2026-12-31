@@ -185,13 +185,16 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const isEmptyByMistake =
 			items.length === 0 &&
 			!loading &&
+			searchInputProps.loading !== true &&
 			filter &&
 			allowCreate === false &&
 			noContent === undefined &&
 			loadError === undefined;
+		const warnedEmptyRef = useRef(false);
 
 		useEffect(() => {
-			if (isEmptyByMistake) {
+			if (isEmptyByMistake && !warnedEmptyRef.current) {
+				warnedEmptyRef.current = true;
 				console.warn('Combobox: `items` is empty, showing the empty row.');
 			}
 		}, [isEmptyByMistake]);
