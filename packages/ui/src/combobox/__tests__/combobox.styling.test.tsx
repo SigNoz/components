@@ -1,6 +1,7 @@
 import { render, type RenderResult, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cdp, userEvent as browserUser } from 'vitest/browser';
 import { Combobox, ComboboxField, type ComboboxProps } from '../index.js';
 import { required } from '../../__tests__/test-utils.js';
 import { FRAMEWORKS, openCombobox } from './combobox.test-utils.js';
@@ -400,6 +401,11 @@ describe('Combobox variant', () => {
 		}`;
 	});
 
+	// A real pointer stays where the last test left it, over the trigger of the next one.
+	afterEach(async () => {
+		await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
+	});
+
 	function trigger(): HTMLElement {
 		return screen.getByRole('combobox', { name: 'Framework' });
 	}
@@ -458,10 +464,19 @@ describe('Combobox variant', () => {
 		},
 	);
 
+	it('changes the border of a hovered default trigger', async () => {
+		renderCombobox();
+
+		await browserUser.hover(trigger());
+		await settleTransitions(trigger());
+
+		expect(getComputedStyle(trigger()).borderTopColor).toBe(BORDER_HOVER);
+	});
+
 	it('draws no border while an unstyled trigger is hovered or open', async () => {
 		renderCombobox({ variant: 'unstyled' });
 
-		await userEvent.hover(trigger());
+		await browserUser.hover(trigger());
 		await settleTransitions(trigger());
 
 		expect(getComputedStyle(trigger()).borderTopColor).toBe(TRANSPARENT);
@@ -478,7 +493,7 @@ describe('Combobox variant', () => {
 
 		expect(getComputedStyle(trigger()).borderTopColor).toBe(INVALID);
 
-		await userEvent.hover(trigger());
+		await browserUser.hover(trigger());
 		await settleTransitions(trigger());
 
 		expect(getComputedStyle(trigger()).borderTopColor).toBe(INVALID);
@@ -514,17 +529,64 @@ describe('Combobox variant', () => {
 		['disabled', { disabled: true, disabledTooltip: undefined }, '0.6'],
 		['read-only', { readOnly: true, readOnlyTooltip: undefined }, '0.8'],
 	] as [string, Partial<ComboboxProps>, string][])(
-		'fades a %s unstyled trigger as usual, with no border on hover',
+		'fades a %s trigger, unstyled or not, and leaves its border alone on hover',
 		async (_state, props, opacity) => {
+			const { unmount } = renderCombobox(props);
+
+			await browserUser.hover(trigger());
+			await settleTransitions(trigger());
+
+			expect(getComputedStyle(trigger()).opacity).toBe(opacity);
+			expect(getComputedStyle(trigger()).borderTopColor).toBe(BORDER);
+
+			unmount();
 			renderCombobox({ ...props, variant: 'unstyled' });
 
-			await userEvent.hover(trigger());
+			await browserUser.hover(trigger());
 			await settleTransitions(trigger());
 
 			expect(getComputedStyle(trigger()).opacity).toBe(opacity);
 			expect(getComputedStyle(trigger()).borderTopColor).toBe(TRANSPARENT);
 		},
 	);
+
+	it('hides the border of an unstyled trigger in forced colors, unless it is invalid', async () => {
+		await cdp().send('Emulation.setEmulatedMedia', {
+			features: [{ name: 'forced-colors', value: 'active' }],
+		});
+
+		try {
+			const { unmount } = render(
+				<div data-testid="canvas" style={{ backgroundColor: 'Canvas' }}>
+					<Combobox
+						variant="unstyled"
+						aria-label="Framework"
+						placeholder="Pick a framework"
+						searchInputProps={{ placeholder: 'Search' }}
+						items={FRAMEWORKS}
+					/>
+				</div>,
+			);
+			const canvas = getComputedStyle(screen.getByTestId('canvas')).backgroundColor;
+
+			expect(getComputedStyle(trigger()).borderTopColor).toBe(canvas);
+
+			await browserUser.hover(trigger());
+			await settleTransitions(trigger());
+
+			expect(getComputedStyle(trigger()).borderTopColor).toBe(canvas);
+
+			unmount();
+			renderCombobox({ variant: 'unstyled', 'aria-invalid': true });
+
+			expect(getComputedStyle(trigger()).borderTopStyle).toBe('solid');
+			expect(getComputedStyle(trigger()).borderTopColor).not.toBe(canvas);
+		} finally {
+			await cdp().send('Emulation.setEmulatedMedia', {
+				features: [{ name: 'forced-colors', value: 'none' }],
+			});
+		}
+	});
 
 	it.each<[string, Partial<ComboboxProps>]>([
 		[
