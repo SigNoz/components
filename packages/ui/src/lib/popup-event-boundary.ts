@@ -22,11 +22,16 @@ const BOUNDARY = {
 	onDoubleClick: stopInReact,
 	onContextMenu: stopInReact,
 	onPointerDown: stopInReact,
+	onPointerMove: stopInReact,
 	onPointerUp: stopInReact,
+	onPointerCancel: stopInReact,
 	onMouseDown: stopInReact,
 	onMouseUp: stopInReact,
+	// Not `onMouseMove`: it is hover too, which a menu follows into its submenus.
 	onTouchStart: stopInReact,
+	onTouchMove: stopInReact,
 	onTouchEnd: stopInReact,
+	onTouchCancel: stopInReact,
 	onKeyDown: stopInReact as (event: KeyboardEvent) => void,
 	onKeyUp: stopInReact,
 	// The events the dragged element gets. The ones of the drop target still go through.
@@ -39,11 +44,12 @@ const BOUNDARY_IN_MODAL: typeof BOUNDARY = { ...BOUNDARY, onKeyDown: stopKeyInMo
 
 /**
  * Keeps the presses and keys of a popup away from the React parents of its trigger: a click in a
- * menu opened from a table row is not a click on the row. A drag that starts in the popup is kept
- * whole, so the row never sees the end of a drag it did not start.
+ * menu opened from a table row is not a click on the row. A drag or a swipe that starts in the popup
+ * is kept whole, so the row never sees the rest of a gesture it did not start.
  *
- * React only. The native event still reaches `document`, where outside press, shortcuts and
- * analytics listen. `event.stopPropagation()` would stop both.
+ * React only, and only the handlers of the bubble phase: `onClickCapture` on a parent runs before
+ * the event gets here. The native event still reaches `document`, where outside press, shortcuts
+ * and analytics listen. `event.stopPropagation()` would stop both.
  *
  * Spread it on the `Portal` and on the outermost element inside it: Base UI renders two portals,
  * and React walks up from each.

@@ -234,11 +234,15 @@ const STOPPED = [
 	['onDoubleClick', 'dblclick'],
 	['onContextMenu', 'contextmenu'],
 	['onPointerDown', 'pointerdown'],
+	['onPointerMove', 'pointermove'],
 	['onPointerUp', 'pointerup'],
+	['onPointerCancel', 'pointercancel'],
 	['onMouseDown', 'mousedown'],
 	['onMouseUp', 'mouseup'],
 	['onTouchStart', 'touchstart'],
+	['onTouchMove', 'touchmove'],
 	['onTouchEnd', 'touchend'],
+	['onTouchCancel', 'touchcancel'],
 	['onKeyDown', 'keydown'],
 	['onKeyUp', 'keyup'],
 	['onDragStart', 'dragstart'],
@@ -356,6 +360,50 @@ describe('popup event boundary around a trigger', () => {
 		await browserUser.click(screen.getByRole('button', { name: 'Owners' }));
 
 		expect(onClick).toHaveBeenCalledTimes(1);
+	});
+
+	it.each(['touchend', 'touchcancel'])(
+		'keeps a swipe that ends in %s whole from the parent',
+		async (lastType) => {
+			const row = {
+				onTouchStart: vi.fn(),
+				onTouchMove: vi.fn(),
+				onTouchEnd: vi.fn(),
+				onTouchCancel: vi.fn(),
+			};
+			await openIn(POPUPS[0] as PopupCase, row);
+			const inside = screen.getByRole('button', { name: 'Alex Example' });
+
+			for (const type of ['touchstart', 'touchmove', 'touchmove', lastType]) {
+				fireEvent(inside, createEventOf(type, inside));
+			}
+
+			for (const handler of Object.values(row)) {
+				expect(handler).not.toHaveBeenCalled();
+			}
+		},
+	);
+
+	it('lets the mouse hovering the popup reach the parent', async () => {
+		const row = { onMouseOver: vi.fn(), onMouseMove: vi.fn() };
+		await openIn(POPUPS[0] as PopupCase, row);
+		vi.clearAllMocks();
+
+		await browserUser.hover(screen.getByRole('button', { name: 'Alex Example' }));
+
+		expect(row.onMouseOver).toHaveBeenCalled();
+		expect(row.onMouseMove).toHaveBeenCalled();
+	});
+
+	it('lets a press in the popup reach a capture handler of the parent', async () => {
+		const row = { onClickCapture: vi.fn(), onClick: vi.fn() };
+		await openIn(POPUPS[0] as PopupCase, row);
+		vi.clearAllMocks();
+
+		await browserUser.click(screen.getByRole('button', { name: 'Alex Example' }));
+
+		expect(row.onClickCapture).toHaveBeenCalled();
+		expect(row.onClick).not.toHaveBeenCalled();
 	});
 
 	it('keeps a drag that starts in the popup from the parent, and still drops outside', async () => {
