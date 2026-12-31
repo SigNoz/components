@@ -374,8 +374,6 @@ describe('ButtonGroup item layout props', () => {
 		);
 	});
 
-	// Fails today: `.button-group .button-group__item { max-width: var(--button-group-item-max-width,
-	// none) }` outranks the `max-width` of `Button` that reads `--button-internal-max-width`.
 	it('caps a member at its maxWidth', () => {
 		render(
 			<div style={TOKENS}>
