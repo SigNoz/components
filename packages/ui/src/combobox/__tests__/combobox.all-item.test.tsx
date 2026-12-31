@@ -41,6 +41,7 @@ type HarnessProps = {
 	disabled?: boolean;
 	readOnly?: boolean;
 	name?: string;
+	allowCreate?: boolean;
 	createOnBlur?: boolean;
 	createSeparators?: string[];
 	maxDisplayedPills?: number;
@@ -345,6 +346,41 @@ describe.each(['whole', 'part'] as const)('Combobox allItem, %s list', (list) =>
 
 		expect(onChange).toHaveBeenCalledTimes(1);
 		expect(onChange).not.toHaveBeenCalledWith([ALL]);
+	});
+
+	it('is not what Enter picks after an erased query, until the user moves to it', async () => {
+		render(<Harness list={list} allowCreate={false} />);
+		await open();
+		await userEvent.keyboard('c');
+		await waitFor(() => {
+			expect(option('checkout')).toHaveAttribute('data-highlighted');
+		});
+		await userEvent.keyboard('{Backspace}');
+		await waitFor(() => {
+			expect(allRow()).toHaveAttribute('data-highlighted');
+		});
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange).not.toHaveBeenCalled();
+		expect(searchInput()).toHaveFocus();
+
+		await userEvent.keyboard('{ArrowDown}{ArrowUp}');
+		await waitFor(() => {
+			expect(allRow()).toHaveAttribute('data-highlighted');
+		});
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange.mock.calls).toEqual([[[ALL]]]);
+	});
+
+	it('is picked by a press after an erased query', async () => {
+		render(<Harness list={list} />);
+		await open();
+		await userEvent.keyboard('c{Backspace}');
+		await userEvent.click(allRow());
+
+		expect(onChange.mock.calls).toEqual([[[ALL]]]);
 	});
 
 	it.each(['all SERVICES', ' all ', ALL.toUpperCase()])(

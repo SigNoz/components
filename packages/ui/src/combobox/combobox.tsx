@@ -179,6 +179,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		// UI.
 		const queryRef = useRef('');
 		const ignoresEnterRef = useRef(false);
+		// Whether the user erased a query and has not moved the highlight since. Base UI keeps it on
+		// the first row, which was a match and is the "all" row again.
+		const hasErasedQueryRef = useRef(false);
 		const filter = searchInputProps.filter !== false;
 		const isAnswerPending = !filter && searchInputProps.loading === true;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
@@ -285,6 +288,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			// A blank query leaves the highlight where it was, or puts it on a selected row.
 			if (next.trim() !== '') {
 				ignoresEnterRef.current = false;
+				hasErasedQueryRef.current = false;
+			} else if (queryRef.current.trim() !== '') {
+				hasErasedQueryRef.current = true;
 			}
 
 			if (next !== queryRef.current) {
@@ -385,8 +391,14 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				return;
 			}
 
+			const turnsAllOn =
+				allValue !== undefined && !isAllOn && Array.isArray(next) && next.includes(allValue);
+
 			// A click also reports `item-press`, with its own event. Only the key is ignored.
-			if (ignoresEnterRef.current && eventDetails.event.type === 'keydown') {
+			if (
+				eventDetails.event.type === 'keydown' &&
+				(ignoresEnterRef.current || (hasErasedQueryRef.current && turnsAllOn))
+			) {
 				eventDetails.cancel();
 				return;
 			}
@@ -533,6 +545,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 
 			ignoresEnterRef.current = false;
+			hasErasedQueryRef.current = false;
 		}
 
 		function handleTriggerKeyDown(event: KeyboardEvent<HTMLElement>): void {
@@ -597,6 +610,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						// `none` is Base UI moving the highlight on its own, as after a query change.
 						if (eventDetails.reason !== 'none' && eventDetails.index >= 0) {
 							ignoresEnterRef.current = false;
+							hasErasedQueryRef.current = false;
 						}
 
 						const reachesIncomplete =
@@ -767,7 +781,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * the selection of that moment, which a `value` passed since the last `onChange` may have replaced.
  *
  * After `createSeparators` or `createOnBlur` empties the search row of an open popup, `Enter` does
- * nothing until the user moves the highlight, clicks a row or types a new query.
+ * nothing until the user moves the highlight, clicks a row or types a new query. After the user
+ * erases a query, `Enter` does not turn the `allItem` row on until they move the highlight.
  *
  * A single trigger shows the selected row's `prefix`, then its `displayValue` when it has one, its
  * label otherwise. The `displayValue` prop replaces all of that, single only. A multiple combobox
