@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -30,6 +30,7 @@ type Overrides = {
 	virtualized?: boolean;
 	footerAction?: { label: string; onClick: () => void };
 	onBlur?: () => void;
+	onChange?: (value: string | undefined) => void;
 	noContent?: ReactNode;
 };
 
@@ -164,6 +165,40 @@ describe('Combobox loadError', () => {
 			expect(screen.queryByRole('alert')).toBeNull();
 		},
 	);
+
+	it.each([
+		['with a row highlighted', 'c'],
+		['with no row highlighted', ''],
+	])('ignores an Enter held on after the retry, %s', async (_name, query) => {
+		const onChange = vi.fn();
+		render(<Services loadError={{ message: MESSAGE, onRetry: vi.fn() }} onChange={onChange} />);
+		await openCombobox('Service');
+
+		if (query !== '') {
+			await userEvent.keyboard(query);
+		}
+
+		await userEvent.tab();
+		await userEvent.keyboard('{Enter}');
+		fireEvent.keyDown(searchInput(), { key: 'Enter', repeat: true });
+		fireEvent.keyDown(searchInput(), { key: 'Enter', repeat: true });
+
+		expect(onChange).not.toHaveBeenCalled();
+		expect(searchInput()).toHaveFocus();
+		expect(screen.getByTestId('cb')).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('picks the highlighted row on a new Enter after the retry', async () => {
+		const onChange = vi.fn();
+		render(<Services loadError={{ message: MESSAGE, onRetry: vi.fn() }} onChange={onChange} />);
+		await openCombobox('Service');
+		await userEvent.keyboard('c');
+		await userEvent.tab();
+		await userEvent.keyboard('{Enter}');
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange.mock.calls).toEqual([['checkout']]);
+	});
 
 	it('announces a second failure with the same text again', async () => {
 		render(<Refreshing onRetry={vi.fn()} />);

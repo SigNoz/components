@@ -2,6 +2,7 @@ import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import {
 	type CSSProperties,
 	type FocusEvent,
+	type KeyboardEvent,
 	type MutableRefObject,
 	type ReactNode,
 	useEffect,
@@ -126,6 +127,7 @@ export function ComboboxPopup({
 	const reportRenderedItems = useRenderedItemsReport(open, onRenderedItemsChange);
 
 	const searchInputRef = useRef<HTMLInputElement>(null);
+	const ignoresHeldEnterRef = useRef(false);
 	const incompleteId = useId();
 	const isSearching = searchInputProps.loading === true;
 	const isListEmpty = entries.length === 0;
@@ -161,6 +163,21 @@ export function ComboboxPopup({
 		return () => observer.disconnect();
 	}, [showIncomplete, viewportElement, incompleteRef, measure]);
 
+	// `Enter` retries as it goes down, and the retry moves the focus to the search row. Held on, the
+	// key repeats there, where it would pick the highlighted row or close the popup.
+	function handleKeyDownCapture(event: KeyboardEvent<HTMLElement>): void {
+		if (event.key !== 'Enter') {
+			return;
+		}
+
+		if (!event.repeat) {
+			ignoresHeldEnterRef.current = false;
+		} else if (ignoresHeldEnterRef.current) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	}
+
 	const popupStyle = {
 		...(contentMaxWidth != null && {
 			'--combobox-internal-max-inline-size': toCssLength(contentMaxWidth),
@@ -184,6 +201,7 @@ export function ComboboxPopup({
 					className={styles['combobox__popup']}
 					style={popupStyle}
 					onBlur={onBlur}
+					onKeyDownCapture={handleKeyDownCapture}
 				>
 					<ComboboxSearch
 						searchInputProps={searchInputProps}
@@ -262,6 +280,7 @@ export function ComboboxPopup({
 							onRetry={() => {
 								// The line usually unmounts on retry, which would drop the focus to the body.
 								searchInputRef.current?.focus();
+								ignoresHeldEnterRef.current = true;
 								shownError.onRetry?.();
 							}}
 						/>
