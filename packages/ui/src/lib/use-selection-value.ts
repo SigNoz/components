@@ -98,11 +98,7 @@ export function useSelectionValue({
  * @access private
  */
 export function useRowValues(heldValues: string[], hasEmptyRow: boolean): string[] {
-	return useMemo(
-		() =>
-			hasEmptyRow || !heldValues.includes('')
-				? heldValues
-				: heldValues.filter((entry) => entry !== ''),
-		[hasEmptyRow, heldValues],
-	);
+	return hasEmptyRow || !heldValues.includes('')
+		? heldValues
+		: heldValues.filter((entry) => entry !== '');
 }
