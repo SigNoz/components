@@ -19,7 +19,6 @@ import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { fieldGroupTriggerAria, useFieldContext } from '../lib/field-context.js';
 import { useControlBlur } from '../lib/use-control-blur.js';
-import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import { useLabelFor } from '../lib/use-label-for.js';
 import {
 	toReportedValue,
@@ -317,36 +316,25 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			() => (virtualized ? flatOptions.map((option) => option.value) : undefined),
 			[virtualized, flatOptions],
 		);
-		const { trackQuery, trackPick, trackHighlight, onVirtualRowsCommit, isQueryPending } =
-			useReachedRow({
-				rows: flatOptions,
-				selectedValues,
-				open,
-				loading,
-				query,
-				isAnswerPending,
-				virtualized,
-				popupRef,
-				highlighterRef,
-				scrollerRef,
-			});
-
-		// The row that takes the highlight once the list that holds it is rendered. After an "only" press
-		// on a query Base UI would go to the first selected row, which can be a locked one above it. On a
-		// reopen during the exit animation a virtual list would keep the index from before the reorder.
-		const [rowToHighlight, setRowToHighlight] = useState<string | null>(null);
-
-		useIsomorphicLayoutEffect(() => {
-			if (!virtualized || rowToHighlight === null) {
-				return;
-			}
-
-			const index = flatOptions.findIndex((option) => option.value === rowToHighlight);
-
-			if (index !== -1) {
-				scrollerRef.current?.scrollToOption(index, 'auto');
-			}
-		}, [virtualized, rowToHighlight, flatOptions]);
+		const {
+			trackQuery,
+			trackPick,
+			trackReopen,
+			trackHighlight,
+			onVirtualRowsCommit,
+			isQueryPending,
+		} = useReachedRow({
+			rows: flatOptions,
+			selectedValues,
+			open,
+			loading,
+			query,
+			isAnswerPending,
+			virtualized,
+			popupRef,
+			highlighterRef,
+			scrollerRef,
+		});
 
 		const isEmptyByMistake =
 			items.length === 0 &&
@@ -391,7 +379,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			trackQuery(next, eventDetails?.reason !== 'input-clear');
 			typedTextRef.current = next;
 			setQuery(next);
-			setRowToHighlight(null);
 
 			if (next === '') {
 				hintTextRef.current = '';
@@ -519,7 +506,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 			if (query !== '') {
 				changeQuery('');
-				setRowToHighlight(pressed);
 			}
 
 			trackPick();
@@ -721,7 +707,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 
 			beforeClose?.();
-			setRowToHighlight(null);
 			setOpenState(false);
 		}
 
@@ -734,18 +719,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			if (viewport) {
 				viewport.scrollTop = 0;
 			}
-		}
-
-		// The row an open highlights, in the order the list is about to have.
-		function firstSelectedRow(): string | null {
-			const [first] =
-				selectedFirst && !isAllOn
-					? selectedValues
-					: flatOptions.flatMap(({ value: entry }) =>
-							typeof entry === 'string' && selectedValues.includes(entry) ? [entry] : [],
-						);
-
-			return first ?? null;
 		}
 
 		function handleOpenChange(nextOpen: boolean, eventDetails: ComboboxChangeDetails): void {
@@ -778,7 +751,11 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				// The exit animation of the last close may still run.
 				scrollToStart();
 				setKeptValues(NO_VALUES);
-				setRowToHighlight(heldOrder.values === null ? null : firstSelectedRow());
+
+				if (heldOrder.values !== null) {
+					trackReopen();
+				}
+
 				setOpenState(true);
 			} else {
 				// A single pick closes the popup with the query still in the search row.
@@ -877,10 +854,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					modal={false}
 					onItemHighlighted={(_, eventDetails) => {
 						const isMovedByUser = trackHighlight(eventDetails.index, eventDetails.reason);
-
-						if (isMovedByUser) {
-							setRowToHighlight(null);
-						}
 
 						if (isMovedByUser && eventDetails.index >= 0) {
 							ignoresEnterRef.current = false;
@@ -1015,8 +988,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						hasOnlyRow={hasOnlyRow(flatOptions)}
 						// A locked row is disabled, so its press never reaches `handleValueChange`.
 						onLockedOnlyPress={pressOnly}
-						rowToHighlight={rowToHighlight}
-						onRowHighlighted={() => setRowToHighlight(null)}
 						testId={testId}
 					/>
 				</BaseCombobox.Root>

@@ -4,6 +4,10 @@ import type { ComboboxHighlighterHandle } from './subcomponents/combobox-highlig
 import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-rows.js';
 import type { ComboboxOptionEntry } from './utils.js';
 
+// Base UI drops a move while it still takes the popup for a closing one, which lasts a frame or two
+// after a reopen. Past these frames the row never takes the highlight.
+const MOVE_RETRY_FRAMES = 10;
+
 type HighlightState = {
 	/**
 	 * The rows the highlight was last settled on.
@@ -38,9 +42,18 @@ type HighlightState = {
 	 */
 	picked: string | undefined;
 	/**
-	 * Whether the highlight waits for a virtual list to mount its row.
+	 * Whether the popup opened again while its exit animation ran. Base UI then leaves the highlight
+	 * where it was, so the hook places it.
+	 */
+	isReopened: boolean;
+	/**
+	 * Whether the highlight waits for a virtual list to mount its row, or for Base UI to take a move.
 	 */
 	isWaiting: boolean;
+	/**
+	 * The frame that tries a dropped move again.
+	 */
+	frame: number;
 	/**
 	 * Whether the rows changed since the user last moved.
 	 */
@@ -50,6 +63,17 @@ type HighlightState = {
 	 */
 	isMoving: boolean;
 };
+
+/**
+ * Runs `retry` on each of the next `frames`, until it returns true.
+ */
+function retryOnFrames(state: HighlightState, frames: number, retry: () => boolean): void {
+	state.frame = requestAnimationFrame(() => {
+		if (!retry() && frames > 1) {
+			retryOnFrames(state, frames - 1, retry);
+		}
+	});
+}
 
 /**
  * What names a row across changes of the list. A selected value keeps its name when an answer
@@ -106,6 +130,10 @@ export function useReachedRow({
 	 */
 	trackPick: () => void;
 	/**
+	 * Takes an open that comes before the exit animation of the last close ends.
+	 */
+	trackReopen: () => void;
+	/**
 	 * Takes every highlight Base UI reports, and returns whether the user caused it.
 	 */
 	trackHighlight: (index: number, reason: string) => boolean;
@@ -127,13 +155,22 @@ export function useReachedRow({
 		isCleared: false,
 		isAnswerPending,
 		picked: undefined,
+		isReopened: false,
 		isWaiting: false,
+		frame: 0,
 		isShifted: false,
 		isMoving: false,
 	});
 
 	function isQueryPending(): boolean {
 		return isAnswerPending && (query.trim() !== '' || stateRef.current.isCleared);
+	}
+
+	// By value: the "all" row draws the rows it covers as selected too.
+	function findSelected(): number {
+		return rows.findIndex(
+			({ value }) => typeof value === 'string' && selectedValues.includes(value),
+		);
 	}
 
 	function findTarget(): number {
@@ -145,14 +182,8 @@ export function useReachedRow({
 				return rows[0]?.kind === 'create' ? 0 : -1;
 			}
 
-			// The selected row leads a whole list, as it does on open. By value: the "all" row draws the
-			// rows it covers as selected too.
-			const selected =
-				query.trim() === ''
-					? rows.findIndex(
-							({ value }) => typeof value === 'string' && selectedValues.includes(value),
-						)
-					: -1;
+			// The selected row leads a whole list, as it does on open.
+			const selected = query.trim() === '' ? findSelected() : -1;
 
 			return selected === -1 && rows.length > 0 ? 0 : selected;
 		}
@@ -182,15 +213,8 @@ export function useReachedRow({
 			: popup?.querySelectorAll(selector)[index];
 	}
 
-	function highlight(index: number): void {
+	function move(element: Element | undefined): void {
 		const state = stateRef.current;
-		state.isWaiting = false;
-
-		if (index === state.index) {
-			return;
-		}
-
-		const element = index === -1 ? undefined : findElement(index);
 		state.isMoving = true;
 
 		if (element !== undefined) {
@@ -200,10 +224,36 @@ export function useReachedRow({
 		}
 
 		state.isMoving = false;
+	}
+
+	function highlight(index: number): void {
+		const state = stateRef.current;
+		state.isWaiting = false;
+		cancelAnimationFrame(state.frame);
+
+		if (index === state.index) {
+			return;
+		}
+
+		const element = index === -1 ? undefined : findElement(index);
+		move(element);
 
 		if (element === undefined && index !== -1 && virtualized) {
 			state.isWaiting = true;
 			scrollerRef.current?.scrollToOption(index, 'auto');
+		} else if (element !== undefined && state.index !== index) {
+			state.isWaiting = true;
+			retryOnFrames(state, MOVE_RETRY_FRAMES, () => {
+				// The user, or other rows, have settled the highlight meanwhile.
+				if (!state.isWaiting || state.rows !== rows) {
+					return true;
+				}
+
+				move(element);
+				state.isWaiting = state.index !== index;
+
+				return !state.isWaiting;
+			});
 		}
 	}
 
@@ -222,6 +272,7 @@ export function useReachedRow({
 			state.row = undefined;
 			state.isTyping = false;
 			state.anchor = 'next';
+			state.isReopened = false;
 			state.isWaiting = false;
 			return;
 		}
@@ -231,7 +282,18 @@ export function useReachedRow({
 			return;
 		}
 
-		if (state.anchor === 'next') {
+		const reopenedOn = state.isReopened ? findSelected() : -1;
+		state.isReopened = false;
+
+		if (reopenedOn !== -1) {
+			state.row = rowId(rows[reopenedOn]);
+			state.anchor = 'done';
+
+			// The open scrolled the list to its start.
+			if (virtualized) {
+				scrollerRef.current?.scrollToOption(reopenedOn, 'auto');
+			}
+		} else if (state.anchor === 'next') {
 			state.anchor = 'open';
 		} else if (state.row !== undefined) {
 			state.anchor = 'done';
@@ -260,6 +322,9 @@ export function useReachedRow({
 			const state = stateRef.current;
 			state.picked = state.row;
 			state.isTyping = false;
+		},
+		trackReopen() {
+			stateRef.current.isReopened = true;
 		},
 		trackHighlight(index, reason) {
 			const state = stateRef.current;
