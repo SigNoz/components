@@ -1,7 +1,7 @@
-import { type FocusEvent, useEffect, useRef } from 'react';
-import type { PopupAnchorSource } from '../lib/popup-handle.js';
+import { useEffect, useRef } from 'react';
+import { isEventInsideAnchor, type PopupAnchorSource } from '../lib/popup-handle.js';
 import type { PopoverCloseReasonType, PopoverProps } from './types.js';
-import { usePopoverFocusOut } from './use-popover-focus-out.js';
+import { type PopoverFocusOut, usePopoverFocusOut } from './use-popover-focus-out.js';
 
 type FinalFocus = PopoverProps['finalFocus'];
 type InteractionType = Parameters<Extract<FinalFocus, (...args: never[]) => unknown>>[0];
@@ -40,7 +40,7 @@ export function usePopoverCloseRequest({
 }): {
 	requestClose: (reason: 'escape-key' | 'outside-press', event: Event) => void;
 	finalFocus: FinalFocus;
-	popupProps: { onFocus?: () => void; onBlur?: (event: FocusEvent<HTMLElement>) => void };
+	popupProps: Partial<PopoverFocusOut>;
 } {
 	const lastRequest = useRef<{ type: InteractionType; keepsFocus: boolean } | null>(null);
 	const focusOut = usePopoverFocusOut(
@@ -58,6 +58,23 @@ export function usePopoverCloseRequest({
 			lastRequest.current = null;
 		}
 	}, [open]);
+
+	// Back in the anchor or in the popup, the focus says that the request it made by leaving was
+	// refused, and that request has no say in where the focus goes on a later close.
+	useEffect(() => {
+		if (!open) {
+			return;
+		}
+
+		const onFocusIn = (event: Event): void => {
+			if (isEventInsideAnchor(anchor, event.target)) {
+				lastRequest.current = null;
+			}
+		};
+		document.addEventListener('focusin', onFocusIn);
+
+		return () => document.removeEventListener('focusin', onFocusIn);
+	}, [open, anchor]);
 
 	if (open === undefined) {
 		return { requestClose: () => {}, finalFocus, popupProps: {} };
@@ -85,12 +102,11 @@ export function usePopoverCloseRequest({
 							: finalFocus.current;
 					},
 		popupProps: {
+			...focusOut,
 			onFocus: () => {
-				// The focus is back, so the request it made by leaving was refused.
 				lastRequest.current = null;
 				focusOut.onFocus();
 			},
-			onBlur: focusOut.onBlur,
 		},
 	};
 }

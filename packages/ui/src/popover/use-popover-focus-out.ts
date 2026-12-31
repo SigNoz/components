@@ -108,8 +108,16 @@ export function usePopoverFocusOut(
 			const popup = event.currentTarget;
 			const direction = tabDirection(event);
 
+			if (direction === 'forward') {
+				// Base UI takes the focus on this guard for a close, and would not return the focus on a
+				// later one when this one is refused. The guard has the focus next, and does not hear it.
+				event.relatedTarget?.addEventListener('focusin', (focus) => focus.stopPropagation(), {
+					once: true,
+				});
+			}
+
 			// A task later: a pick may close the popover, or give the focus back to the field, and the
-			// guards of Base UI have moved the focus on by then.
+			// guard before the popup has moved the focus on by then.
 			timeout.current = setTimeout(() => {
 				const { anchor: currentAnchor, onFocusOut: report } = latest.current;
 

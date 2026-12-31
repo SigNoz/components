@@ -82,6 +82,65 @@ function TimeRange({
 	);
 }
 
+/**
+ * A search that refuses every close request: only a pick, or `Enter` in the field, closes it.
+ */
+function Search({
+	onClose,
+	finalFocus,
+	children,
+}: {
+	onClose: (reason: PopoverCloseReasonType) => void;
+	finalFocus?: ComponentProps<typeof Popover>['finalFocus'];
+	/**
+	 * Between the field and the button that follows it.
+	 */
+	children?: ReactNode;
+}): JSX.Element {
+	const [isOpen, setIsOpen] = useState(true);
+	const field = useRef<HTMLInputElement>(null);
+	const run = useRef<HTMLButtonElement>(null);
+
+	return (
+		<>
+			<input
+				ref={field}
+				type="search"
+				aria-label="Search"
+				defaultValue="cart"
+				onKeyDown={(event) => {
+					if (event.key === 'Enter') {
+						setIsOpen(false);
+					}
+				}}
+			/>
+			{children}
+			<button ref={run} type="button">
+				Run
+			</button>
+			<div style={{ marginBlockStart: 200 }}>
+				<button type="button">Elsewhere</button>
+			</div>
+			<Popover
+				aria-label="Time ranges"
+				open={isOpen}
+				anchor={field}
+				side="bottom"
+				align="start"
+				finalFocus={finalFocus ?? run}
+				onClose={onClose}
+			>
+				<button type="button" tabIndex={-1} onClick={() => run.current?.focus()}>
+					Go to Run
+				</button>
+				<button type="button" onClick={() => setIsOpen(false)}>
+					Pick
+				</button>
+			</Popover>
+		</>
+	);
+}
+
 function popup(): HTMLElement | null {
 	return screen.queryByRole('dialog', { name: 'Time ranges' });
 }
@@ -301,43 +360,71 @@ describe('Popover with open', () => {
 		expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
 	});
 
-	it('returns the focus to `finalFocus` on a pick, after a focus that left was refused', async () => {
-		function Refusing(): JSX.Element {
-			const [isOpen, setIsOpen] = useState(true);
-			const field = useRef<HTMLInputElement>(null);
-
-			return (
-				<>
-					<input ref={field} aria-label="Time range" />
-					<button type="button">Elsewhere</button>
-					<Popover
-						aria-label="Time ranges"
-						open={isOpen}
-						anchor={field}
-						side="bottom"
-						align="start"
-						finalFocus={field}
-						onClose={() => {}}
-					>
-						<button type="button" onClick={() => setIsOpen(false)}>
-							Last hour
-						</button>
-					</Popover>
-				</>
-			);
-		}
-		render(<Refusing />);
-		const option = await screen.findByRole('button', { name: 'Last hour' });
+	it.each([
+		['a focus that left', () => act(() => screen.getByRole('button', { name: 'Run' }).focus())],
+		['Tab', () => browserUser.tab()],
+	])('returns the focus to `finalFocus` on a pick, after %s was refused', async (_, leave) => {
+		const onClose = vi.fn();
+		render(<Search onClose={onClose} />);
+		const option = await screen.findByRole('button', { name: 'Pick' });
 		await waitFor(() => expect(option).toHaveFocus());
-		act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
-		await settle();
+		await leave();
+		await waitFor(() => expect(onClose).toHaveBeenCalledExactlyOnceWith('focus-out'));
 		act(() => option.focus());
 
 		await browserUser.keyboard('{Enter}');
 
 		await waitFor(() => expect(popup()).toBeNull());
-		await waitFor(() => expect(screen.getByRole('textbox', { name: 'Time range' })).toHaveFocus());
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Run' })).toHaveFocus());
 	});
+
+	it('returns the focus to `finalFocus` when the field closes it, after a focus that left was refused', async () => {
+		const onClose = vi.fn();
+		render(<Search onClose={onClose} />);
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Pick' })).toHaveFocus());
+		await browserUser.keyboard('a');
+		act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
+		await waitFor(() => expect(onClose).toHaveBeenCalledExactlyOnceWith('focus-out'));
+		act(() => screen.getByRole('searchbox', { name: 'Search' }).focus());
+
+		await browserUser.keyboard('{Enter}');
+
+		await waitFor(() => expect(popup()).toBeNull());
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Run' })).toHaveFocus());
+	});
+
+	it('forgets how a refused press asked, once the focus is back in the field', async () => {
+		const finalFocus = vi.fn(() => false);
+		const onClose = vi.fn();
+		render(<Search onClose={onClose} finalFocus={finalFocus} />);
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Pick' })).toHaveFocus());
+		await browserUser.click(screen.getByRole('button', { name: 'Elsewhere' }));
+		expect(onClose).toHaveBeenCalledExactlyOnceWith('outside-press');
+		act(() => screen.getByRole('searchbox', { name: 'Search' }).focus());
+
+		await browserUser.keyboard('{Enter}');
+
+		await waitFor(() => expect(finalFocus).toHaveBeenCalledOnce());
+		expect(finalFocus).not.toHaveBeenCalledWith('mouse');
+	});
+
+	it.each([
+		['a ref', true],
+		['its default', false],
+	])(
+		'does not pull the focus back after Tab, with `finalFocus` as %s',
+		async (_, returnsToField) => {
+			render(<TimeRange returnsToField={returnsToField} focus={{ initialFocus: false }} />);
+			await openFromField();
+			act(() => screen.getByRole('button', { name: 'Last hour' }).focus());
+
+			await browserUser.tab();
+
+			await waitFor(() => expect(popup()).toBeNull());
+			await settle();
+			expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+		},
+	);
 
 	it.each([
 		['keyboard', 'Escape'],
