@@ -60,6 +60,16 @@ function SuggestedField({
 
 type LayerProps = { onClose: (reason: string) => void; children: ReactNode };
 
+type EditProps = LayerProps & { open: boolean; container: HTMLElement | null };
+
+function EditDialog(props: EditProps): JSX.Element {
+	return <Dialog title="Edit link" {...props} />;
+}
+
+function EditDrawer(props: EditProps): JSX.Element {
+	return <Drawer type="task" title="Edit link" {...props} />;
+}
+
 function InDialog({ onClose, children }: LayerProps): JSX.Element {
 	return (
 		<Dialog open title="Add link" onClose={onClose}>
@@ -324,6 +334,56 @@ describe('Popover and Escape in the element it hangs from', () => {
 
 		await waitForSuggestionsClosed();
 		expect(finalFocus).toHaveBeenCalledExactlyOnceWith('keyboard');
+	});
+
+	it.each([
+		['a Dialog', EditDialog],
+		['a Drawer', EditDrawer],
+	])('closes %s in front of a popover shown at the region that holds both', async (_, Panel) => {
+		const onClose = vi.fn();
+		function Region(): JSX.Element {
+			const behind = usePopoverHandle();
+			const [region, setRegion] = useState<HTMLElement | null>(null);
+			const [open, setOpen] = useState(false);
+
+			return (
+				<div ref={setRegion}>
+					<button type="button" onClick={() => region && behind.showAt(region)}>
+						Show
+					</button>
+					<Popover side="bottom" align="start" handle={behind} aria-label="Behind">
+						<button type="button" onClick={() => setOpen(true)}>
+							Edit
+						</button>
+					</Popover>
+					<Panel
+						container={region}
+						open={open}
+						onClose={(reason) => {
+							onClose(reason);
+							setOpen(false);
+						}}
+					>
+						<SuggestedField />
+					</Panel>
+				</div>
+			);
+		}
+		render(<Region />);
+		await browserUser.click(screen.getByRole('button', { name: 'Show' }));
+		await browserUser.click(await screen.findByRole('button', { name: 'Edit' }));
+		await waitFor(() => expect(screen.getByRole('dialog', { name: 'Edit link' })).toHaveFocus());
+		await openSuggestions();
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitForSuggestionsClosed();
+		expect(onClose).not.toHaveBeenCalled();
+
+		await browserUser.keyboard('{Escape}');
+
+		expect(onClose).toHaveBeenCalledExactlyOnceWith('escape-key');
+		expect(screen.getByRole('dialog', { name: 'Behind', hidden: true })).toBeInTheDocument();
 	});
 
 	it('closes a popover opened from the popup first, in a Dialog too', async () => {

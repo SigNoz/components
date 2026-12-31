@@ -5,6 +5,9 @@ import { isEventInsideAnchor, type PopupAnchorTarget } from './popup-handle.js';
 // `Drawer` or outer popover the field is in, which is asked to close before the popover hears the
 // key. Open popovers are kept here, for a layer to tell that the key is not its own.
 
+const PANEL =
+	'[data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="drawer-popup"]';
+
 type OpenPopover = {
 	target: PopupAnchorTarget | null;
 	popup: RefObject<HTMLElement | null>;
@@ -35,8 +38,8 @@ const claimsByEvent = new WeakMap<Event, OpenPopover[]>();
 
 /**
  * The popovers `event` belongs to: the ones shown at an element the key was pressed in. A rectangle
- * or a point has no inside, so no key comes from it. An open popup between that element and the key
- * is in front of it, and closes on the key by itself.
+ * or a point has no inside, so no key comes from it. An open popup or panel between that element and
+ * the key is in front of the popover, and closes on the key by itself.
  */
 function popoversClaiming(event: Event): OpenPopover[] {
 	const known = claimsByEvent.get(event);
@@ -45,14 +48,18 @@ function popoversClaiming(event: Event): OpenPopover[] {
 		return known;
 	}
 
-	const popups = [...openPopovers]
+	const inFront = [...openPopovers]
 		.map(({ popup }) => popup.current)
 		.filter((popup) => popup?.contains(event.target as Node));
+
+	if (event.target instanceof Element) {
+		inFront.push(event.target.closest<HTMLElement>(PANEL));
+	}
 
 	const claims = [...openPopovers].filter(
 		({ target }) =>
 			isEventInsideAnchor(target, event.target) &&
-			!popups.some((popup) => isEventInsideAnchor(target, popup?.parentNode)),
+			!inFront.some((layer) => isEventInsideAnchor(target, layer?.parentNode)),
 	);
 
 	claimsByEvent.set(event, claims);
