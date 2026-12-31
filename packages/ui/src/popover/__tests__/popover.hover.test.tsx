@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent as browserUser, cdp } from 'vitest/browser';
 import { Popover } from '../popover.js';
 import { usePopoverHandle } from '../use-popover-handle.js';
@@ -87,7 +87,14 @@ describe('Popover hover mode', () => {
 	});
 });
 
-function OwnTrigger({ isLink }: { isLink: boolean }): ReactElement {
+/** Long enough for a popup that closed under the resting pointer to open again. */
+async function waitPastAReopening(): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve, 100));
+}
+
+type SwappingProps = { isLink: boolean; onOpenChange?: (open: boolean) => void };
+
+function OwnTrigger({ isLink, onOpenChange }: SwappingProps): ReactElement {
 	return (
 		<Popover
 			nativeButton={!isLink}
@@ -96,18 +103,25 @@ function OwnTrigger({ isLink }: { isLink: boolean }): ReactElement {
 			side="bottom"
 			align="center"
 			trigger={isLink ? <a href="#usage">Usage</a> : <button type="button">Usage</button>}
+			onOpenChange={(open) => onOpenChange?.(open)}
 		>
 			<p>Usage breakdown</p>
 		</Popover>
 	);
 }
 
-function HandleTrigger({ isLink }: { isLink: boolean }): ReactElement {
+function HandleTrigger({ isLink, onOpenChange }: SwappingProps): ReactElement {
 	const handle = usePopoverHandle<string>();
 
 	return (
 		<>
-			<Popover handle={handle} side="bottom" align="center" aria-label="Usage">
+			<Popover
+				handle={handle}
+				side="bottom"
+				align="center"
+				aria-label="Usage"
+				onOpenChange={(open) => onOpenChange?.(open)}
+			>
 				{(text) => <p>{text}</p>}
 			</Popover>
 			<Popover.Trigger
@@ -143,6 +157,19 @@ describe.each([
 
 		await browserUser.unhover(link);
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+	});
+
+	it('keeps an open popup open through the swap', async () => {
+		const onOpenChange = vi.fn();
+		const { rerender } = render(<Usage isLink={false} onOpenChange={onOpenChange} />);
+		await browserUser.hover(screen.getByRole('button', { name: 'Usage' }));
+		await screen.findByRole('dialog');
+
+		rerender(<Usage isLink onOpenChange={onOpenChange} />);
+		await waitPastAReopening();
+
+		expect(screen.getByRole('dialog')).toHaveTextContent('Usage breakdown');
+		expect(onOpenChange.mock.calls).toEqual([[true]]);
 	});
 
 	it('closes when the pointer leaves the new element of an open popover', async () => {
