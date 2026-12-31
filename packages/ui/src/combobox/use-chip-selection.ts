@@ -203,7 +203,7 @@ export type UseChipSelectionOptions = {
 	shownCount: number;
 	locked: readonly string[];
 	/**
-	 * False while read-only. Walking and copying still work.
+	 * False while read-only or disabled. Walking and copying still work while read-only.
 	 */
 	canRemove: boolean;
 	getText: (value: string) => string;
@@ -293,7 +293,11 @@ export function useChipSelection({
 		});
 	}
 
-	function remove(targets: readonly string[]): void {
+	/**
+	 * `from` is the selection the removal started on. A cut can finish late, after the user walked on
+	 * or left the chips: it is still reported, and moves them nowhere.
+	 */
+	function remove(targets: readonly string[], from: ChipSelection): void {
 		const removed = values.filter((value) => targets.includes(value) && !locked.includes(value));
 		const [first] = removed;
 
@@ -302,19 +306,25 @@ export function useChipSelection({
 			return;
 		}
 
-		const rest = values.filter((value) => !removed.includes(value));
+		if (current.guarded) {
+			const rest = values.filter((value) => !removed.includes(value));
+			const previous = rest[Math.max(0, values.indexOf(first) - 1)] ?? null;
+			const name = removed.length === 1 ? getText(first) : countValues(removed.length);
+			const hasWalkedOn = selection !== from && active !== undefined && !removed.includes(active);
 
-		setState({
-			selection,
-			announcement: '',
-			values: [...values],
-			removal: {
-				removed,
-				next: rest[Math.max(0, values.indexOf(first) - 1)] ?? null,
-				announcement: `${removed.length === 1 ? getText(first) : countValues(removed.length)} removed`,
-			},
-			guarded: true,
-		});
+			setState({
+				selection,
+				announcement: '',
+				values: [...values],
+				removal: {
+					removed,
+					next: hasWalkedOn ? active : previous,
+					announcement: `${name} removed`,
+				},
+				guarded: true,
+			});
+		}
+
 		onRemove(removed);
 	}
 
@@ -331,9 +341,9 @@ export function useChipSelection({
 		return isCut || hasPageSelection(trigger) ? [] : values;
 	}
 
-	function finishCopy(copied: readonly string[], isCut: boolean): void {
+	function finishCopy(copied: readonly string[], isCut: boolean, from: ChipSelection): void {
 		if (isCut && canRemove && copied.some((value) => !locked.includes(value))) {
-			remove(copied);
+			remove(copied, from);
 			return;
 		}
 
@@ -361,7 +371,7 @@ export function useChipSelection({
 		if (copied.length > 0 && clipboardData) {
 			event.preventDefault();
 			clipboardData.setData('text/plain', formatCopiedValues(copied));
-			finishCopy(copied, isCut);
+			finishCopy(copied, isCut, selection);
 		}
 	}
 
@@ -384,7 +394,7 @@ export function useChipSelection({
 
 			clipboardPressRef.current = 'fallback';
 			clipboard.writeText(formatCopiedValues(copied)).then(
-				() => finishCopyRef.current(copied, isCut),
+				() => finishCopyRef.current(copied, isCut, selection),
 				// Refused by the browser: nothing was copied, so nothing is removed or announced.
 				() => {
 					clipboardPressRef.current = 'answered';
@@ -402,7 +412,7 @@ export function useChipSelection({
 		}
 
 		if (targets.some((value) => !locked.includes(value))) {
-			remove(targets);
+			remove(targets, selection);
 		} else if (!isRepeat) {
 			const name = targets.length === 1 ? getText(first) : countValues(targets.length);
 			announce(`${name} cannot be removed`);

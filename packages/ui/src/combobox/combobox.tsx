@@ -754,7 +754,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			values: selectedValues,
 			shownCount: valuesWithChip(selectedValues, maxDisplayedPills).length,
 			locked,
-			canRemove: !readOnly,
+			canRemove: !isInert,
 			getText: (entry) => selectedValueText(entry, options),
 			onRemove: removeValues,
 		});

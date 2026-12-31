@@ -636,6 +636,75 @@ describe('Combobox chips, clipboard', () => {
 			expect(clipboard('copy')).toBe('checkout, cart, billing, shipping, search');
 		});
 
+		describe('when the clipboard answers late', () => {
+			async function cutLate(
+				onChange: () => void,
+			): Promise<{ answer: () => Promise<void>; disable: () => void }> {
+				let resolve = (): void => {};
+				const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockReturnValue(
+					new Promise((done) => {
+						resolve = done;
+					}),
+				);
+				const { rerender } = render(<Harness allowClear onChange={onChange} />);
+				await press('{Shift>}{ArrowLeft>2/}{/Shift}{Control>}x{/Control}');
+				await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+
+				return {
+					answer: () => act(async () => resolve()),
+					disable: () => rerender(<Harness allowClear disabled onChange={onChange} />),
+				};
+			}
+
+			it('cuts after the user left the field, and makes no chip active', async () => {
+				const onChange = vi.fn();
+				const { answer } = await cutLate(onChange);
+				await userEvent.tab();
+				expect(trigger()).not.toHaveFocus();
+				await answer();
+
+				expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing']]]);
+				expect(activeChips()).toEqual([]);
+
+				await press('{Backspace}');
+				expect(onChange).toHaveBeenLastCalledWith([]);
+			});
+
+			it('cuts after the user opened the popup, and makes no chip active', async () => {
+				const onChange = vi.fn();
+				const { answer } = await cutLate(onChange);
+				await press('{ArrowDown}');
+				await waitFor(() => expect(searchInput()).toHaveFocus());
+				await answer();
+
+				expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing']]]);
+				await userEvent.keyboard('{Escape}');
+				await waitFor(() => expect(trigger()).toHaveFocus());
+				expect(activeChips()).toEqual([]);
+			});
+
+			it('cuts after the user walked on, and stays on the chip they reached', async () => {
+				const onChange = vi.fn();
+				const { answer } = await cutLate(onChange);
+				await press('{Home}');
+				await answer();
+
+				expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing']]]);
+				expect(activeChips()).toEqual(['checkout']);
+				expect(announcement()).toBe('2 values removed');
+			});
+
+			it('removes nothing from a field disabled meanwhile', async () => {
+				const onChange = vi.fn();
+				const { answer, disable } = await cutLate(onChange);
+				disable();
+				await answer();
+
+				expect(onChange).not.toHaveBeenCalled();
+				expect(announcement()).toBe('2 values copied');
+			});
+		});
+
 		it('removes nothing when the browser refuses', async () => {
 			const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error());
 			const onChange = vi.fn();
