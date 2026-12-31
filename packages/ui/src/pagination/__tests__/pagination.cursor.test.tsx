@@ -96,13 +96,24 @@ describe('Pagination.Cursor', () => {
 		expect(positionOf('p-total')).toBe('Page 4');
 	});
 
-	it('renders page 1 for a page below it and calls onPageChange once', () => {
+	it.each([
+		['page 1 for a page below it', 0, 1],
+		['the whole page of a fraction', 2.5, 2],
+	])('renders %s and calls onPageChange once', (_name, current, page) => {
 		const onPageChange = vi.fn();
-		render(<Pagination.Cursor hasNextPage current={0} onPageChange={onPageChange} testId="p" />);
+		render(
+			<Pagination.Cursor
+				hasNextPage
+				current={current}
+				pageSize={25}
+				onPageChange={onPageChange}
+				testId="p"
+			/>,
+		);
 
-		expect(positionOf('p-total')).toBe('Page 1');
+		expect(positionOf('p-total')).toBe(`Page ${page}`);
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(1, 10);
+		expect(onPageChange).toHaveBeenCalledWith(page, 25);
 	});
 
 	it('always renders, even on page 1 with no next page', () => {

@@ -81,7 +81,7 @@ export const Cursor: StoryObj<typeof Pagination.Cursor> = {
 		onPageChange: {
 			control: false,
 			description:
-				'Called with the new page, and the page size it counts in, when the user presses Previous or Next. A new page size calls it once with `1` and the new size, after `onPageSizeChange`.',
+				'Called with the new page, and the page size it counts in, when the user presses Previous or Next, and when the component moves a `current` below 1, or one that is not a whole number, to a valid page. A new page size calls it once with `1` and the new size, after `onPageSizeChange`.',
 			table: { category: 'Events', type: { summary: '(page: number, pageSize: number) => void' } },
 		},
 	},
