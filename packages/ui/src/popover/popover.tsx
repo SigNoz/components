@@ -119,7 +119,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 		const isSwapping = typeof children === 'function';
 		const hasContent = isSwapping || hasRenderableContent(children);
 
-		const { onKeyDownCapture, yieldEscape } = useOpenAnchor(
+		const { onKeyDownCapture, escapeRef, yieldEscape } = useOpenAnchor(
 			handleState.anchor,
 			popupElement,
 			isOpen && hasContent,
@@ -222,6 +222,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 										viewport={isSwapping}
 										shared={fromTrigger}
 										{...props}
+										escapeRef={escapeRef}
 										onKeyDownCapture={onKeyDownCapture}
 									>
 										{content}

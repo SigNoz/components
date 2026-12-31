@@ -262,6 +262,118 @@ describe('Popover and Escape in the element it hangs from', () => {
 		expect(onKeyDown).toHaveBeenCalledOnce();
 	});
 
+	it.each([
+		['accepts', false],
+		['refuses', true],
+	])('keeps the key from what is around the Dialog when the popover %s it', async (_, refuses) => {
+		const onRowKeyDown = vi.fn();
+		const onDocumentKeyDown = vi.fn();
+		const onReason = vi.fn();
+		const onClose = vi.fn();
+		render(
+			<div role="presentation" onKeyDown={onRowKeyDown}>
+				<InDialog onClose={onClose}>
+					<SuggestedField refuses={refuses} onReason={onReason} />
+				</InDialog>
+			</div>,
+		);
+		await openSuggestions();
+		document.addEventListener('keydown', onDocumentKeyDown);
+
+		try {
+			await browserUser.keyboard('{Escape}');
+		} finally {
+			document.removeEventListener('keydown', onDocumentKeyDown);
+		}
+
+		expect(onReason).toHaveBeenCalledExactlyOnceWith('escape-key');
+		expect(onRowKeyDown).not.toHaveBeenCalled();
+		expect(onDocumentKeyDown).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it('tells finalFocus that the keyboard closed it', async () => {
+		const finalFocus = vi.fn(() => false as const);
+		function Field(): JSX.Element {
+			const suggestions = usePopoverHandle();
+
+			return (
+				<>
+					<input aria-label="URL" onFocus={(event) => suggestions.showAt(event.currentTarget)} />
+					<Popover
+						side="bottom"
+						align="start"
+						handle={suggestions}
+						initialFocus={false}
+						finalFocus={finalFocus}
+						aria-label="Variables"
+					>
+						<p>service.name</p>
+					</Popover>
+				</>
+			);
+		}
+		render(
+			<InDialog onClose={() => {}}>
+				<Field />
+			</InDialog>,
+		);
+		await openSuggestions();
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitForSuggestionsClosed();
+		expect(finalFocus).toHaveBeenCalledExactlyOnceWith('keyboard');
+	});
+
+	it('closes a popover opened from the popup first, in a Dialog too', async () => {
+		const onClose = vi.fn();
+		function Suggestions(): JSX.Element {
+			const suggestions = usePopoverHandle();
+
+			return (
+				<>
+					<input aria-label="URL" onFocus={(event) => suggestions.showAt(event.currentTarget)} />
+					<Popover
+						side="bottom"
+						align="start"
+						handle={suggestions}
+						initialFocus={false}
+						finalFocus={false}
+						aria-label="Variables"
+					>
+						<Popover
+							nativeButton
+							openOnHover
+							delay={0}
+							initialFocus={false}
+							side="right"
+							align="start"
+							aria-label="Details"
+							trigger={<button type="button">service.name</button>}
+						>
+							<p>The name of the service</p>
+						</Popover>
+					</Popover>
+				</>
+			);
+		}
+		render(
+			<InDialog onClose={onClose}>
+				<Suggestions />
+			</InDialog>,
+		);
+		await openSuggestions();
+		await browserUser.hover(screen.getByRole('button', { name: 'service.name' }));
+		await screen.findByRole('dialog', { name: 'Details' });
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Details' })).toBeNull());
+		expect(screen.getByRole('dialog', { name: 'Variables' })).toBeVisible();
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
 	it('closes the Dialog when the focus is elsewhere in it', async () => {
 		const onClose = vi.fn();
 		render(

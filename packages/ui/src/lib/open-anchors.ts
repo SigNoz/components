@@ -1,11 +1,19 @@
-import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
+import { type KeyboardEvent, type Ref, type RefObject, useEffect, useRef } from 'react';
 import { isEventInsideAnchor, type PopupAnchorTarget } from './popup-handle.js';
 
 // A popover shown at a field leaves the focus in that field, so `Escape` starts in the `Dialog`,
 // `Drawer` or outer popover the field is in, which is asked to close before the popover hears the
 // key. Open popovers are kept here, for a layer to tell that the key is not its own.
 
-type OpenPopover = { target: PopupAnchorTarget | null; popup: RefObject<HTMLElement | null> };
+type OpenPopover = {
+	target: PopupAnchorTarget | null;
+	popup: RefObject<HTMLElement | null>;
+	/**
+	 * Asks the popover to close on a key it does not hear itself, once per key. Returns `false` when
+	 * a popup opened from it is in front, which closes first.
+	 */
+	requestClose: (event: Event) => boolean;
+};
 
 type CloseDetails = {
 	reason: string;
@@ -13,6 +21,11 @@ type CloseDetails = {
 	cancel: () => void;
 	allowPropagation: () => void;
 };
+
+/**
+ * @access private
+ */
+export type PopupKeyDown = ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined;
 
 const openPopovers = new Set<OpenPopover>();
 
@@ -35,6 +48,7 @@ function popoversClaiming(event: Event): OpenPopover[] {
 	const popups = [...openPopovers]
 		.map(({ popup }) => popup.current)
 		.filter((popup) => popup?.contains(event.target as Node));
+
 	const claims = [...openPopovers].filter(
 		({ target }) =>
 			isEventInsideAnchor(target, event.target) &&
@@ -46,10 +60,19 @@ function popoversClaiming(event: Event): OpenPopover[] {
 	return claims;
 }
 
-function letThrough(details: CloseDetails): void {
+/**
+ * Refuses a close and asks `popovers` instead. The key stops at the layer that refused, so nothing
+ * around it, such as a table row that cancels its edit on `Escape`, acts on it as well.
+ */
+function handOver(details: CloseDetails, popovers: OpenPopover[]): void {
 	details.cancel();
-	// Base UI stops the key otherwise, and the popover it belongs to listens on `document`.
-	details.allowPropagation();
+
+	const taken = popovers.map((popover) => popover.requestClose(details.event));
+
+	if (taken.includes(false)) {
+		// Base UI stops the key otherwise, and the popup in front listens on `document`.
+		details.allowPropagation();
+	}
 }
 
 /**
@@ -59,11 +82,17 @@ function letThrough(details: CloseDetails): void {
  * @access private
  */
 export function yieldEscapeToPopover(details: CloseDetails): boolean {
-	if (details.reason !== 'escape-key' || popoversClaiming(details.event).length === 0) {
+	if (details.reason !== 'escape-key') {
 		return false;
 	}
 
-	letThrough(details);
+	const claims = popoversClaiming(details.event);
+
+	if (claims.length === 0) {
+		return false;
+	}
+
+	handOver(details, claims);
 
 	return true;
 }
@@ -71,7 +100,8 @@ export function yieldEscapeToPopover(details: CloseDetails): boolean {
 /**
  * Registers a popover while it is open. `yieldEscape` is `yieldEscapeToPopover` for the popover
  * itself, which gives up a key pressed in its popup, or in a `Dialog` declared there, to another
- * popover and never to itself.
+ * popover and never to itself. `escapeRef` takes the `onKeyDown` Base UI gives the popup, which is
+ * its way to close on the key.
  *
  * @access private
  */
@@ -81,17 +111,37 @@ export function useOpenAnchor(
 	open: boolean,
 ): {
 	onKeyDownCapture: (event: KeyboardEvent) => void;
+	escapeRef: Ref<PopupKeyDown>;
 	yieldEscape: (details: CloseDetails) => boolean;
 } {
 	// React hands the popup the keys of what is declared in it, wherever that is in the document.
 	const lastKeyInside = useRef<Event | null>(null);
+	// The key this popover was last asked to close on, which may still reach it on `document`.
+	const lastEscape = useRef<Event | null>(null);
+	const escapeRef = useRef<PopupKeyDown>(undefined);
 
 	useEffect(() => {
 		if (!open) {
 			return;
 		}
 
-		const popover = { target, popup };
+		const popover: OpenPopover = {
+			target,
+			popup,
+			requestClose: (event) => {
+				if (lastEscape.current !== event) {
+					// The popup is not on the path of the key, so it is given the parts Base UI reads.
+					escapeRef.current?.({
+						key: 'Escape',
+						nativeEvent: event,
+						preventDefault: () => event.preventDefault(),
+						stopPropagation: () => {},
+					} as KeyboardEvent<HTMLDivElement>);
+				}
+
+				return lastEscape.current === event;
+			},
+		};
 		openPopovers.add(popover);
 
 		return () => {
@@ -103,22 +153,28 @@ export function useOpenAnchor(
 		onKeyDownCapture: (event) => {
 			lastKeyInside.current = event.nativeEvent;
 		},
+		escapeRef,
 		yieldEscape: (details) => {
 			if (details.reason !== 'escape-key') {
 				return false;
 			}
 
-			// Read even for a key from elsewhere: this popover may be the one that closes on it.
-			const claims = popoversClaiming(details.event);
+			if (lastEscape.current === details.event) {
+				details.cancel();
 
-			if (
-				lastKeyInside.current !== details.event ||
-				!claims.some((claim) => claim.popup !== popup)
-			) {
+				return true;
+			}
+
+			lastEscape.current = details.event;
+
+			// Read even for a key from elsewhere: this popover may be the one that closes on it.
+			const others = popoversClaiming(details.event).filter((claim) => claim.popup !== popup);
+
+			if (lastKeyInside.current !== details.event || others.length === 0) {
 				return false;
 			}
 
-			letThrough(details);
+			handOver(details, others);
 
 			return true;
 		},

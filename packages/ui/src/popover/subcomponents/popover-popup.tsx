@@ -3,9 +3,13 @@ import {
 	type AriaAttributes,
 	type CSSProperties,
 	forwardRef,
+	type HTMLAttributes,
 	type KeyboardEvent,
 	type ReactNode,
+	type Ref,
+	useImperativeHandle,
 } from 'react';
+import type { PopupKeyDown } from '../../lib/open-anchors.js';
 import { partTestId } from '../../lib/utils.js';
 import styles from '../popover.module.scss';
 import type { PopoverProps } from '../types.js';
@@ -32,8 +36,22 @@ export type PopoverPopupProps = {
 	 */
 	shared: boolean;
 	onKeyDownCapture: (event: KeyboardEvent) => void;
+	escapeRef: Ref<PopupKeyDown>;
 	children: ReactNode;
 } & AriaAttributes & { [key: `data-${string}`]: unknown };
+
+/**
+ * The element of the popup. Base UI closes a popover from the `onKeyDown` it passes here, which
+ * `escapeRef` hands out for an `Escape` pressed outside the popup.
+ */
+const PopupElement = forwardRef<
+	HTMLDivElement,
+	HTMLAttributes<HTMLDivElement> & { escapeRef: Ref<PopupKeyDown> }
+>(function PopupElement({ escapeRef, ...props }, ref) {
+	useImperativeHandle(escapeRef, () => props.onKeyDown, [props.onKeyDown]);
+
+	return <div ref={ref} {...props} />;
+});
 
 /**
  * The popup shell: surface, border, radius, shadow and zero padding. The content slot owns all
@@ -52,6 +70,7 @@ export const PopoverPopup = forwardRef<HTMLDivElement, PopoverPopupProps>(functi
 		preview,
 		viewport,
 		shared,
+		escapeRef,
 		children,
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledBy,
@@ -62,6 +81,7 @@ export const PopoverPopup = forwardRef<HTMLDivElement, PopoverPopupProps>(functi
 	return (
 		<PopoverPrimitive.Popup
 			ref={ref}
+			render={<PopupElement escapeRef={escapeRef} />}
 			id={popupId}
 			// A card describes its trigger and takes no focus, so the focus stays where the reader put
 			// it, on the way in and out.
