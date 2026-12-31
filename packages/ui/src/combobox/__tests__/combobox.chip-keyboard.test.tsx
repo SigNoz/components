@@ -596,6 +596,20 @@ describe('Combobox chips, clipboard', () => {
 			expect(writeText).toHaveBeenCalledTimes(2);
 		});
 
+		it('reads them off a key that types a vowel sign', async () => {
+			vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+			const onChange = vi.fn();
+			render(<Harness onChange={onChange} />);
+			focusTrigger();
+
+			// The Hindi layout.
+			fireEvent.keyDown(trigger(), { key: '\u094b', code: 'KeyA', ctrlKey: true });
+			expect(selectedChips()).toEqual(FIVE);
+
+			fireEvent.keyDown(trigger(), { key: '\u0902', code: 'KeyX', ctrlKey: true });
+			await waitFor(() => expect(onChange.mock.calls).toEqual([[[]]]));
+		});
+
 		it('takes the letter of a Latin layout over the place of the key', () => {
 			render(<Harness />);
 			focusTrigger();

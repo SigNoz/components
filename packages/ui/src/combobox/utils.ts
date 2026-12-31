@@ -273,12 +273,13 @@ export function hasSameOrderedValues(left: readonly string[], right: readonly st
 
 /**
  * The letter of a shortcut, in lower case: the one the layout types or, on a layout with no Latin
- * letters, the one printed on the key, as the browser reads its own shortcuts.
+ * letters, the one printed on the key, as the browser reads its own shortcuts. A key can also type a
+ * mark, such as a vowel sign of Hindi.
  *
  * @access private
  */
 export function shortcutLetter({ key, code }: { key: string; code: string }): string {
-	const isOtherScript = /^\p{L}$/u.test(key) && !/^\p{Script=Latin}$/u.test(key);
+	const isOtherScript = /^[\p{L}\p{M}]$/u.test(key) && !/^\p{Script=Latin}$/u.test(key);
 
 	return (isOtherScript ? code.replace(/^Key/, '') : key).toLowerCase();
 }
