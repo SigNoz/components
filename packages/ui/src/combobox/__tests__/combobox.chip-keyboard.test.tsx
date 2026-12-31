@@ -404,6 +404,18 @@ describe('Combobox chips, removing', () => {
 		expect(onChange).toHaveBeenLastCalledWith([]);
 	});
 
+	it('keeps removing chips after a switch to another window and back', async () => {
+		const onChange = vi.fn();
+		render(<Harness allowClear onChange={onChange} />);
+		await press('{ArrowLeft}{Backspace}');
+		// The window loses the focus, and the trigger stays the active element.
+		fireEvent.blur(trigger());
+		await press('{Backspace}');
+
+		expect(onChange).toHaveBeenLastCalledWith(['checkout', 'cart', 'billing']);
+		expect(activeChips()).toEqual(['billing']);
+	});
+
 	it('picks up again once a late parent applies the change', async () => {
 		render(<Harness answers="late" />);
 		await press('{ArrowLeft}{Backspace}');

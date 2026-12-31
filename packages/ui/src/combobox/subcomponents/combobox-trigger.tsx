@@ -185,7 +185,12 @@ export const ComboboxTrigger = forwardRef<HTMLElement, ComboboxTriggerProps>(
 				onCopy={onCopy}
 				onCut={onCut}
 				onPointerDown={onChipsLeave}
-				onBlur={onChipsLeave}
+				onBlur={(event) => {
+					// A switch to another window blurs the trigger too, and leaves it the active element.
+					if (event.currentTarget.ownerDocument.activeElement !== event.currentTarget) {
+						onChipsLeave();
+					}
+				}}
 				{...(testId === undefined ? {} : { 'data-testid': testId })}
 			>
 				{prefix !== undefined && (
