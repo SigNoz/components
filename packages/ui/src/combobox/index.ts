@@ -28,12 +28,12 @@
  * | `--combobox-chip-letter-spacing` | `var(--label-small-400-letter-spacing)` |
  * | `--combobox-chip-line-height` | `var(--label-small-400-line-height)` |
  * | `--combobox-chip-min-inline-size` | `0` |
- * | `--combobox-chip-overflow-flex-shrink` | `0` |
  * | `--combobox-chip-overflow-item-overflow` | `visible` |
  * | `--combobox-chip-overflow-item-overflow-wrap` | `anywhere` |
  * | `--combobox-chip-overflow-item-text-overflow` | `clip` |
  * | `--combobox-chip-overflow-item-white-space` | `normal` |
  * | `--combobox-chip-overflow-max-lines` | `none` |
+ * | `--combobox-chip-overflow-single-line-flex-shrink` | `0` |
  * | `--combobox-chip-padding-inline` | `var(--spacing-3)` |
  * | `--combobox-chip-remove-align-items` | `center` |
  * | `--combobox-chip-remove-background-color` | `transparent` |

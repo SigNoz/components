@@ -263,7 +263,7 @@
 }
 
 .combobox__chips[data-single-line] > .combobox__chip-overflow {
-  flex-shrink: var(--combobox-chip-overflow-flex-shrink, 0);
+  flex-shrink: var(--combobox-chip-overflow-single-line-flex-shrink, 0);
 }
 
 // The tooltip clamps at six lines, which cuts names that wrap. The list is short already, so the
