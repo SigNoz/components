@@ -22,8 +22,12 @@ export function useCaretToken({
 	token: AutocompleteTokenType | null;
 	caret: number;
 	/**
-	 * Reads the caret again, and returns the token the input shows now. It can be ahead of `token`,
-	 * which follows on the next render.
+	 * The token the input shows now. The browser may have moved the caret, and React not told yet.
+	 */
+	readToken: () => AutocompleteTokenType | null;
+	/**
+	 * Reads the caret again, and returns `readToken()`. It can be ahead of `token`, which follows on
+	 * the next render.
 	 */
 	syncCaret: () => AutocompleteTokenType | null;
 } {
@@ -31,22 +35,38 @@ export function useCaretToken({
 	const token =
 		getToken === undefined || selection === null ? null : selectedToken(getToken, text, selection);
 
-	function syncCaret(): AutocompleteTokenType | null {
+	function readSelection(): AutocompleteTokenType | null {
 		const input = inputRef.current;
 
-		if (getToken === undefined || input === null) {
+		if (input === null) {
 			return null;
 		}
 
 		const start = input.selectionStart ?? input.value.length;
-		const end = input.selectionEnd ?? start;
 
-		setSelection((previous) =>
-			previous?.start === start && previous.end === end ? previous : { start, end },
-		);
-
-		return selectedToken(getToken, input.value, { start, end });
+		return { start, end: input.selectionEnd ?? start };
 	}
 
-	return { token, caret: selection?.start ?? 0, syncCaret };
+	function readToken(): AutocompleteTokenType | null {
+		const input = inputRef.current;
+		const current = readSelection();
+
+		return getToken === undefined || input === null || current === null
+			? null
+			: selectedToken(getToken, input.value, current);
+	}
+
+	function syncCaret(): AutocompleteTokenType | null {
+		const current = readSelection();
+
+		if (getToken !== undefined && current !== null) {
+			setSelection((previous) =>
+				previous?.start === current.start && previous.end === current.end ? previous : current,
+			);
+		}
+
+		return readToken();
+	}
+
+	return { token, caret: selection?.start ?? 0, readToken, syncCaret };
 }

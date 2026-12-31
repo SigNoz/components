@@ -21,6 +21,7 @@ import { AutocompletePopup } from './subcomponents/autocomplete-popup.js';
 import type {
 	AutocompleteOwnedAriaKeys,
 	AutocompleteProps,
+	AutocompleteTokenType,
 	ValidateAutocompleteProps,
 } from './types.js';
 import { useCaretToken } from './use-caret-token.js';
@@ -106,7 +107,7 @@ const AutocompleteImpl = forwardRef<
 		report(onAfterChange, next),
 	);
 
-	const { token, caret, syncCaret } = useCaretToken({ text, getToken, inputRef });
+	const { token, caret, readToken, syncCaret } = useCaretToken({ text, getToken, inputRef });
 	const hasToken = getToken !== undefined;
 	const isPressedRef = useRef(false);
 	/**
@@ -198,8 +199,24 @@ const AutocompleteImpl = forwardRef<
 		}
 	}, [text]);
 
+	/**
+	 * Not during a composition: the input is ahead of the text then, so its caret means nothing in it.
+	 * The change that ends the composition reads the caret.
+	 */
+	function showsText(): boolean {
+		return inputRef.current?.value === text;
+	}
+
+	/**
+	 * What a pick replaces. Read from the input: a press that starts on the text and ends on a row
+	 * picks before React reports the caret the press placed.
+	 */
+	function pickRange(): AutocompleteTokenType {
+		return (showsText() ? readToken() : null) ?? token ?? { start: 0, end: text.length };
+	}
+
 	function pick(value: string): void {
-		const picked = replaceToken(text, token ?? { start: 0, end: text.length }, value);
+		const picked = replaceToken(text, pickRange(), value);
 
 		pickedRef.current = picked;
 		// The commit reports the text the parent settled on, so the parent renders first.
@@ -246,10 +263,6 @@ const AutocompleteImpl = forwardRef<
 
 		const isOutsideToken = hasToken && syncCaret() === null;
 
-		if (isOutsideToken) {
-			close();
-		}
-
 		// Base UI opens the list on typed text only, not when the keystroke emptied the field.
 		if (isTyped && isEmptied && !isOutsideToken) {
 			setOpenState(true);
@@ -264,6 +277,7 @@ const AutocompleteImpl = forwardRef<
 		}
 
 		// React writes the parent's text back once the event is over, which moves the caret to the end.
+		// The token is judged after that: a parent that refused the keystroke kept the caret in it.
 		queueMicrotask(() => {
 			if (input !== null && input.value !== next) {
 				const position = caretAfterRewrite({
@@ -275,6 +289,10 @@ const AutocompleteImpl = forwardRef<
 
 				input.setSelectionRange(position, position);
 			}
+
+			if (hasToken && syncCaret() === null) {
+				close();
+			}
 		});
 	}
 
@@ -285,7 +303,9 @@ const AutocompleteImpl = forwardRef<
 
 		// The press comes before the caret it places, so with `getToken` the click opens instead.
 		const isOutsideToken =
-			hasToken && nextOpen && (eventDetails.reason === 'input-press' || syncCaret() === null);
+			hasToken &&
+			nextOpen &&
+			(eventDetails.reason === 'input-press' || (showsText() ? syncCaret() : readToken()) === null);
 
 		if (isInert || isTakenByCaller || isOutsideToken) {
 			eventDetails.cancel();
@@ -302,8 +322,7 @@ const AutocompleteImpl = forwardRef<
 	}
 
 	function handleSelect(): void {
-		// During a composition the input is ahead of the text. The change that ends it reads the caret.
-		if (!hasToken || inputRef.current?.value !== text) {
+		if (!hasToken || !showsText()) {
 			return;
 		}
 
@@ -424,6 +443,8 @@ const AutocompleteImpl = forwardRef<
 				ref={mergeRefs<HTMLInputElement>(ref, inputRef, rootRef, labelRef, setInputElement)}
 				onKeyDown={handleKeyDown}
 				onSelect={handleSelect}
+				// The last caret in a text the rows know. React reports none for one a script placed.
+				onCompositionStart={syncCaret}
 				onMouseDown={() => {
 					isPressedRef.current = true;
 				}}

@@ -1,7 +1,7 @@
 import { act, render, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { Autocomplete, type AutocompleteItemType, type AutocompleteTokenType } from '../index.js';
 import { expectClosed, field, highlightedRow, rowNames } from './autocomplete.test-utils.js';
 
@@ -42,20 +42,39 @@ async function placeCaret(start: number, end = start): Promise<void> {
 }
 
 /**
- * A press on the text at `caret`, measured with the font of the input.
+ * How far from the left edge of the input the caret is, measured with its font.
  */
-async function clickAt(caret: number): Promise<void> {
+function caretX(caret: number): number {
 	const input = field('Title');
 	const style = getComputedStyle(input);
 	const context = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
 	context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-	const x =
-		Number.parseFloat(style.paddingLeft) + context.measureText(input.value.slice(0, caret)).width;
+
+	return (
+		Number.parseFloat(style.paddingLeft) + context.measureText(input.value.slice(0, caret)).width
+	);
+}
+
+/**
+ * A press on the text at `caret`.
+ */
+async function clickAt(caret: number): Promise<void> {
+	const input = field('Title');
 
 	await userEvent.click(page.elementLocator(input), {
-		position: { x: Math.max(1, x), y: input.clientHeight / 2 },
+		position: { x: Math.max(1, caretX(caret)), y: input.clientHeight / 2 },
 	});
 	expect(input.selectionStart).toBe(caret);
+}
+
+/**
+ * For what `userEvent` has no call for.
+ */
+async function sendInput(method: string, params: object): Promise<void> {
+	await (cdp() as unknown as { send: (method: string, params: object) => Promise<unknown> }).send(
+		method,
+		params,
+	);
 }
 
 function expectCaret(caret: number): void {
@@ -231,6 +250,60 @@ describe('Autocomplete getToken, opening', () => {
 	});
 });
 
+describe('Autocomplete getToken, moving between tokens', () => {
+	it('keeps the list open when the parent refuses the keystroke that would end the token', async () => {
+		function Title() {
+			const [title, setTitle] = useState('');
+
+			return (
+				<Autocomplete
+					aria-label="Title"
+					items={VARIABLES}
+					getToken={variableToken}
+					value={title}
+					onChange={(next) => setTitle(next.replaceAll(' ', ''))}
+				/>
+			);
+		}
+
+		render(<Title />);
+
+		await placeCaret(0);
+		await userEvent.keyboard('$ser ');
+
+		expect(field('Title')).toHaveValue('$ser');
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'true');
+		expect(rowNames()).toEqual(['service', 'service.version']);
+	});
+
+	it('lists the rows of the token a composition is in', async () => {
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={variableToken}
+				defaultValue="$ $ser"
+			/>,
+		);
+
+		await placeCaret(1);
+		await sendInput('Input.imeSetComposition', {
+			text: 'reg',
+			selectionStart: 3,
+			selectionEnd: 3,
+		});
+		expect(field('Title')).toHaveValue('$reg $ser');
+		await waitFor(() => {
+			expect(rowNames()).toHaveLength(4);
+		});
+
+		await sendInput('Input.insertText', { text: 'reg' });
+		await waitFor(() => {
+			expect(rowNames()).toEqual(['region']);
+		});
+	});
+});
+
 describe('Autocomplete getToken, picking', () => {
 	it.each(['uncontrolled', 'controlled'])(
 		'replaces the token, the letters after the caret included, and puts the caret after it (%s)',
@@ -368,6 +441,57 @@ describe('Autocomplete getToken, picking', () => {
 			`${'NEW abcdef'.slice(0, caret)}$env${'NEW abcdef'.slice(caret)}`,
 		);
 		expectCaret(caret + '$env'.length);
+	});
+
+	it('picks where the caret went back to after the parent refused a keystroke', async () => {
+		function Url() {
+			const [url, setUrl] = useState('/orders?service=&page=1');
+
+			return (
+				<Autocomplete
+					aria-label="Title"
+					items={[{ type: 'item', value: '{{service}}', label: 'service' }]}
+					getToken={atCaret}
+					value={url}
+					onChange={(next) => setUrl(next.replaceAll(' ', ''))}
+				/>
+			);
+		}
+
+		render(<Url />);
+
+		await clickAt(16);
+		await userEvent.keyboard(' ');
+		expectCaret(16);
+		await userEvent.click(page.getByRole('option', { name: 'service' }));
+
+		expect(field('Title')).toHaveValue('/orders?service={{service}}&page=1');
+	});
+
+	it('picks where a press on the text started, when it ends on a row', async () => {
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={atCaret}
+				defaultValue="for all now"
+			/>,
+		);
+
+		await clickAt(4);
+		const input = field('Title').getBoundingClientRect();
+		const row = page.getByRole('option', { name: 'env' }).element().getBoundingClientRect();
+		const x = input.x + caretX(8);
+		const press = { x, y: input.y + input.height / 2, button: 'left', clickCount: 1 } as const;
+		const release = { ...press, y: row.y + row.height / 2 };
+
+		// React reports no selection until the button goes up.
+		await sendInput('Input.dispatchMouseEvent', { type: 'mousePressed', ...press });
+		expectCaret(8);
+		await sendInput('Input.dispatchMouseEvent', { type: 'mouseMoved', ...release, buttons: 1 });
+		await sendInput('Input.dispatchMouseEvent', { type: 'mouseReleased', ...release });
+
+		expect(field('Title')).toHaveValue('for all $envnow');
 	});
 
 	it('leaves the caret alone when the parent writes another text', async () => {
