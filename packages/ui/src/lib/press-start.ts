@@ -11,6 +11,15 @@ if (typeof document !== 'undefined') {
 }
 
 /**
+ * What the last press began on, or `null` before the first one.
+ *
+ * @access private
+ */
+export function lastPressTarget(): EventTarget | null {
+	return pressed;
+}
+
+/**
  * Where the press behind `event` began. A drag, such as one that selects the text of a field, ends
  * in a click on whatever holds both of its ends, which says nothing about where it started.
  *

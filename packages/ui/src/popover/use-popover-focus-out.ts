@@ -1,10 +1,11 @@
-import { type FocusEvent, useEffect, useRef } from 'react';
+import { type FocusEvent, type PointerEvent, useEffect, useRef } from 'react';
 import { isPointerModality } from '../lib/focus-modality.js';
 import {
 	isEventInsideAnchor,
 	type PopupAnchorSource,
 	resolveAnchorElement,
 } from '../lib/popup-handle.js';
+import { lastPressTarget } from '../lib/press-start.js';
 import { tabbableIn } from '../lib/tabbable.js';
 
 const FOCUS_GUARD = '[data-base-ui-focus-guard]';
@@ -13,6 +14,7 @@ const FOCUS_GUARD = '[data-base-ui-focus-guard]';
  * @access private
  */
 export type PopoverFocusOut = {
+	onPointerDownCapture: (event: PointerEvent) => void;
 	onFocus: () => void;
 	onBlur: (event: FocusEvent<HTMLElement>) => void;
 };
@@ -71,9 +73,10 @@ function tabTarget(
  *
  * Pass `undefined` while the popover is closed or is not the one to ask.
  *
- * A press moves the focus before its click lands, and is reported as a press outside, so a focus a
- * pointer moved is not reported here as well. A focus that is lost to the page body went nowhere,
- * such as when the element that had it unmounts.
+ * A press outside moves the focus before its click lands, and is reported as a press, so it is not
+ * reported here as well. A press inside the popup, such as on a button that focuses a field of the
+ * page, is no press outside, so the focus it moves is reported. A focus that is lost to the page
+ * body went nowhere, such as when the element that had it unmounts.
  *
  * @access private
  */
@@ -86,6 +89,7 @@ export function usePopoverFocusOut(
 	onFocusOut: ((hasLanded: boolean) => void) | undefined,
 ): PopoverFocusOut {
 	const latest = useRef({ anchor, onFocusOut });
+	const lastPressInside = useRef<EventTarget | null>(null);
 	const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
 	useEffect(() => {
@@ -95,13 +99,17 @@ export function usePopoverFocusOut(
 	useEffect(() => () => clearTimeout(timeout.current), []);
 
 	return {
+		// React hands over the presses in a popup opened from this one as well.
+		onPointerDownCapture: (event) => {
+			lastPressInside.current = event.target;
+		},
 		// The focus of a popup opened from this one, such as a `Select`, bubbles here through React
 		// and not through the DOM.
 		onFocus: () => clearTimeout(timeout.current),
 		onBlur: (event) => {
 			clearTimeout(timeout.current);
 
-			if (isPointerModality()) {
+			if (isPointerModality() && lastPressInside.current !== lastPressTarget()) {
 				return;
 			}
 

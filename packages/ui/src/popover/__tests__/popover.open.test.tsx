@@ -426,6 +426,16 @@ describe('Popover with open', () => {
 		},
 	);
 
+	it('asks to close when a click inside the popup moves the focus out', async () => {
+		const onClose = vi.fn();
+		render(<Search onClose={onClose} />);
+
+		await browserUser.click(await screen.findByRole('button', { name: 'Go to Run' }));
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledExactlyOnceWith('focus-out'));
+		expect(screen.getByRole('button', { name: 'Run' })).toHaveFocus();
+	});
+
 	it.each([
 		['keyboard', 'Escape'],
 		['mouse', 'a press outside'],
