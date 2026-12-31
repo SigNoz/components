@@ -1,5 +1,5 @@
 change_type: feature
 component: alert-dialog
 note: "`AlertDialog` takes `confirmDisabled` and `confirmDisabledTooltip`, which block the confirm button and say why."
-subtext: The body also has 2px of room around it, so the focus ring of a field as wide as the alert is no longer cut off.
+subtext: "The body also has 2px of room around it, so the focus ring of a field as wide as the alert is no longer cut off. The room is the new `--alert-dialog-body-padding`, and `--alert-dialog-body-margin` takes it back: it now defaults to -2px instead of 0. If you set that margin, take 2px off each side to keep the body in line with the title: `0 0 8px` becomes `-2px -2px 6px`."
 prs: []

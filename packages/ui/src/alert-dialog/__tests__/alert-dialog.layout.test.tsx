@@ -215,6 +215,15 @@ describe('AlertDialog title and body', () => {
 		expect(panel.right - field.right).toBe(field.left - panel.left);
 	});
 
+	it('lines the body up with the title under a custom margin that takes the room back', async () => {
+		tokens.append(':root { --alert-dialog-body-margin: -2px -2px 6px; }');
+		await renderOpenAlert({ children: <div data-testid="text">The view goes away.</div> });
+		const text = rect(screen.getByTestId('text'));
+
+		expect(text.left).toBe(rect(screen.getByTestId('alert-title')).left);
+		expect(rect(screen.getByTestId('alert-body')).bottom - text.bottom).toBe(2);
+	});
+
 	it('spaces the blocks of the body', async () => {
 		await renderOpenAlert({
 			children: (
