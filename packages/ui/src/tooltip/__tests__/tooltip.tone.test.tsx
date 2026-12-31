@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ForceOpenProvider } from '../../testing/index.js';
 import { Tooltip } from '../presets/tooltip.js';
@@ -331,5 +332,44 @@ describe('TooltipTone', () => {
 		const text = document.createRange();
 		text.selectNodeContents(emphasis.previousSibling as Node);
 		expect(emphasis.getBoundingClientRect().top).toBeCloseTo(text.getBoundingClientRect().top, 0);
+	});
+
+	describe('divider', () => {
+		function renderStack(title: ReactNode): Element {
+			render(
+				<Tooltip title="Removes every rule">
+					<Tooltip title={title}>
+						<button type="button">Hover</button>
+					</Tooltip>
+				</Tooltip>,
+				{ wrapper: ForceOpenProvider },
+			);
+
+			return screen.getByRole('tooltip').querySelector('[data-slot="tooltip-divider"]') as Element;
+		}
+
+		it.each(['tooltip-content', 'tooltip-stack', 'tooltip-divider'])(
+			'takes the neutral override set on %s',
+			(slot) => {
+				tokens.textContent += `[data-slot='${slot}'] {
+					--tooltip-divider-background-color: rgb(210, 211, 212);
+				}`;
+
+				expect(getComputedStyle(renderStack('Cannot be undone')).backgroundColor).toBe(
+					'rgb(210, 211, 212)',
+				);
+			},
+		);
+
+		it('keeps the danger colour over a neutral override', () => {
+			tokens.textContent += `[data-slot='tooltip-divider'] {
+				--tooltip-divider-background-color: rgb(210, 211, 212);
+			}`;
+
+			expect(
+				getComputedStyle(renderStack(<TooltipTone tone="danger">Permission denied</TooltipTone>))
+					.backgroundColor,
+			).toBe(DANGER_DIVIDER);
+		});
 	});
 });

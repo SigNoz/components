@@ -16,7 +16,7 @@
 	--tooltip-internal-background-color: var(--tooltip-background-color, var(--tooltip-background));
 	--tooltip-internal-border-color: var(--tooltip-border-color, var(--tooltip-border));
 	--tooltip-internal-foreground: var(--tooltip-foreground, var(--tooltip-label));
-	--tooltip-internal-divider: var(--tooltip-divider-background-color, var(--tooltip-divider));
+	--tooltip-internal-danger-divider: initial;
 	box-sizing: border-box;
 	background-color: var(--tooltip-internal-background-color);
 	color: var(--tooltip-internal-foreground);
@@ -54,7 +54,7 @@
 		--tooltip-internal-background-color: var(--tooltip-danger-background-color, var(--tooltip-danger-background));
 		--tooltip-internal-border-color: var(--tooltip-danger-border-color, var(--tooltip-danger-border));
 		--tooltip-internal-foreground: var(--tooltip-danger-foreground, var(--tooltip-danger-label));
-		--tooltip-internal-divider: var(
+		--tooltip-internal-danger-divider: var(
 			--tooltip-danger-divider-background-color,
 			var(--tooltip-danger-divider)
 		);
@@ -81,6 +81,10 @@
 
 .tooltip__divider {
 	block-size: var(--tooltip-divider-block-size, 1px);
-	background-color: var(--tooltip-internal-divider);
+	// The neutral override is read here, so it can also be set on the stack or on the divider.
+	background-color: var(
+		--tooltip-internal-danger-divider,
+		var(--tooltip-divider-background-color, var(--tooltip-divider))
+	);
 	margin-inline: var(--tooltip-divider-margin-inline, calc(-1 * var(--spacing-4)));
 }
