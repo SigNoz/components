@@ -244,6 +244,85 @@ describe('Combobox order of the rows of a server-side query', () => {
 	});
 });
 
+describe.each([
+	['plain', false],
+	['virtualized', true],
+])('Combobox highlight on a row a pending answer hides (%s)', (_name, virtualized) => {
+	it.each([
+		{ kind: 'selected value', initial: ['sea'], query: 's', name: 'sea', picked: [] },
+		{ kind: '"all" row', initial: [], query: 'se', name: 'All services', picked: [ALL.value] },
+	])('comes back with the $kind', async ({ initial, query, name, picked }) => {
+		const answer = renderServer(initial, { allItem: ALL, virtualized });
+		await openCombobox('Service');
+		await userEvent.keyboard(query);
+		answer(['search']);
+		await reach(name);
+		answer(['search'], true);
+
+		expect(rowTexts()).toEqual(['search']);
+		expect(highlighted()).toEqual([]);
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange).not.toHaveBeenCalled();
+		expect(searchInput()).toHaveValue(query);
+
+		answer(['search']);
+
+		expect(highlighted()).toEqual([name]);
+
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(picked);
+	});
+
+	it('goes to the first match when the user types meanwhile', async () => {
+		const answer = renderServer(['sea'], { virtualized });
+		await openCombobox('Service');
+		await userEvent.keyboard('s');
+		answer(['search']);
+		await reach('sea');
+		answer(['search'], true);
+		await userEvent.keyboard('e');
+		answer(['search']);
+
+		expect(rowTexts()).toEqual(['search', 'sea']);
+		expect(highlighted()).toEqual(['search']);
+	});
+
+	it('stays where the user moves meanwhile', async () => {
+		const answer = renderServer(['sea'], { virtualized });
+		await openCombobox('Service');
+		await userEvent.keyboard('s');
+		answer(['search', 'sessions']);
+		await reach('sea');
+		answer(['search', 'sessions'], true);
+		await reach('sessions');
+		answer(['search', 'sessions']);
+
+		expect(highlighted()).toEqual(['sessions']);
+	});
+
+	it('does not come back when the answer leaves the row out, and Enter closes', async () => {
+		const answer = renderServer([], { virtualized });
+		await openCombobox('Service');
+		await userEvent.keyboard('c');
+		await reach('billing');
+		answer(['cart'], true);
+		answer(['cart']);
+		answer(SERVICES);
+
+		expect(highlighted()).toEqual([]);
+
+		await userEvent.keyboard('{Enter}');
+		await waitFor(() => {
+			expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+		});
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+});
+
 describe('Combobox Enter with a selected row that holds an empty string', () => {
 	const EVERY: ComboboxOptionItemType = { type: 'item', value: '', label: 'All services' };
 

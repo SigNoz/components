@@ -18,9 +18,10 @@ type HighlightState = {
 	 */
 	index: number;
 	/**
-	 * The highlighted row, by `rowId`, which the highlight follows.
+	 * The row the highlight follows, by `rowId`. It stays while a pending answer hides the row, and is
+	 * `null` once an answer leaves it out, until the user moves or the query changes.
 	 */
-	row: string | undefined;
+	row: string | null | undefined;
 	/**
 	 * Whether the user has typed and not moved since, so the highlight is the component's to place.
 	 */
@@ -62,10 +63,6 @@ type HighlightState = {
 	 * Whether this hook, not the user or Base UI, is moving the highlight.
 	 */
 	isMoving: boolean;
-	/**
-	 * Whether the row the user reached left the list, and they have not moved or typed since.
-	 */
-	isRowGone: boolean;
 };
 
 /**
@@ -96,8 +93,9 @@ function isKept(row: ComboboxOptionEntry | undefined): boolean {
 
 /**
  * Keeps the highlight on its row when the rows change. Base UI holds it by index, so `Enter` would
- * pick whichever row took the place of the one the user reached. A row that is gone leaves nothing
- * highlighted until the user moves or types.
+ * pick whichever row took the place of the one the user reached. A row that a pending answer hides is
+ * highlighted again once it is back. One that an answer leaves out leaves nothing highlighted until
+ * the user moves or types.
  *
  * @access private
  */
@@ -150,7 +148,7 @@ export function useReachedRow({
 	 */
 	isQueryPending: () => boolean;
 	/**
-	 * Whether nothing is highlighted because the row the user reached is gone.
+	 * Whether nothing is highlighted because the row the user reached is not in the list.
 	 */
 	isReachedRowGone: () => boolean;
 } {
@@ -168,7 +166,6 @@ export function useReachedRow({
 		frame: 0,
 		isShifted: false,
 		isMoving: false,
-		isRowGone: false,
 	});
 
 	function isQueryPending(): boolean {
@@ -283,7 +280,6 @@ export function useReachedRow({
 			state.anchor = 'next';
 			state.isReopened = false;
 			state.isWaiting = false;
-			state.isRowGone = false;
 			return;
 		}
 
@@ -309,17 +305,21 @@ export function useReachedRow({
 			state.anchor = 'done';
 		}
 
+		let isMissing = false;
+
 		if (state.isTyping || state.row !== undefined) {
 			const target = findTarget();
 
-			state.isRowGone = !state.isTyping && target === -1;
+			isMissing = !state.isTyping && target === -1;
 			highlight(target);
 		}
 
 		state.rows = rows;
 		state.isShifted = true;
 
-		if (!state.isWaiting) {
+		if (isMissing) {
+			state.row = isAnswerPending ? state.row : null;
+		} else if (!state.isWaiting) {
 			state.row = rowId(rows[state.index]);
 		}
 	});
@@ -328,13 +328,17 @@ export function useReachedRow({
 		trackQuery(next, isTyped) {
 			const state = stateRef.current;
 			state.isTyping = isTyped;
-			state.isRowGone = false;
+
+			if (state.row === null) {
+				state.row = undefined;
+			}
+
 			state.anchor = isTyped ? 'done' : 'next';
 			state.isCleared = isTyped && next.trim() === '' && (query.trim() !== '' || state.isCleared);
 		},
 		trackPick() {
 			const state = stateRef.current;
-			state.picked = state.row;
+			state.picked = state.row ?? undefined;
 			state.isTyping = false;
 		},
 		trackReopen() {
@@ -400,7 +404,6 @@ export function useReachedRow({
 				state.anchor = 'done';
 				state.isShifted = false;
 				state.picked = undefined;
-				state.isRowGone = state.isRowGone && index === -1;
 			}
 
 			return isMovedByUser;
@@ -415,6 +418,10 @@ export function useReachedRow({
 			}
 		},
 		isQueryPending,
-		isReachedRowGone: () => stateRef.current.isRowGone,
+		isReachedRowGone() {
+			const { isTyping, row, index } = stateRef.current;
+
+			return !isTyping && row !== undefined && index === -1;
+		},
 	};
 }
