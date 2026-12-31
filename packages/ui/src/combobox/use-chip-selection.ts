@@ -297,7 +297,8 @@ export function useChipSelection({
 		const removed = values.filter((value) => targets.includes(value) && !locked.includes(value));
 		const [first] = removed;
 
-		if (!canRemove || first === undefined) {
+		// A parent that answers late would hear of the same removal twice.
+		if (!canRemove || first === undefined || current.removal !== null) {
 			return;
 		}
 

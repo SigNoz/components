@@ -467,6 +467,23 @@ describe('Combobox chips, clipboard', () => {
 		expect(announcement()).toBe('search removed');
 	});
 
+	it('cuts once while a parent has not applied it, and again after it has', async () => {
+		const onChange = vi.fn();
+		render(<Harness answers="late" onChange={onChange} />);
+		await press('{Shift>}{ArrowLeft}{/Shift}');
+
+		clipboard('cut');
+		clipboard('cut');
+
+		expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing', 'shipping']]]);
+
+		fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+		await press('{Shift>}{ArrowLeft}{/Shift}');
+		clipboard('cut');
+
+		expect(onChange).toHaveBeenCalledTimes(2);
+	});
+
 	it('cuts nothing without a selection', async () => {
 		const onChange = vi.fn();
 		render(<Harness onChange={onChange} />);
