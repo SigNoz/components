@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactElement, useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { required } from '../../__tests__/test-utils.js';
 import { Combobox, COMBOBOX_EMPTY_LABEL } from '../index.js';
 import type { ComboboxAllItemType, ComboboxItemType, ComboboxProps } from '../types.js';
@@ -257,4 +257,58 @@ it('Combobox keeps the other values next to an empty one when allItem.value is e
 
 	expect(trigger()).toHaveTextContent(/^cart$/);
 	warn.mockRestore();
+});
+
+describe('Combobox with an empty allItem.value and a row that holds an empty string', () => {
+	const EMPTY_ALL: ComboboxAllItemType = { value: '', label: 'Every service' };
+
+	beforeEach(() => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('adds a pressed row to the selection', async () => {
+		render(<Services initial={['']} allItem={EMPTY_ALL} />);
+		await openCombobox('Service');
+		await userEvent.click(screen.getByRole('option', { name: 'checkout' }));
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['', 'checkout']);
+	});
+
+	it('adds a typed value to the selection', async () => {
+		render(<Services initial={['']} allItem={EMPTY_ALL} allowCreate createSeparators={[',']} />);
+		await openCombobox('Service');
+		await userEvent.paste('checkout,');
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['', 'checkout']);
+	});
+
+	it.each(['Every service,', 'every SERVICE,'])('drops the typed name %s', async (text) => {
+		render(
+			<Services initial={['cart']} allItem={EMPTY_ALL} allowCreate createSeparators={[',']} />,
+		);
+		await openCombobox('Service');
+		await userEvent.paste(text);
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('changes nothing on a press of the all row when no row holds an empty string', async () => {
+		render(<Services initial={['cart']} items={SERVICES.slice(1)} allItem={EMPTY_ALL} />);
+		await openCombobox('Service');
+		await userEvent.click(screen.getByRole('option', { name: 'Every service' }));
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('keeps an only press on the row that is selected alone already', async () => {
+		render(<Services initial={['cart']} allItem={EMPTY_ALL} allowOnly />);
+		await openCombobox('Service');
+		fireEvent.click(screen.getByRole('option', { name: 'cart' }), { altKey: true });
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
 });

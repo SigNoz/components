@@ -1085,7 +1085,10 @@ export function addTypedValues(
 				next.push(row.value);
 			}
 		} else if (allValue !== undefined && isAllItemText(trimmed, allValue, allNames)) {
-			next.push(allValue);
+			// An empty one selects nothing, and its name is no new value either.
+			if (allValue !== '') {
+				next.push(allValue);
+			}
 		} else if (!isKnownValue(items, next, trimmed, allValue, allNames)) {
 			const kept = keptValues.find((value) => value.toLowerCase() === wanted);
 

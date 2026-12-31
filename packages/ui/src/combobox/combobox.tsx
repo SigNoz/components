@@ -127,7 +127,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const field = useFieldContext();
 
 		const allItem = multiple ? allItemProp : undefined;
-		const allValue = allItem?.value;
+		// An empty one never turns the row on: `''` is a row of `items`, or no selection.
+		const allValue = allItem?.value || undefined;
 		const allLabelText = toSearchText(allItem?.label);
 		const allDisplayValue = allItem?.displayValue;
 		const allNames = allItemNames(allLabelText, allDisplayValue);
@@ -283,7 +284,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					allowCreate: allowCreate !== false,
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
 					lock: singleLock,
-					allValue,
+					allValue: allItem?.value,
 					allNames,
 					isAnswerPending,
 					leadValues,
@@ -298,7 +299,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				listedValues,
 				allowCreate,
 				singleLock,
-				allValue,
+				allItem?.value,
 				allNames,
 				isAnswerPending,
 				leadValues,
@@ -358,7 +359,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 		}, [dropsPrefix]);
 
-		const isAllValueEmpty = allValue === '';
+		const isAllValueEmpty = allItem?.value === '';
 
 		useEffect(() => {
 			if (isAllValueEmpty) {
@@ -398,7 +399,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					items,
 					options,
 					listedValues,
-					allValue,
+					allItem?.value,
 					allNames,
 				);
 
@@ -593,6 +594,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			const { event, reason } = eventDetails;
 
 			const pressed = toggledValue(nextValues, selectedValues);
+
+			// The "all" row of an empty `allItem.value`, which selects nothing.
+			if (pressed === '' && !options.has('')) {
+				eventDetails.cancel();
+				return;
+			}
 
 			if (allowOnly && reason === 'item-press' && 'altKey' in event && event.altKey) {
 				if (pressed !== undefined && pressed !== allValue) {
