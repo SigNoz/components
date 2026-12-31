@@ -1071,10 +1071,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * drops the selection. The focus stays on the trigger, and a polite live region says what changed.
  *
  * `Ctrl+C` copies the selected values, or every value with none selected, and `Ctrl+X` or
- * `Shift+Delete` cuts the selected ones. The text is each `value`, joined with `, `, and `createSeparators={[',']}` splits
- * it back into the same values, except that line breaks become spaces, outer spaces are trimmed, and
- * custom values that differ only in case become one. One value alone waits in the search row for
- * `Enter`. Safari copies only on `https`.
+ * `Shift+Delete` cuts the selected ones. The text is each `value`, joined with `, `, and a paste with
+ * `createSeparators={[',']}` and `allowCreate` gives the same values, with the limits of any typed
+ * text. Line breaks become spaces, and outer spaces are trimmed. A value that matches a row in
+ * another case becomes the value of that row, and custom values that differ only in case become one.
+ * The value of a `disabled` row and the `insertValue` of a `hint` are not added. One value alone
+ * waits in the search row for `Enter`. Safari copies only on `https`.
  *
  * ### Disabled, read-only, invalid and loading
  *
