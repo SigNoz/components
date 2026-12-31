@@ -500,6 +500,74 @@ describe('Combobox createSeparators', () => {
 		expect(searchInput()).toHaveValue('');
 	});
 
+	describe('after a hint that holds a separator', () => {
+		const HINTED: ComboboxItemType[] = [
+			...FRAMEWORKS,
+			{ type: 'hint', value: 'team', label: 'team', insertValue: 'team: ' },
+		];
+
+		it.each([
+			['a typed separator', 'web,', 'team: web'],
+			['a separator that the hint holds', 'web ', 'team: web'],
+			['two values', 'web,api,', 'team: web', 'api'],
+		])('keeps the hint in front of the value before %s', async (_name, keys, ...expected) => {
+			const onChange = vi.fn();
+			render(<Harness items={HINTED} createSeparators={SEPARATORS} onChange={onChange} />);
+
+			await openCombobox();
+			await userEvent.click(screen.getByRole('option', { name: 'team' }));
+			await userEvent.keyboard('we');
+
+			expect(onChange).not.toHaveBeenCalled();
+			expect(searchInput()).toHaveValue('team: we');
+
+			await userEvent.keyboard('{Backspace}{Backspace}');
+			await userEvent.keyboard(keys);
+
+			expect(onChange).toHaveBeenLastCalledWith(expected);
+			expect(searchInput()).toHaveValue('');
+		});
+
+		it('keeps the hint in front of the value on leave', async () => {
+			const onChange = vi.fn();
+			render(
+				<Harness items={HINTED} createOnBlur createSeparators={SEPARATORS} onChange={onChange} />,
+			);
+
+			await openCombobox();
+			await userEvent.click(screen.getByRole('option', { name: 'team' }));
+			await userEvent.keyboard('web');
+			await userEvent.tab();
+			await waitForClosed();
+
+			expect(onChange.mock.calls).toEqual([[['team: web']]]);
+		});
+
+		it('splits the whole text once the hint is edited', async () => {
+			const onChange = vi.fn();
+			render(<Harness items={HINTED} createSeparators={SEPARATORS} onChange={onChange} />);
+
+			await openCombobox();
+			await userEvent.click(screen.getByRole('option', { name: 'team' }));
+			await userEvent.keyboard('{Backspace}{Backspace}s api');
+
+			expect(onChange.mock.calls).toEqual([[['teams']]]);
+			expect(searchInput()).toHaveValue('api');
+		});
+
+		it('splits the same text typed by hand, also after the hint was used', async () => {
+			const onChange = vi.fn();
+			render(<Harness items={HINTED} createSeparators={SEPARATORS} onChange={onChange} />);
+
+			await openCombobox();
+			await userEvent.click(screen.getByRole('option', { name: 'team' }));
+			await userEvent.keyboard('web,');
+			await userEvent.paste('team: api');
+
+			expect(onChange.mock.calls).toEqual([[['team: web']], [['team: web', 'api']]]);
+		});
+	});
+
 	it('empties the search row without a change when no part is new', async () => {
 		const onChange = vi.fn();
 		render(<Harness createSeparators={SEPARATORS} initial={['vue']} onChange={onChange} />);

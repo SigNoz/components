@@ -135,6 +135,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		// What the user typed and has not turned into a value yet. A ref: a close and the blur after
 		// it can both run before the next render, and the text is added once.
 		const typedTextRef = useRef('');
+		// What a hint wrote into the search row, until the row empties.
+		const hintTextRef = useRef('');
 		// The last query reported. A close can clear it twice before the next render: here and in Base
 		// UI.
 		const queryRef = useRef('');
@@ -184,6 +186,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			typedTextRef.current = next;
 			setQuery(next);
 
+			if (next === '') {
+				hintTextRef.current = '';
+			}
+
 			// A blank query leaves the highlight where it was, or puts it on a selected row.
 			if (next.trim() !== '') {
 				ignoresEnterRef.current = false;
@@ -208,6 +214,11 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			ignoresEnterRef.current = true;
 		}
 
+		// How much of a text is what a hint wrote, `0` once the user has edited that part.
+		function hintLength(text: string): number {
+			return text.startsWith(hintTextRef.current) ? hintTextRef.current.length : 0;
+		}
+
 		function handleInputValueChange(next: string, eventDetails: ComboboxChangeDetails): void {
 			const { event, reason } = eventDetails;
 
@@ -221,7 +232,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			const isComposing = 'isComposing' in event && event.isComposing === true;
 
 			if (separators !== undefined && reason === 'input-change' && !isComposing) {
-				const parts = splitTypedText(next, separators);
+				const parts = splitTypedText(next, separators, hintLength(next));
 
 				if (parts.length > 1) {
 					// Cancelled, Base UI does not highlight the first row for a query that is gone.
@@ -236,7 +247,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 		function addTypedOnLeave(): void {
 			if (addsOnLeave && !isInert && typedTextRef.current !== '') {
-				addTyped(splitTypedText(typedTextRef.current, separators ?? []));
+				const text = typedTextRef.current;
+				addTyped(splitTypedText(text, separators ?? [], hintLength(text)));
 			}
 		}
 
@@ -285,6 +297,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				if (open) {
 					changeQuery(marker.insertValue);
 					typedTextRef.current = '';
+					hintTextRef.current = marker.insertValue;
 				}
 
 				return;

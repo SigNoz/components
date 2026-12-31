@@ -526,6 +526,9 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 *
 		 * @note The parts are trimmed and matched against the rows as in `createOnBlur`.
 		 *
+		 * @note A separator in the `insertValue` of a hint does not split, unless the user edits that
+		 * text.
+		 *
 		 * @note The browser turns each line break of a paste into a space, so a pasted column splits
 		 * only with `' '` among the separators.
 		 */

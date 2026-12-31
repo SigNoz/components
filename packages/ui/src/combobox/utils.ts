@@ -504,12 +504,17 @@ export function flattenComboboxRows(entries: readonly ComboboxEntry[]): Combobox
 }
 
 /**
- * The parts of a text between separators, untrimmed. A text without a separator is one part.
+ * The parts of a text between separators, untrimmed. A text without a separator is one part. The
+ * first `hintLength` characters come from a hint, so a separator in them does not split.
  *
  * @access private
  */
-export function splitTypedText(text: string, separators: readonly string[]): string[] {
-	let parts = [text];
+export function splitTypedText(
+	text: string,
+	separators: readonly string[],
+	hintLength: number,
+): string[] {
+	let parts = [text.slice(hintLength)];
 
 	for (const separator of separators) {
 		// An empty string would split between every character.
@@ -518,7 +523,9 @@ export function splitTypedText(text: string, separators: readonly string[]): str
 		}
 	}
 
-	return parts;
+	const [first = '', ...rest] = parts;
+
+	return [text.slice(0, hintLength) + first, ...rest];
 }
 
 /**
