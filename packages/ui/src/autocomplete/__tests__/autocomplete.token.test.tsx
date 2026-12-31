@@ -617,3 +617,103 @@ describe('Autocomplete getToken, picking', () => {
 		expect(field('Title')).toHaveValue('$service');
 	});
 });
+
+describe('Autocomplete getToken, a parent that shows the typed text late', () => {
+	/**
+	 * Returns what makes the parent show the typed text, or another one.
+	 */
+	function renderLate(initial: string): (text?: string) => void {
+		let write = (_text: string): void => undefined;
+		let asked = initial;
+
+		function Title() {
+			const [title, setTitle] = useState(initial);
+			write = setTitle;
+
+			return (
+				<Autocomplete
+					aria-label="Title"
+					items={VARIABLES}
+					getToken={variableToken}
+					autoHighlight
+					value={title}
+					onChange={(next) => {
+						asked = next;
+					}}
+				/>
+			);
+		}
+
+		render(<Title />);
+
+		return (text = asked) => {
+			act(() => write(text));
+		};
+	}
+
+	it('opens once the token shows', async () => {
+		const answer = renderLate('p99 ');
+
+		await placeCaret(4);
+		await userEvent.keyboard('$');
+		expect(field('Title')).toHaveValue('p99 ');
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+
+		answer();
+		expect(rowNames()).toEqual(['service', 'service.version', 'region', 'env']);
+		await waitFor(() => {
+			expect(highlightedRow()).toBe('service');
+		});
+	});
+
+	it('opens for a token typed over the selected text', async () => {
+		const answer = renderLate('p99 of all');
+
+		await placeCaret(4, 10);
+		await userEvent.keyboard('$');
+		answer();
+
+		expect(field('Title')).toHaveValue('p99 $');
+		expect(rowNames()).toHaveLength(4);
+	});
+
+	it('stays closed when the parent shows another text', async () => {
+		const answer = renderLate('p99 ');
+
+		await placeCaret(4);
+		await userEvent.keyboard('$');
+		answer('$env');
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it.each(['{Escape}', '{Enter}', '{Tab}'])('stays closed after %s', async (key) => {
+		const answer = renderLate('p99 ');
+
+		await placeCaret(4);
+		await userEvent.keyboard(`$${key}`);
+		// A blur is judged one task later.
+		await new Promise((resolve) => {
+			setTimeout(resolve, 10);
+		});
+		answer();
+
+		expect(field('Title')).toHaveValue('p99 $');
+		expect(field('Title')).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('keeps the caret after the typed letter, on the rows of its token', async () => {
+		const answer = renderLate('$ today');
+
+		await placeCaret(1);
+		await userEvent.keyboard('s');
+		expectCaret(1);
+
+		answer();
+		expect(field('Title')).toHaveValue('$s today');
+		expectCaret(2);
+		expect(rowNames()).toEqual(['service', 'service.version']);
+	});
+});

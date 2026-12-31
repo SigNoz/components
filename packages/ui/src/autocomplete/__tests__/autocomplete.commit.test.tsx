@@ -245,6 +245,19 @@ describe('Autocomplete onAfterChange', () => {
 		});
 	});
 
+	it('keeps the caret after a letter typed in the middle of a text the parent shows late', async () => {
+		const props = { 'aria-label': 'Metric', items: METRICS };
+		const { rerender } = render(<Autocomplete {...props} value="htp" />);
+
+		await browserUser.click(field());
+		await browserUser.keyboard('{Home}{ArrowRight}t');
+		expect(field()).toHaveValue('htp');
+
+		rerender(<Autocomplete {...props} value="http" />);
+		expect(field()).toHaveValue('http');
+		expect([field().selectionStart, field().selectionEnd]).toEqual([2, 2]);
+	});
+
 	it('does not commit a text the parent sets after it refused an edit', async () => {
 		const onAfterChange = vi.fn();
 		const props = { 'aria-label': 'Metric', items: METRICS, onAfterChange };

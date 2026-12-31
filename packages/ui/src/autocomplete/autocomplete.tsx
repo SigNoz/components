@@ -39,6 +39,15 @@ type AutocompleteKeyDownEvent = Parameters<
 	NonNullable<BaseAutocomplete.Input.Props['onKeyDown']>
 >[0];
 
+type PendingEditType = {
+	text: string;
+	caret: number;
+	/**
+	 * Whether the list opens with the text, for a keystroke that starts a token.
+	 */
+	opensList: boolean;
+};
+
 const AutocompleteImpl = forwardRef<
 	HTMLInputElement,
 	AutocompleteProps & RejectedProps<'className' | 'style' | AutocompleteOwnedAriaKeys>
@@ -111,9 +120,9 @@ const AutocompleteImpl = forwardRef<
 	const hasToken = getToken !== undefined;
 	const isPressedRef = useRef(false);
 	/**
-	 * The last pick, until the field shows it.
+	 * The last pick, or a keystroke the parent has yet to show, until the text changes.
 	 */
-	const pickedRef = useRef<{ text: string; caret: number } | undefined>(undefined);
+	const pendingRef = useRef<PendingEditType | undefined>(undefined);
 
 	const isInert = disabled || readOnly;
 	const forcedOpen = useForceOpen();
@@ -129,9 +138,20 @@ const AutocompleteImpl = forwardRef<
 		setIsTyping(false);
 	}
 
+	/**
+	 * Closes for the user, so a keystroke that shows late does not open the list again.
+	 */
+	function dismiss(): void {
+		if (pendingRef.current !== undefined) {
+			pendingRef.current.opensList = false;
+		}
+
+		close();
+	}
+
 	const { rootRef, popupRef, handleBlur, trackOpenChange } = useControlBlur<HTMLInputElement>(
 		(event) => {
-			close();
+			dismiss();
 			commit();
 			onBlur?.(event);
 		},
@@ -176,26 +196,40 @@ const AutocompleteImpl = forwardRef<
 	}
 
 	/**
-	 * Runs again when the text changes, for a parent that shows the pick late.
+	 * Runs again when the text changes, for a parent that shows the edit late. Returns the edit once
+	 * the field shows it.
 	 */
-	function placePickedCaret(): void {
-		const picked = pickedRef.current;
+	function placePendingCaret(): PendingEditType | undefined {
+		const pending = pendingRef.current;
 		const input = inputRef.current;
 
-		// The offset means nothing in a text the parent wrote in place of the picked one.
-		if (picked !== undefined && input !== null && input.value === picked.text) {
-			input.setSelectionRange(picked.caret, picked.caret);
-			pickedRef.current = undefined;
+		// The offset means nothing in a text the parent wrote in place of the one it was asked for.
+		// Safari moves the focus along with the caret, so not once the user left either.
+		if (
+			pending === undefined ||
+			input === null ||
+			input.value !== pending.text ||
+			(input.getRootNode() as Document | ShadowRoot).activeElement !== input
+		) {
+			return undefined;
 		}
+
+		input.setSelectionRange(pending.caret, pending.caret);
+		pendingRef.current = undefined;
+
+		return pending;
 	}
 
 	useIsomorphicLayoutEffect(() => {
-		placePickedCaret();
-		pickedRef.current = undefined;
+		const shown = placePendingCaret();
+		pendingRef.current = undefined;
 
 		// A text the parent writes moves the caret with no event.
 		if (openState) {
 			syncCaret();
+		} else if (shown?.opensList && !isInert && syncCaret() !== null) {
+			setOpenState(true);
+			setIsTyping(true);
 		}
 	}, [text]);
 
@@ -218,10 +252,10 @@ const AutocompleteImpl = forwardRef<
 	function pick(value: string): void {
 		const picked = replaceToken(text, pickRange(), value);
 
-		pickedRef.current = picked;
+		pendingRef.current = { ...picked, opensList: false };
 		// The commit reports the text the parent settled on, so the parent renders first.
 		flushSync(() => changeText(picked.text));
-		placePickedCaret();
+		placePendingCaret();
 		// Base UI reports no close when the picked text left no rows, and later ones would show again.
 		close();
 		commitPick();
@@ -257,7 +291,7 @@ const AutocompleteImpl = forwardRef<
 			type === 'compositionend' || (Boolean(inputType) && inputType !== 'insertReplacementText');
 		const isEmptied = next.trim() === '';
 
-		pickedRef.current = undefined;
+		pendingRef.current = undefined;
 		changeText(next);
 		setIsTyping(isTyped);
 
@@ -280,6 +314,9 @@ const AutocompleteImpl = forwardRef<
 		// The token is judged after that: a parent that refused the keystroke kept the caret in it.
 		queueMicrotask(() => {
 			if (input !== null && input.value !== next) {
+				// A parent that shows it late looks the same as one that refused it.
+				pendingRef.current = { text: next, caret, opensList: isTyped };
+
 				const position = caretAfterRewrite({
 					typed: next,
 					shown: input.value,
@@ -317,7 +354,7 @@ const AutocompleteImpl = forwardRef<
 		if (nextOpen) {
 			setOpenState(true);
 		} else {
-			close();
+			dismiss();
 		}
 	}
 
@@ -329,6 +366,7 @@ const AutocompleteImpl = forwardRef<
 		const next = syncCaret();
 
 		if (next === null) {
+			// Not `dismiss`: an edit that shows late brings its own caret.
 			close();
 		} else if (open && token !== null && next.start !== token.start) {
 			// Another token, with a text the user already had, so `Enter` must not pick over it.
@@ -381,7 +419,7 @@ const AutocompleteImpl = forwardRef<
 			event.preventBaseUIHandler();
 
 			if (event.key === 'Enter') {
-				close();
+				dismiss();
 			}
 
 			return;
@@ -399,7 +437,7 @@ const AutocompleteImpl = forwardRef<
 		}
 
 		if (event.key === 'Escape' && !open) {
-			close();
+			dismiss();
 			return;
 		}
 
@@ -413,7 +451,7 @@ const AutocompleteImpl = forwardRef<
 			return;
 		}
 
-		close();
+		dismiss();
 		commit();
 	}
 
