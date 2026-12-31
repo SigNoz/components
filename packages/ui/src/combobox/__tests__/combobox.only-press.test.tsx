@@ -325,6 +325,28 @@ describe('Combobox allowOnly, removing a custom value it brought back', () => {
 });
 
 describe('Combobox allowOnly, dropped rows', () => {
+	it('selects a dropped custom value typed in another case with a separator', async () => {
+		render(<Only initial={['zig', 'vue']} allowCreate createSeparators={[',']} />);
+		await openCombobox();
+		await altPress('Vue');
+
+		await userEvent.keyboard('ZIG,');
+
+		expect(onChange).toHaveBeenLastCalledWith(['vue', 'zig']);
+		expect(ticked()).toEqual(['zig', 'Vue']);
+	});
+
+	it('selects a dropped custom value typed in another case on blur', async () => {
+		render(<Only initial={['zig', 'vue']} allowCreate createOnBlur />);
+		await openCombobox();
+		await altPress('Vue');
+
+		await userEvent.keyboard('ZIG');
+		await userEvent.click(document.body);
+
+		expect(onChange).toHaveBeenLastCalledWith(['vue', 'zig']);
+	});
+
 	it('forgets them on a reopen while the popup is still closing', async () => {
 		const style = document.createElement('style');
 		style.textContent =

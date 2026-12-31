@@ -877,8 +877,9 @@ export function splitTypedText(
 
 /**
  * The selected values plus each typed text the user could have added from the list: the value of
- * the row it names, the "all" row included, or the text itself when the create row would have
- * offered it. Every other text is dropped, and so is the bare text of a hint.
+ * the row it names, the "all" row and the custom ones in `keptValues` included, or the text itself
+ * when the create row would have offered it. Every other text is dropped, and so is the bare text of
+ * a hint.
  *
  * @access private
  */
@@ -887,6 +888,7 @@ export function addTypedValues(
 	texts: readonly string[],
 	items: readonly ComboboxItemType[],
 	options: ReadonlyMap<string, ComboboxOptionItemType>,
+	keptValues: readonly string[],
 	allValue: string | undefined,
 	allNames: readonly string[],
 ): string[] {
@@ -915,11 +917,12 @@ export function addTypedValues(
 			}
 		} else if (allValue !== undefined && isAllItemText(trimmed, allValue, allNames)) {
 			next.push(allValue);
-		} else if (
-			!isKnownValue(items, next, trimmed, allValue, allNames) &&
-			!isHintText(items, trimmed)
-		) {
-			next.push(trimmed);
+		} else if (!isKnownValue(items, next, trimmed, allValue, allNames)) {
+			const kept = keptValues.find((value) => value.toLowerCase() === wanted);
+
+			if (kept !== undefined || !isHintText(items, trimmed)) {
+				next.push(kept ?? trimmed);
+			}
 		}
 	}
 

@@ -332,7 +332,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		function addTyped(texts: readonly string[]): void {
 			if (multiple) {
 				const startValues = isAllOn ? [] : selectedValues;
-				const nextValues = addTypedValues(startValues, texts, items, options, allValue, allNames);
+				const nextValues = addTypedValues(
+					startValues,
+					texts,
+					items,
+					options,
+					keptValues,
+					allValue,
+					allNames,
+				);
 
 				if (allValue !== undefined && nextValues.includes(allValue)) {
 					if (!isAllOn) {
