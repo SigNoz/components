@@ -1,5 +1,7 @@
 change_type: feature
 component: combobox
 note: "`Combobox` takes `variant=\"unstyled\"`, for a field inside a frame of its own."
-subtext: It drops the border and the background and keeps the padding, the height, the text and the focus ring. An invalid combobox still draws its destructive border.
+subtext: |
+  It drops the border and the background and keeps the padding, the height, the text and the focus ring. An invalid combobox still draws its destructive border.
+  Any `Combobox` in a flex row with no room, the default variant included, now shrinks below its `width` and its text ends in an ellipsis. Set `--combobox-min-inline-size` to give it a minimum.
 prs: []

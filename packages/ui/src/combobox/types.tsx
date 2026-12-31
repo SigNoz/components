@@ -765,6 +765,9 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * The width of the combobox. Written as the `--combobox-internal-width` custom property, so
 		 * it composes with the tokens. Numbers are written as `px`.
 		 *
+		 * @note In a flex row with no room the combobox shrinks below it, down to
+		 * `--combobox-min-inline-size`.
+		 *
 		 * @default '100%'
 		 */
 		width?: CSSProperties['width'];

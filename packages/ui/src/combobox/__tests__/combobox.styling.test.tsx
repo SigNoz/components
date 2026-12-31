@@ -1,5 +1,6 @@
 import { render, type RenderResult, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { CSSProperties } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cdp, userEvent as browserUser } from 'vitest/browser';
 import { Combobox, ComboboxField, type ComboboxProps } from '../index.js';
@@ -614,9 +615,48 @@ describe('Combobox variant', () => {
 		);
 		const frame = screen.getByTestId('frame').getBoundingClientRect();
 		const label = screen.getByTestId('label').getBoundingClientRect();
+		const text = required(
+			trigger().querySelector('[data-slot="combobox-value"], [data-slot="combobox-placeholder"]'),
+		);
+		const icon = required(trigger().querySelector('[data-slot="combobox-icon"]'));
 
 		expect(trigger().getBoundingClientRect().left).toBe(label.right);
 		expect(trigger().getBoundingClientRect().right).toBe(frame.right);
+		expect(getComputedStyle(text).textOverflow).toBe('ellipsis');
+		expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
+		expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(
+			icon.getBoundingClientRect().left,
+		);
+	});
+
+	it.each([
+		['shrinks below its width', undefined, 56],
+		['stops at --combobox-min-inline-size', '120px', 120],
+	])('in a flex row with no room, a default combobox %s', (_name, minInlineSize, expected) => {
+		render(
+			<div
+				style={
+					{
+						display: 'flex',
+						inlineSize: 256,
+						'--combobox-min-inline-size': minInlineSize,
+					} as CSSProperties
+				}
+			>
+				<span style={{ flex: '0 0 200px' }}>service</span>
+				<Combobox
+					aria-label="Framework"
+					placeholder="Pick a framework"
+					searchInputProps={{ placeholder: 'Search' }}
+					items={FRAMEWORKS}
+					defaultValue="react"
+					width={200}
+				/>
+			</div>,
+		);
+
+		expect(root().getBoundingClientRect().width).toBe(expected);
+		expect(trigger().getBoundingClientRect().width).toBe(expected);
 	});
 
 	it('opens a popup at least as wide as the trigger, not as the frame around it', async () => {
