@@ -1083,6 +1083,11 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * in a tooltip only while they are truncated. A disabled row's reason comes first in the same
  * tooltip.
  *
+ * A cut chip shows its full label in a tooltip on hover, except while the trigger shows a
+ * `disabledTooltip` or a `readOnlyTooltip`. The tooltip of the `+N` chip names up to six hidden
+ * values and counts the rest. While the combobox is disabled or read-only it names all of them, on
+ * the focus of the trigger too, where only a pointer can scroll a list taller than the screen.
+ *
  * ### Asserting on it
  *
  * `testId` is `data-testid` on the trigger, and it names everything else: a row is
