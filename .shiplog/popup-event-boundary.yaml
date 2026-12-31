@@ -1,5 +1,21 @@
-change_type: improvement
+change_type: breaking
 component: popover
-note: "Clicks and keys inside a `Popover`, `Dropdown`, `Select`, `Combobox`, `DatePicker`, `ColorPicker`, `Tooltip`, `Dialog`, `Drawer` or `Command` no longer reach the React `onClick` and `onKeyDown` of the element around the trigger."
-subtext: Listeners on `document` still get them. If you relied on it, move the handler inside the popup.
+note: "A press, a key or a drag inside a popup no longer reaches the React handlers of the element around its trigger, so a click in a menu no longer opens the row that holds it."
+subtext: "This covers `Popover`, `Dropdown` and its submenus, `Select`, `Combobox`, `DatePicker`, `ColorPicker`, `Tooltip`, `Dialog`, `AlertDialog`, `Drawer` and `Command`, also when another component opens them, such as the menu of a `Breadcrumb`."
 prs: []
+breaking_steps: |
+  Look for an element around one of these components with a handler that expects events from inside the popup. These handlers no longer get them:
+  - `onClick`, `onAuxClick`, `onDoubleClick` and `onContextMenu`
+  - `onPointerDown`, `onPointerUp`, `onMouseDown`, `onMouseUp`, `onTouchStart` and `onTouchEnd`
+  - `onKeyDown` and `onKeyUp`
+  - `onDragStart`, `onDrag` and `onDragEnd`
+
+  Events on the trigger still reach them, and so do focus, blur and a drop on the popup.
+
+  To handle an event of the popup, move the handler inside it: on an element in the content, or on the `onClick` of a `Dropdown` or `Command` item.
+  Before: `<div onClick={track}><Popover {...popoverProps}>{content}</Popover></div>`
+  After: `<Popover {...popoverProps}><div onClick={track}>{content}</div></Popover>`
+
+  To know that the popup opened or closed, use `onOpenChange` on `Popover`, `Dropdown` and `Command`, `onClose` on `Dialog` and `Drawer`, or `onCancel` and `onConfirm` on `AlertDialog`. To know what the user picked, use `onChange` on `Select`, `Combobox`, `DatePicker` and `ColorPicker`.
+
+  A listener on `document` gets the same events as before. Inside a modal, that still leaves out the `keydown` of the arrow keys, `Home` and `End`. A modal is a `Dialog`, an `AlertDialog`, a `Command` or a `task` `Drawer`, with the popups opened from it.
