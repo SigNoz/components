@@ -325,6 +325,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			isQueryPending,
 			isReachedRowGone,
 		} = useReachedRow({
+			items,
 			rows: flatOptions,
 			selectedValues,
 			open,

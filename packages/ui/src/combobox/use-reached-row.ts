@@ -2,6 +2,7 @@ import { type MutableRefObject, useRef } from 'react';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import type { ComboboxHighlighterHandle } from './subcomponents/combobox-highlighter.js';
 import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-rows.js';
+import type { ComboboxItemType } from './types.js';
 import type { ComboboxOptionEntry } from './utils.js';
 
 // Base UI drops a move while it still takes the popup for a closing one, which lasts a frame or two
@@ -37,7 +38,10 @@ type HighlightState = {
 	 * looks the same, but its rows are the ones to show.
 	 */
 	isCleared: boolean;
-	isAnswerPending: boolean;
+	/**
+	 * The `items` of the last answer, `undefined` while one is pending.
+	 */
+	answer: readonly ComboboxItemType[] | undefined;
 	/**
 	 * The row the user last picked, by `rowId`, until they move.
 	 */
@@ -100,6 +104,7 @@ function isKept(row: ComboboxOptionEntry | undefined): boolean {
  * @access private
  */
 export function useReachedRow({
+	items,
 	rows,
 	selectedValues,
 	open,
@@ -111,6 +116,7 @@ export function useReachedRow({
 	highlighterRef,
 	scrollerRef,
 }: {
+	items: readonly ComboboxItemType[];
 	rows: readonly ComboboxOptionEntry[];
 	selectedValues: readonly string[];
 	open: boolean;
@@ -159,7 +165,7 @@ export function useReachedRow({
 		isTyping: false,
 		anchor: 'next',
 		isCleared: false,
-		isAnswerPending,
+		answer: undefined,
 		picked: undefined,
 		isReopened: false,
 		isWaiting: false,
@@ -266,12 +272,14 @@ export function useReachedRow({
 	// No dependency list: what runs it is a list that differs from the last one settled on.
 	useIsomorphicLayoutEffect(() => {
 		const state = stateRef.current;
+		const answer = isAnswerPending ? undefined : items;
 
-		if (!open || (state.isAnswerPending && !isAnswerPending)) {
+		// An answer from a cache lands with no `isAnswerPending` before it.
+		if (!open || (answer !== undefined && answer !== state.answer)) {
 			state.isCleared = false;
 		}
 
-		state.isAnswerPending = isAnswerPending;
+		state.answer = answer;
 
 		if (!open) {
 			state.rows = rows;

@@ -766,6 +766,23 @@ describe.each([
 			},
 		);
 
+		it('keeps the highlight over a later load when the answer came with no loading', async () => {
+			const { onChange, answer } = renderServer(
+				{ items: SERVICES.map(row) },
+				{ virtualized, multiple },
+			);
+			await openCombobox();
+			await userEvent.keyboard('b{Backspace}');
+			answer({ items: SERVICES.map(row) });
+			answer({ items: SERVICES.map(row), loading: true });
+
+			expect(highlighted()).toEqual(['checkout']);
+
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenCalledWith(multiple ? ['checkout'] : 'checkout');
+		});
+
 		it('picks a row the user reaches before it lands', async () => {
 			const { onChange } = renderServer(
 				{ items: SERVICES.map(row), loading: true },
