@@ -429,6 +429,38 @@ describe('Combobox onAfterChange', () => {
 			expect(calls.at(-1)).toBe('change react,vue,svelte');
 		});
 
+		it('keeps a pick that renders together with the answer to an earlier one', async () => {
+			const calls: Calls = [];
+			const answers: (() => void)[] = [];
+			function Parent(): ReactElement {
+				const [value, setValue] = useState<string[]>([]);
+
+				return (
+					<Multiple
+						calls={calls}
+						value={value}
+						onPick={(next) => answers.push(() => setValue(next))}
+					/>
+				);
+			}
+			render(<Parent />);
+
+			await openCombobox();
+			await pick('React');
+			// One `act` is one render, as when an answer is waiting to render while the user clicks.
+			act(() => {
+				answers[0]();
+				screen.getByRole('option', { name: 'Vue' }).click();
+			});
+
+			expect(chips()).toEqual(['react', 'vue']);
+
+			await pick('Svelte');
+			await pressOutside();
+
+			expect(calls.filter((call) => call.startsWith('after'))).toEqual(['after react,vue,svelte']);
+		});
+
 		it('is not taken back to a row the user unticked', async () => {
 			const calls: Calls = [];
 			const { rerender } = render(<Multiple calls={calls} value={[]} />);

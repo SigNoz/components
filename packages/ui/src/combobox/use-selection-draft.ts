@@ -19,11 +19,6 @@ type SelectionDraft = {
 	 * What the user picked and `written` does not hold yet.
 	 */
 	picks: string[] | null;
-	/**
-	 * The `picks` of the render before, which tells a value the parent set in answer to a pick from
-	 * one that arrived on its own.
-	 */
-	previousPicks: string[] | null;
 	hasPicked: boolean;
 	/**
 	 * The selections handed to the parent that `written` has not caught up with, oldest first.
@@ -47,23 +42,21 @@ function followDraft(draft: SelectionDraft | null, written: string[]): Selection
 			start: written,
 			written,
 			picks: null,
-			previousPicks: null,
 			hasPicked: false,
 			unanswered: [],
 		};
 	}
 
-	const { start, picks, previousPicks, hasPicked, unanswered } = draft;
+	const { start, hasPicked, unanswered } = draft;
 
 	if (hasSameValues(draft.written, written)) {
-		return picks === previousPicks ? draft : { ...draft, previousPicks: picks };
+		return draft;
 	}
 
-	// A parent that updates in `onChange` renders its value together with the pick, whatever it made
-	// of it. One that updates later passes the earlier picks back in order while the user is ahead,
-	// so the oldest match is the answer: the user can tick a row and untick it again.
-	const answered =
-		picks === previousPicks ? unanswered.findIndex((entry) => hasSameValues(entry, written)) : -1;
+	// A parent that updates late passes the earlier picks back in order while the user is ahead, so
+	// the oldest match is the answer: the user can tick a row and untick it again. React can render
+	// such an answer together with a newer pick, which has to stay.
+	const answered = unanswered.findIndex((entry) => hasSameValues(entry, written));
 
 	if (answered !== -1 && answered < unanswered.length - 1) {
 		return { ...draft, written, unanswered: unanswered.slice(answered + 1) };
@@ -73,7 +66,6 @@ function followDraft(draft: SelectionDraft | null, written: string[]): Selection
 		start: hasPicked ? start : written,
 		written,
 		picks: null,
-		previousPicks: null,
 		hasPicked,
 		unanswered: [],
 	};
