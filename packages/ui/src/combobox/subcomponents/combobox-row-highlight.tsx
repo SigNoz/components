@@ -19,13 +19,34 @@ export function ComboboxRowHighlight({
 	onHighlighted: () => void;
 }): ReactNode {
 	useIsomorphicLayoutEffect(() => {
-		// Base UI learns the new order of the rows in a commit that follows this one.
-		queueMicrotask(() => {
-			if (rowRef.current !== null) {
-				onMouseMove?.({ currentTarget: rowRef.current } as MouseEvent<HTMLDivElement>);
-				onHighlighted();
+		let frame = 0;
+		let isStopped = false;
+
+		function move(): void {
+			const row = rowRef.current;
+
+			if (isStopped || row === null) {
+				return;
 			}
-		});
+
+			if (row.hasAttribute('data-highlighted')) {
+				onHighlighted();
+				return;
+			}
+
+			onMouseMove?.({ currentTarget: row } as MouseEvent<HTMLDivElement>);
+			// Base UI drops the move while it still takes the popup for a closing one, which lasts a frame
+			// or two after a reopen.
+			frame = requestAnimationFrame(move);
+		}
+
+		// Base UI learns the new order of the rows in a commit that follows this one.
+		queueMicrotask(move);
+
+		return () => {
+			isStopped = true;
+			cancelAnimationFrame(frame);
+		};
 	}, [rowRef, onMouseMove, onHighlighted]);
 
 	return null;

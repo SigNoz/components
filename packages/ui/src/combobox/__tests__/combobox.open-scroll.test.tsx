@@ -97,6 +97,33 @@ async function close(): Promise<void> {
 	});
 }
 
+/**
+ * Closes the popup and opens it again while a slow exit animation runs.
+ */
+async function reopenDuringExit(): Promise<void> {
+	const slow = document.createElement('style');
+	slow.textContent = `
+		@keyframes slow-exit { to { opacity: 0; } }
+		[data-slot='combobox-popup'][data-ending-style] { animation: slow-exit 5s; }
+	`;
+	document.head.append(slow);
+
+	try {
+		const popup = document.querySelector('[data-slot="combobox-popup"]');
+		await userEvent.keyboard('{Escape}');
+
+		expect(popup).toHaveAttribute('data-ending-style');
+
+		await userEvent.click(screen.getByTestId('cb'));
+		await waitFor(() => {
+			expect(popup).toHaveAttribute('data-open');
+		});
+		await settle();
+	} finally {
+		slow.remove();
+	}
+}
+
 function isWhole(element: HTMLElement): boolean {
 	const box = element.getBoundingClientRect();
 	const frame = viewport().getBoundingClientRect();
@@ -153,36 +180,52 @@ describe.each([false, true])('Combobox scroll on open, virtualized %s', (virtual
 	});
 
 	it('starts at the top when it opens again during the exit animation', async () => {
-		const slow = document.createElement('style');
-		slow.textContent = `
-			@keyframes slow-exit { to { opacity: 0; } }
-			[data-slot='combobox-popup'][data-ending-style] { animation: slow-exit 5s; }
-		`;
-		document.head.append(slow);
+		render(<Harness initial={SELECTED} virtualized={virtualized} selectedFirst />);
+		await openCombobox();
+		await userEvent.click(screen.getByRole('option', { name: 'service-1' }));
+		await scrollTo(400);
 
-		try {
-			render(<Harness initial={SELECTED} virtualized={virtualized} selectedFirst />);
-			await openCombobox();
-			await userEvent.click(screen.getByRole('option', { name: 'service-1' }));
-			await scrollTo(400);
-			const popup = document.querySelector('[data-slot="combobox-popup"]');
-			await userEvent.keyboard('{Escape}');
+		await reopenDuringExit();
 
-			expect(popup).toHaveAttribute('data-ending-style');
+		expect(viewport().scrollTop).toBe(0);
+		expect(isWhole(screen.getByText('Selected'))).toBe(true);
+	});
 
-			await userEvent.click(screen.getByTestId('cb'));
+	it('highlights the row that leads the new order when it opens again during the exit animation', async () => {
+		render(<Harness initial={[]} virtualized={virtualized} selectedFirst />);
+		await openCombobox();
+		await userEvent.click(screen.getByRole('option', { name: 'service-3' }));
 
-			await waitFor(() => {
-				expect(popup).toHaveAttribute('data-open');
-			});
+		await reopenDuringExit();
 
-			await settle();
+		expect(screen.getAllByRole('option')[0]).toHaveTextContent('service-3');
+		expect(screen.getByRole('option', { name: 'service-3' })).toHaveAttribute('data-highlighted');
 
-			expect(viewport().scrollTop).toBe(0);
-			expect(isWhole(screen.getByText('Selected'))).toBe(true);
-		} finally {
-			slow.remove();
-		}
+		await userEvent.keyboard('{Enter}');
+
+		expect(screen.queryAllByRole('option', { selected: true })).toHaveLength(0);
+	});
+
+	it('shows a selected row far down when it opens again during the exit animation', async () => {
+		render(
+			<Harness
+				initial={['service-200']}
+				virtualized={virtualized}
+				items={Array.from({ length: 300 }, (_, index) => ({
+					type: 'item',
+					value: `service-${index}`,
+					label: `service-${index}`,
+				}))}
+			/>,
+		);
+		await openCombobox();
+		await settle();
+
+		await reopenDuringExit();
+
+		const row = screen.getByRole('option', { name: 'service-200' });
+		expect(row).toHaveAttribute('data-highlighted');
+		expect(isWhole(row)).toBe(true);
 	});
 
 	it.each([

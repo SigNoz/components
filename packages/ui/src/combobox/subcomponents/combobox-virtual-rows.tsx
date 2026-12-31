@@ -121,12 +121,17 @@ export function ComboboxVirtualRows({
 			scrollToOption: (optionIndex, align) => {
 				const rowIndex = rowIndexes[optionIndex];
 
+				// A write to `scrollTop` reaches the virtualizer with the scroll event, a frame later.
+				if (scrollElement !== null) {
+					virtualizer.scrollOffset = scrollElement.scrollTop;
+				}
+
 				if (rowIndex !== undefined) {
 					virtualizer.scrollToIndex(rowIndex, { align });
 				}
 			},
 		}),
-		[rowIndexes, virtualizer],
+		[rowIndexes, virtualizer, scrollElement],
 	);
 
 	return (

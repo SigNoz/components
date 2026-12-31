@@ -282,8 +282,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			[virtualized, flatOptions],
 		);
 
-		// The row an "only" press on a query picked, until the whole list is back and it is highlighted.
-		// Base UI would go to the first selected row, which can be a locked one above it.
+		// The row that takes the highlight once the list that holds it is rendered. After an "only" press
+		// on a query Base UI would go to the first selected row, which can be a locked one above it. On a
+		// reopen during the exit animation a virtual list would keep the index from before the reorder.
 		const [rowToHighlight, setRowToHighlight] = useState<string | null>(null);
 
 		useIsomorphicLayoutEffect(() => {
@@ -657,6 +658,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 
 			beforeClose?.();
+			setRowToHighlight(null);
 			setOpenState(false);
 		}
 
@@ -669,6 +671,18 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			if (viewport) {
 				viewport.scrollTop = 0;
 			}
+		}
+
+		// The row an open highlights, in the order the list is about to have.
+		function firstSelectedRow(): string | null {
+			const [first] =
+				selectedFirst && !isAllOn
+					? selectedValues
+					: flatOptions.flatMap(({ value: entry }) =>
+							typeof entry === 'string' && selectedValues.includes(entry) ? [entry] : [],
+						);
+
+			return first ?? null;
 		}
 
 		function handleOpenChange(nextOpen: boolean, eventDetails: ComboboxChangeDetails): void {
@@ -695,7 +709,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				// The exit animation of the last close may still run.
 				scrollToStart();
 				setKeptValues(NO_VALUES);
-				setRowToHighlight(null);
+				setRowToHighlight(heldOrder.values === null ? null : firstSelectedRow());
 				setOpenState(true);
 			} else {
 				// A single pick closes the popup with the query still in the search row.
