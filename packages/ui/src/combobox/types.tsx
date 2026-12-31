@@ -727,7 +727,9 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		variant?: ComboboxVariantType;
 		/**
 		 * When true, a clear button replaces the chevron while the pointer is over a combobox that
-		 * has a value. `Delete` and `Backspace` on the trigger clear it too.
+		 * has a value. `Delete` and `Backspace` on the trigger clear it too, except in a multiple
+		 * combobox from the first key that walks or selects its chips until the user leaves them:
+		 * they then only remove chips.
 		 *
 		 * @note Never shown while `disabled`, `readOnly` or `loading` is true.
 		 *

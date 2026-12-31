@@ -1060,13 +1060,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * keys move the highlight and wrap, and the first match is highlighted while typing, so `Enter`
  * picks it. A single combobox closes on a pick. A multiple one stays open and clears the query.
  * `Esc` closes and returns the focus to the trigger. With `allowClear`, `Delete` and `Backspace`
- * on the trigger clear the value. With `allowOnly`, `Alt+Enter` selects the highlighted row alone.
+ * on the trigger clear the value, except while the user is on the chips. With `allowOnly`,
+ * `Alt+Enter` selects the highlighted row alone.
  *
  * On the closed trigger of a multiple combobox, `ArrowLeft` and `ArrowRight` walk the shown chips,
  * and `Home` and `End` jump to the first and last one. `Shift` with those selects, and `Ctrl+A`
  * selects every value, the ones behind `+N` included. `Delete` and `Backspace` remove the active or
- * selected chips in one `onChange` and keep the locked ones. `Esc` drops the selection. The focus
- * stays on the trigger, and a polite live region says what changed.
+ * selected chips in one `onChange` and keep the locked ones. They never clear the field from the
+ * first chip key until the user leaves the chips, also held down or with no chip left active. `Esc`
+ * drops the selection. The focus stays on the trigger, and a polite live region says what changed.
  *
  * `Ctrl+C` copies the selected values, or every value with none selected, and `Ctrl+X` or
  * `Shift+Delete` cuts the selected ones. The text is each `value`, joined with `, `, and `createSeparators={[',']}` splits
