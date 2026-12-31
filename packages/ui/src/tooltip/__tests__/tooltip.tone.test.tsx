@@ -260,4 +260,43 @@ describe('TooltipTone', () => {
 		expect(screen.getByRole('tooltip')).not.toHaveAttribute('data-tone');
 		expect(colours(screen.getByRole('tooltip'))).toEqual(NEUTRAL);
 	});
+
+	it.each([
+		{ label: 'undefined', reason: undefined },
+		{ label: 'an empty string', reason: '' },
+		{ label: 'an empty fragment', reason: <></> },
+		{ label: 'an empty TooltipTone', reason: <TooltipTone tone="danger">{null}</TooltipTone> },
+	])('renders no popup when it wraps $label', ({ reason }) => {
+		render(
+			<Tooltip
+				title={
+					<>
+						<TooltipTone tone="danger">{reason}</TooltipTone>
+					</>
+				}
+			>
+				<button type="button">Hover</button>
+			</Tooltip>,
+			{ wrapper: ForceOpenProvider },
+		);
+
+		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+		expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby');
+	});
+
+	it('adds neither a divider nor its tone to a stack when it is empty', () => {
+		render(
+			<Tooltip title="Removes every rule">
+				<Tooltip title={<TooltipTone tone="danger">{undefined}</TooltipTone>}>
+					<button type="button">Hover</button>
+				</Tooltip>
+			</Tooltip>,
+			{ wrapper: ForceOpenProvider },
+		);
+
+		const tooltip = screen.getByRole('tooltip');
+		expect(tooltip).toHaveTextContent('Removes every rule');
+		expect(tooltip.querySelector('[data-slot="tooltip-divider"]')).toBeNull();
+		expect(colours(tooltip)).toEqual(NEUTRAL);
+	});
 });

@@ -21,6 +21,9 @@ import type { TooltipToneProps } from '../types.js';
  * portalled into this popup keeps a tone of its own, in both directions. Outside a tooltip popup
  * it changes nothing.
  *
+ * Empty children count as an empty title: no popup, no entry in a stack and no tone. So a reason
+ * that may be missing needs no condition around it.
+ *
  * ### Accessibility
  *
  * The tone is visual only. Say what is wrong in the text itself, such as "You cannot delete this

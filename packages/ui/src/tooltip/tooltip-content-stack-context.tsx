@@ -8,6 +8,7 @@ import {
 	useState,
 } from 'react';
 import { hasRenderableContent } from '../lib/utils.js';
+import { TooltipTone } from './subcomponents/tooltip-tone.js';
 import { useIsInsideTooltipTrigger } from './tooltip-trigger-context.js';
 
 /**
@@ -34,14 +35,16 @@ type TooltipContentStackApi = {
 
 const NO_ENTRIES: TooltipContentStackEntry[] = [];
 
+const CONTENT_WRAPPERS = [TooltipTone];
+
 /**
  * Whether a node is worth opening a tooltip for, which is the same question as whether it renders
- * anything at all.
+ * anything at all. A `TooltipTone` around nothing renders nothing to read, so it is empty too.
  *
  * @access private
  */
 export function hasTooltipContent(content: ReactNode): boolean {
-	return hasRenderableContent(content);
+	return hasRenderableContent(content, CONTENT_WRAPPERS);
 }
 
 const noop = (): void => {};
