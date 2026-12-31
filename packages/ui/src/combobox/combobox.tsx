@@ -1089,8 +1089,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `` `${testId}-item-${value}` ``, a hint `` `${testId}-hint-${value}` ``, a group
  * `` `${testId}-group-${value}` ``, a custom value `` `${testId}-custom-${value}` ``, a chip
  * `` `${testId}-chip-${value}` `` and its button `` `${testId}-chip-${value}-remove` ``. The single
- * parts are `` `${testId}-all` ``, `-create`, `-chip-overflow`, `-clear`, `-search`, `-loading`,
- * `-empty`, `-load-error`, `-load-error-retry`, `-incomplete`, `-shortcut-hint` and
+ * parts are `` `${testId}-all` ``, `-selected-group`, `-create`, `-chip-overflow`, `-clear`, `-search`,
+ * `-loading`, `-empty`, `-load-error`, `-load-error-retry`, `-incomplete`, `-shortcut-hint` and
  * `-footer-action`. A row's own `testId` wins. Otherwise use the data attributes, never the hashed
  * class names.
  *
