@@ -644,6 +644,33 @@ describe.each([
 			expect(onChange).not.toHaveBeenCalled();
 		});
 
+		it('submits no form around the popup on that Enter', async () => {
+			const onSubmit = vi.fn();
+			const { onChange, answer } = renderServer(pending, {
+				virtualized,
+				multiple,
+				inForm: onSubmit,
+			});
+			await openCombobox();
+			await userEvent.keyboard('c');
+			await reach('billing');
+			answer({ items: [row('cart')] });
+
+			expect(highlighted()).toEqual([]);
+
+			// A real key, since only that one submits a form.
+			await realUserEvent.keyboard('{Enter}');
+
+			await waitFor(() => {
+				expect(screen.getByRole('combobox', { name: 'Framework' })).toHaveAttribute(
+					'aria-expanded',
+					'false',
+				);
+			});
+			expect(onSubmit).not.toHaveBeenCalled();
+			expect(onChange).not.toHaveBeenCalled();
+		});
+
 		describe('with typed text and the reached row gone', () => {
 			async function loseReachedRow(createOnBlur: boolean): Promise<ReturnType<typeof vi.fn>> {
 				const { onChange, answer } = renderServer(pending, {

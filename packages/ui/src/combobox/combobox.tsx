@@ -746,6 +746,14 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				return;
 			}
 
+			const isLostRowEnter = isEnterClose && isReachedRowGone();
+
+			// Base UI lets an `Enter` with no row highlighted submit a form around the popup, and this one
+			// was meant for a row.
+			if (isLostRowEnter) {
+				eventDetails.event.preventDefault();
+			}
+
 			trackOpenChange(nextOpen, eventDetails.reason);
 
 			if (nextOpen) {
@@ -765,7 +773,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					discardsTyped:
 						eventDetails.reason === 'escape-key' ||
 						eventDetails.reason === 'item-press' ||
-						(isEnterClose && isReachedRowGone()),
+						isLostRowEnter,
 				});
 			}
 
@@ -1093,12 +1101,14 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *
  * `Enter`, `Space` and the arrow keys on the trigger open the popup. In the search row, the arrow
  * keys move the highlight and wrap, and the first match is highlighted while typing, so `Enter`
- * picks it. A row reached with a key or the pointer stays highlighted when `items` change. Once it
- * is gone no row is highlighted, and `Enter` closes the popup without a pick, and without the text
- * `createOnBlur` would add, until the user moves or types. A single combobox closes on a pick. A
- * multiple one stays open and clears the query. `Esc` closes and returns the focus to the trigger.
- * With `allowClear`, `Delete` and `Backspace` on the trigger clear the value, except while the user
- * is on the chips. With `allowOnly`, `Alt+Enter` selects the highlighted row alone.
+ * picks it. A row reached with a key or the pointer stays highlighted when `items` change, and is
+ * highlighted again when it was only hidden while `searchInputProps.loading` was true. Once it is
+ * gone no row is highlighted, and `Enter` closes the popup without a pick, without the text
+ * `createOnBlur` would add and without submitting a form around it, until the user moves or types. A
+ * single combobox closes on a pick. A multiple one stays open and clears the query. `Esc` closes and
+ * returns the focus to the trigger. With `allowClear`, `Delete` and `Backspace` on the trigger clear
+ * the value, except while the user is on the chips. With `allowOnly`, `Alt+Enter` selects the
+ * highlighted row alone.
  *
  * On the closed trigger of a multiple combobox, `ArrowLeft` and `ArrowRight` walk the shown chips,
  * and `Home` and `End` jump to the first and last one. `Shift` with those selects, and `Ctrl+A`
