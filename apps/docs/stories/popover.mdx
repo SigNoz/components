@@ -167,7 +167,10 @@ the handle is showing. `initialFocus={false}` leaves the caret where it was.
 Anywhere else the popup goes to the body. Inside a `Dialog` or `Drawer` it portals into the panel,
 where the focus trap lets the keyboard reach the content.
 
-`Esc` in the field a popover hangs from closes the popover first, and the dialog on the next press.
+`Esc` in the element passed to `showAt`, such as a field that keeps the focus, closes the popover
+first, and the dialog on the next press. A point or a `DOMRect` names no element, so with the focus
+in the panel `Esc` closes the dialog. The same goes for a popover with a `trigger` whose `anchor` is
+another element.
 
 ## Limitations
 
