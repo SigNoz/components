@@ -112,6 +112,7 @@ export function ButtonGroupItem({
 				...(item.onClick === undefined ? {} : { onClick: item.onClick }),
 			}}
 			{...(buttonProps.id === undefined ? {} : { id: buttonProps.id })}
+			{...(buttonProps.tabIndex === undefined ? {} : { tabIndex: buttonProps.tabIndex })}
 			{...(render === undefined ? {} : { render })}
 			{...(testId === undefined ? {} : { testId })}
 		>

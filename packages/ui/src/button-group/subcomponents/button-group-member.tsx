@@ -50,10 +50,11 @@ export type ButtonGroupMemberProps = {
 	render?: ButtonInternalProps['render'];
 	testId?: string;
 	/**
-	 * The item's own `id`, also in `buttonProps`. Given here so it wins over the one a menu generates
-	 * for its trigger.
+	 * The item's own `id` and `tabIndex`, also in `buttonProps`. Given here so they win over the ones
+	 * a menu sets on its trigger.
 	 */
 	id?: string;
+	tabIndex?: number;
 	'aria-label'?: string;
 	[key: `data-${string}`]: unknown;
 };

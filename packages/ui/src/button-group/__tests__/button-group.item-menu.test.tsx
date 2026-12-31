@@ -184,6 +184,16 @@ describe('ButtonGroup item menu', () => {
 		expect(trigger()).toHaveAttribute('aria-expanded', 'true');
 	});
 
+	it('keeps the tabIndex of the member, and stays a tab stop without one', () => {
+		renderSplit([
+			menuMember({}, { tabIndex: -1 }),
+			menuMember({}, { value: 'more', 'aria-label': 'More', tabIndex: undefined }),
+		]);
+
+		expect(trigger()).toHaveAttribute('tabindex', '-1');
+		expect(screen.getByRole('button', { name: 'More' })).toHaveAttribute('tabindex', '0');
+	});
+
 	it('announces its own open state over the one an item passes', () => {
 		renderSplit([menuMember({}, { 'aria-expanded': true, 'aria-haspopup': 'listbox' })]);
 
