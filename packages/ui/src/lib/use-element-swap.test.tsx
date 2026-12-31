@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { type ReactElement, type Ref, useLayoutEffect, version } from 'react';
+import { forwardRef, type ReactElement, type Ref, useLayoutEffect, version } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useElementSwap } from './use-element-swap.js';
 
@@ -23,6 +23,32 @@ function Swapping({
 	return isLink ? <a ref={ref} href="#key" /> : <button ref={ref} type="button" />;
 }
 
+/** Defines a component while it renders, so each of its renders replaces the element. */
+const Remounting = forwardRef<HTMLElement, { rearm: boolean }>(function Remounting({ rearm }, ref) {
+	'use no memo';
+	const Element = forwardRef<HTMLElement>(function Element(_props, elementRef) {
+		return <button ref={elementRef as Ref<HTMLButtonElement>} type="button" data-rearm={rearm} />;
+	});
+
+	// oxlint-disable-next-line react/static-components -- the replaced element is what the test is about
+	return <Element ref={ref} />;
+});
+
+function SwappingOnEveryRender({
+	onCommit,
+}: {
+	onCommit: (swapped: boolean) => void;
+}): ReactElement {
+	'use no memo';
+	const { ref, swapped } = useElementSwap<HTMLElement>(undefined);
+
+	useLayoutEffect(() => {
+		onCommit(swapped);
+	});
+
+	return <Remounting ref={ref} rearm={swapped} />;
+}
+
 describe('useElementSwap', () => {
 	it('reports a replaced element for one commit, and a changed ref not at all', () => {
 		const commits: boolean[] = [];
@@ -42,6 +68,21 @@ describe('useElementSwap', () => {
 		commits.length = 0;
 		rerender(ui(true));
 		expect(commits).not.toContain(true);
+	});
+
+	it('reports an element that every render replaces once per render of the parent', () => {
+		const commits: boolean[] = [];
+		const ui = (): ReactElement => (
+			<SwappingOnEveryRender onCommit={(swapped) => commits.push(swapped)} />
+		);
+		const { rerender } = render(ui());
+		expect(commits).not.toContain(true);
+
+		for (let swap = 0; swap < 2; swap++) {
+			commits.length = 0;
+			rerender(ui());
+			expect(commits).toEqual([false, true, false]);
+		}
 	});
 
 	it('runs the cleanup of a callback ref on React 19, which React 18 does not have', () => {

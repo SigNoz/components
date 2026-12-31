@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactElement } from 'react';
+import { type ComponentPropsWithoutRef, forwardRef, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent as browserUser, cdp } from 'vitest/browser';
 import { Popover } from '../popover.js';
@@ -159,6 +159,16 @@ describe.each([
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 	});
 
+	it('opens on hover after a second swap', async () => {
+		const { rerender } = render(<Usage isLink={false} />);
+		rerender(<Usage isLink />);
+		rerender(<Usage isLink={false} />);
+
+		await browserUser.hover(screen.getByRole('button', { name: 'Usage' }));
+
+		expect(await screen.findByRole('dialog')).toHaveTextContent('Usage breakdown');
+	});
+
 	it('keeps an open popup open through the swap', async () => {
 		const onOpenChange = vi.fn();
 		const { rerender } = render(<Usage isLink={false} onOpenChange={onOpenChange} />);
@@ -184,5 +194,105 @@ describe.each([
 
 		await browserUser.unhover(link);
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+	});
+});
+
+/** Defines a component while it renders, so each of its renders replaces the element. */
+const RemountingButton = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<'button'>>(
+	function RemountingButton(props, ref) {
+		'use no memo';
+		const Inner = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<'button'>>(
+			function Inner(innerProps, innerRef) {
+				return <button type="button" {...innerProps} ref={innerRef} />;
+			},
+		);
+
+		// oxlint-disable-next-line react/static-components -- the replaced element is what the test is about
+		return <Inner {...props} ref={ref} />;
+	},
+);
+
+type RemountingProps = { title: string; onOpenChange: (open: boolean) => void };
+
+function RemountingOwnTrigger({ title, onOpenChange }: RemountingProps): ReactElement {
+	return (
+		<Popover
+			nativeButton
+			openOnHover
+			delay={0}
+			side="bottom"
+			align="center"
+			trigger={<RemountingButton title={title}>Usage</RemountingButton>}
+			onOpenChange={(open) => onOpenChange(open)}
+		>
+			<p>Usage breakdown</p>
+		</Popover>
+	);
+}
+
+function RemountingHandleTrigger({
+	title,
+	onOpenChange,
+	preview = false,
+}: RemountingProps & { preview?: boolean }): ReactElement {
+	const handle = usePopoverHandle<string>();
+
+	return (
+		<>
+			<Popover
+				handle={handle}
+				side="bottom"
+				align="center"
+				aria-label="Usage"
+				onOpenChange={(open) => onOpenChange(open)}
+			>
+				{(text) => <p>{text}</p>}
+			</Popover>
+			<Popover.Trigger
+				handle={handle}
+				payload="Usage breakdown"
+				nativeButton
+				{...(preview ? { preview: true } : { openOnHover: true })}
+				delay={0}
+			>
+				<RemountingButton title={title}>Usage</RemountingButton>
+			</Popover.Trigger>
+		</>
+	);
+}
+
+function RemountingPreviewTrigger(props: RemountingProps): ReactElement {
+	return <RemountingHandleTrigger {...props} preview />;
+}
+
+describe.each([
+	['its own trigger', RemountingOwnTrigger],
+	['Popover.Trigger', RemountingHandleTrigger],
+	['a preview Popover.Trigger', RemountingPreviewTrigger],
+])('Popover hover mode with the element of %s replaced on every render', (_name, Usage) => {
+	beforeEach(async () => {
+		await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 });
+	});
+
+	it('opens once on hover and closes when the pointer leaves', async () => {
+		const onOpenChange = vi.fn();
+		const { rerender } = render(<Usage title="First" onOpenChange={onOpenChange} />);
+
+		for (const title of ['Second', 'Third']) {
+			const previous = screen.getByRole('button', { name: 'Usage' });
+			rerender(<Usage title={title} onOpenChange={onOpenChange} />);
+			const current = screen.getByRole('button', { name: 'Usage' });
+			expect(current).not.toBe(previous);
+			expect(current).toHaveAttribute('title', title);
+		}
+
+		await browserUser.hover(screen.getByRole('button', { name: 'Usage' }));
+		expect(await screen.findByText('Usage breakdown')).toBeVisible();
+		await waitPastAReopening();
+		expect(onOpenChange.mock.calls).toEqual([[true]]);
+
+		await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 400, y: 400 });
+		await waitFor(() => expect(screen.queryByText('Usage breakdown')).not.toBeInTheDocument());
+		expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
 	});
 });
