@@ -1,5 +1,5 @@
 import { type ClipboardEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { formatCopiedValues, hasSameValues } from './utils.js';
+import { formatCopiedValues, hasSameOrderedValues } from './utils.js';
 
 /**
  * `active` is the chip the keys act on, and `anchor` the one a `Shift` selection started from, both
@@ -117,13 +117,13 @@ const IDLE: ChipState = {
  * The state once the field holds `values`, or the same one when they have not changed.
  */
 function followValues(state: ChipState, values: readonly string[], shownCount: number): ChipState {
-	if (state === IDLE || hasSameValues(state.values, values)) {
+	if (state === IDLE || hasSameOrderedValues(state.values, values)) {
 		return state;
 	}
 
 	const { selection, removal, guarded } = state;
 	const isApplied = removal !== null && !removal.removed.some((value) => values.includes(value));
-	const isReordered = hasSameValues([...state.values].sort(), [...values].sort());
+	const isReordered = hasSameOrderedValues([...state.values].sort(), [...values].sort());
 	const activeValue = selection.active === null ? undefined : state.values[selection.active];
 
 	if (!guarded) {

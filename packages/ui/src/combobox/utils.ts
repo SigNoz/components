@@ -263,9 +263,11 @@ export function keepLockedValues(
 }
 
 /**
+ * Whether two lists hold the same values in the same order.
+ *
  * @access private
  */
-export function hasSameValues(left: readonly string[], right: readonly string[]): boolean {
+export function hasSameOrderedValues(left: readonly string[], right: readonly string[]): boolean {
 	return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
