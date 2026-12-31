@@ -139,10 +139,6 @@ const AutocompleteImpl = forwardRef<
 	}, [isDroppingHighlight]);
 
 	function changeText(next: string): void {
-		if (next === text) {
-			return;
-		}
-
 		edit(next, () => {
 			setText(next);
 			onChange?.(next);
@@ -157,7 +153,7 @@ const AutocompleteImpl = forwardRef<
 		input?.setSelectionRange(input.value.length, input.value.length);
 		// Base UI reports no close when the picked text left no rows, and later ones would show again.
 		close();
-		commitPick(next);
+		commitPick();
 	}
 
 	function handleValueChange(next: string, eventDetails: AutocompleteChangeDetails): void {

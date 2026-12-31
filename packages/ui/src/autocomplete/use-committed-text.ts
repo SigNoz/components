@@ -20,16 +20,20 @@ export function useCommittedText(
 	onAfterChange: ((value: string) => void) | undefined,
 ): {
 	/**
-	 * Runs `change`, which hands `next` to the parent.
+	 * Runs `change`, which hands `next` to the parent. Skipped for the text the field shows, unless
+	 * an earlier edit may still land over it.
 	 */
 	edit: (next: string, change: () => void) => void;
 	commit: () => void;
 	/**
-	 * Commits a picked row, given the text it asks for. Reports nothing while the parent has yet to
-	 * show it, since the field still has the text typed to find the row.
+	 * Commits a picked row. Reports nothing while the parent has yet to show it, since the field
+	 * still has the text typed to find the row.
 	 */
-	commitPick: (picked: string) => void;
+	commitPick: () => void;
 } {
+	// A pick commits in the event whose render gave the parent the text, and has to run the callback
+	// of that render.
+	const onAfterChangeRef = useRef(onAfterChange);
 	const shownRef = useRef(text);
 	const committedRef = useRef(text);
 	/**
@@ -43,8 +47,14 @@ export function useCommittedText(
 	const commitsRequestedRef = useRef(false);
 
 	function edit(next: string, change: () => void): void {
+		const isShown = next === shownRef.current;
+
+		if (isShown && requestedRef.current === undefined) {
+			return;
+		}
+
 		isAnsweringRef.current = true;
-		requestedRef.current = next;
+		requestedRef.current = isShown ? undefined : next;
 		commitsRequestedRef.current = false;
 		change();
 
@@ -62,11 +72,13 @@ export function useCommittedText(
 		commitsRequestedRef.current = requestedRef.current !== undefined;
 
 		if (!isUnchanged) {
-			onAfterChange?.(shown);
+			onAfterChangeRef.current?.(shown);
 		}
 	}
 
 	useIsomorphicLayoutEffect(() => {
+		onAfterChangeRef.current = onAfterChange;
+
 		if (shownRef.current === text) {
 			return;
 		}
@@ -86,12 +98,7 @@ export function useCommittedText(
 		}
 	});
 
-	function commitPick(picked: string): void {
-		// What is still asked for is then an older edit the parent refused.
-		if (picked === shownRef.current) {
-			requestedRef.current = undefined;
-		}
-
+	function commitPick(): void {
 		if (requestedRef.current === undefined) {
 			commit();
 		} else {

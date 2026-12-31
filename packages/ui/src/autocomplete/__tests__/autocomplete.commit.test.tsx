@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type FormEvent, startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -256,6 +256,67 @@ describe('Autocomplete onAfterChange', () => {
 		await userEvent.tab();
 		await nextTask();
 
+		expect(onAfterChange).not.toHaveBeenCalled();
+	});
+
+	it('runs the callback of the render that shows the pick', async () => {
+		const save = vi.fn();
+
+		function Controlled() {
+			const [text, setText] = useState('');
+
+			return (
+				<Autocomplete
+					aria-label="Metric"
+					items={METRICS}
+					value={text}
+					onChange={setText}
+					onAfterChange={() => save(text)}
+				/>
+			);
+		}
+
+		render(<Controlled />);
+
+		await userEvent.click(field());
+		await userEvent.keyboard('che');
+		await userEvent.click(screen.getByRole('option', { name: 'checkout.orders' }));
+
+		expect(save).toHaveBeenCalledExactlyOnceWith('checkout.orders');
+	});
+
+	it('ends on a pick of the shown text when a keystroke before it lands late', async () => {
+		const onAfterChange = vi.fn();
+		const updates: Array<() => void> = [];
+
+		function Late() {
+			const [text, setText] = useState('http');
+
+			return (
+				<Autocomplete
+					aria-label="Metric"
+					items={['http', 'http.server'].map((value) => ({ type: 'item', value, label: value }))}
+					value={text}
+					onChange={(next) => updates.push(() => setText(next))}
+					onAfterChange={onAfterChange}
+				/>
+			);
+		}
+
+		render(<Late />);
+
+		await userEvent.click(field());
+		await userEvent.keyboard('.');
+		await userEvent.click(screen.getByRole('option', { name: 'http' }));
+
+		for (const update of updates) {
+			act(update);
+		}
+		expect(field()).toHaveValue('http');
+
+		await userEvent.tab();
+		await nextTask();
+		// The field ends with the text it started with.
 		expect(onAfterChange).not.toHaveBeenCalled();
 	});
 
