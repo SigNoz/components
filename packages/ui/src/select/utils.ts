@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { cleanupSeparators, toSearchText } from '../lib/search-text.js';
-import { SelectItemKind } from './constants.js';
+import { SELECT_EMPTY_LABEL, SelectItemKind } from './constants.js';
 import type { SelectGroupChildType, SelectItemType, SelectOptionItemType } from './types.js';
 
 function isSeparator(item: SelectItemType): boolean {
@@ -59,4 +60,14 @@ export function visibleSelectItems(items: readonly SelectItemType[]): SelectItem
  */
 export function selectOptionText(option: SelectOptionItemType): string {
 	return option.displayValue ?? toSearchText(option.label);
+}
+
+/**
+ * The label of a selected value as text, for a name or a list of names. A value can be `''`, which
+ * names nothing.
+ *
+ * @access private
+ */
+export function selectedValueText(label: ReactNode, value: string): string {
+	return toSearchText(label) || value || SELECT_EMPTY_LABEL;
 }

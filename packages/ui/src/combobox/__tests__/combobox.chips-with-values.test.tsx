@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { type ReactElement, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { required } from '../../__tests__/test-utils.js';
-import { Combobox } from '../index.js';
+import { Combobox, COMBOBOX_EMPTY_LABEL } from '../index.js';
 import type { ComboboxAllItemType, ComboboxItemType, ComboboxProps } from '../types.js';
 import { openCombobox } from './combobox.test-utils.js';
 
@@ -51,6 +51,10 @@ function Services({
 			<button type="button" data-testid="replace" onClick={() => setValues(replacement)} />
 		</>
 	);
+}
+
+function OpaqueLabel(): ReactElement {
+	return <svg />;
 }
 
 function trigger(): HTMLElement {
@@ -193,6 +197,19 @@ describe('Combobox chip of a row that holds an empty string', () => {
 		expect(event.defaultPrevented).toBe(false);
 		expect(onChange).not.toHaveBeenCalled();
 		expect(announcement()).toBe('1 selected');
+	});
+
+	it('is named by the empty label when its label has no text', async () => {
+		render(
+			<Services initial={['']} items={[{ type: 'item', value: '', label: <OpaqueLabel /> }]} />,
+		);
+		focusTrigger();
+
+		expect(screen.getByRole('button', { name: `Remove ${COMBOBOX_EMPTY_LABEL}` })).toBeVisible();
+
+		await userEvent.keyboard('{ArrowLeft}');
+
+		expect(announcement()).toBe(`${COMBOBOX_EMPTY_LABEL}, 1 of 1`);
 	});
 
 	it('does not become active when the value changes under a selection', async () => {

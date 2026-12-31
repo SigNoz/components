@@ -1,9 +1,9 @@
 import { X } from '@signozhq/icons';
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
-import { toSearchText } from '../../lib/search-text.js';
 import { partTestId } from '../../lib/utils.js';
 import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
 import styles from '../select.module.scss';
+import { selectedValueText } from '../utils.js';
 
 /**
  * @access private
@@ -61,7 +61,7 @@ export function SelectChips({
 								type="button"
 								tabIndex={-1}
 								data-slot="select-chip-remove"
-								aria-label={`Remove ${toSearchText(label) || value}`}
+								aria-label={`Remove ${selectedValueText(label, value)}`}
 								className={styles['select__chip-remove']}
 								onPointerDown={stopPress}
 								onMouseDown={stopPress}
@@ -79,7 +79,7 @@ export function SelectChips({
 			})}
 			{hidden.length > 0 && (
 				<TooltipAnchor
-					content={hidden.map((value) => toSearchText(resolveLabel(value)) || value).join(', ')}
+					content={hidden.map((value) => selectedValueText(resolveLabel(value), value)).join(', ')}
 				>
 					<span
 						data-slot="select-chip-overflow"

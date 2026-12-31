@@ -79,6 +79,7 @@ export function ComboboxChips({
 						key={value}
 						value={value}
 						label={selectedValueLabel(value, options)}
+						text={selectedValueText(value, options)}
 						active={selection.active === index}
 						selected={isChipSelected(selection, index)}
 						locked={option?.removeDisabled === true}

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SELECT_EMPTY_LABEL } from '../constants.js';
 import { Select } from '../select.js';
 import type { SelectItemType } from '../types.js';
 import { openSelect } from './select.test-utils.js';
@@ -215,6 +216,35 @@ describe('Select row that holds an empty string', () => {
 
 		expect(onChange).toHaveBeenCalledExactlyOnceWith(['checkout']);
 		expect(chips()).toEqual(['checkout']);
+	});
+});
+
+describe('Select chip of a row that holds an empty string and a label with no text', () => {
+	const OPAQUE: SelectItemType[] = [
+		CHECKOUT,
+		{ type: 'item', value: '', label: <svg data-testid="opaque" /> },
+	];
+
+	it('is named by the empty label', () => {
+		render(<Select {...FIELD} multiple items={OPAQUE} defaultValue={['']} />);
+
+		expect(screen.getByRole('button', { name: `Remove ${SELECT_EMPTY_LABEL}` })).toBeVisible();
+	});
+
+	it('is listed by the empty label behind the +N chip', async () => {
+		render(
+			<Select
+				{...FIELD}
+				multiple
+				testId="service"
+				items={OPAQUE}
+				defaultValue={['checkout', '']}
+				maxDisplayedPills={1}
+			/>,
+		);
+		await userEvent.hover(screen.getByTestId('service-chip-overflow'));
+
+		expect(await screen.findByText(SELECT_EMPTY_LABEL)).toBeInTheDocument();
 	});
 });
 
