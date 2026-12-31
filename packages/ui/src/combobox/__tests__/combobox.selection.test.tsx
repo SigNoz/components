@@ -1175,13 +1175,18 @@ describe('Combobox selectedFirst', () => {
 		expect([...seen].filter((order) => order !== LED_BY_RUST_AND_VUE.join())).toEqual([]);
 	});
 
-	it('drops an unticked custom value, and the group with its last row', async () => {
+	it('keeps an unticked custom value until the popup closes, and then drops the group with its last row', async () => {
 		render(<Sorted initial={['zig']} />);
 		await openCombobox();
 
 		expect(layout().slice(0, 3)).toEqual(['[Selected]', 'zig', '-']);
 
 		await press('zig');
+
+		expect(layout().slice(0, 3)).toEqual(['[Selected]', 'zig', '-']);
+
+		await closePopup();
+		await openCombobox();
 
 		expect(layout()).toEqual(AS_GIVEN);
 	});

@@ -224,9 +224,17 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const options = useKnownOptions(
 			itemOptions,
 			selectedValues,
-			[...keptValues, ...selection.selectedValues, ...awaitedValues],
+			[...keptValues, ...selection.selectedValues, ...awaitedValues, ...leadValues],
 			!filter,
 			isAllOn,
+		);
+		// `selectedFirst` holds the rows of its group in the same way, whatever unselects them.
+		const listedValues = useMemo(
+			() => [
+				...keptValues,
+				...leadValues.filter((entry) => entry !== allValue && !itemOptions.has(entry)),
+			],
+			[keptValues, leadValues, allValue, itemOptions],
 		);
 		// A selected value whose row is `removeDisabled` stays selected: the chips, the clear button,
 		// `Delete` and the popup all leave it in place.
@@ -243,7 +251,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					query: rowQuery,
 					filter,
 					selectedValues,
-					keptValues,
+					keptValues: listedValues,
 					allowCreate: allowCreate !== false,
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
 					lock: singleLock,
@@ -259,7 +267,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				rowQuery,
 				filter,
 				selectedValues,
-				keptValues,
+				listedValues,
 				allowCreate,
 				singleLock,
 				allValue,
@@ -360,7 +368,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					texts,
 					items,
 					options,
-					keptValues,
+					listedValues,
 					allValue,
 					allNames,
 				);
@@ -955,7 +963,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * highlighted.
  *
  * `selectedFirst` leads the list with what was selected when the popup opened, in a `Selected` group
- * that also takes the values of the `Custom` one.
+ * that also takes the values of the `Custom` one. Its rows stay until the popup closes, also the
+ * custom ones the user unticks.
  *
  * `onAfterChange` runs once when a change ends: as the popup closes over a selection that differs
  * from the one it opened with, or right after `onChange` while the popup is closed. With it, a

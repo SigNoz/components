@@ -174,6 +174,65 @@ describe.each([
 		expect(rows()).toEqual(['All tools', 'Vue', 'React', 'Go', 'Rust']);
 	});
 
+	it('keeps a custom row the "all" row takes over, or the user unticks, until the next open', async () => {
+		render(<Sorted initial={['zig']} virtualized={virtualized} />);
+		await openCombobox();
+		const before = rows();
+		expect(before.slice(0, 2)).toEqual(['All tools', 'zig']);
+
+		await userEvent.click(option('All tools'));
+
+		expect(onChange).toHaveBeenLastCalledWith(['__all__']);
+		expect(rows()).toEqual(before);
+		expect(screen.getByText('Selected')).toBeInTheDocument();
+
+		await userEvent.click(option('zig'));
+
+		expect(onChange).toHaveBeenLastCalledWith(['zig']);
+		expect(rows()).toEqual(before);
+
+		await userEvent.click(option('zig'));
+
+		expect(onChange).toHaveBeenLastCalledWith([]);
+		expect(rows()).toEqual(before);
+		expect(option('zig')).toHaveAttribute('aria-selected', 'false');
+
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => {
+			expect(screen.queryByRole('listbox')).toBeNull();
+		});
+		await openCombobox();
+
+		expect(rows()).toEqual(['All tools', 'React', 'Vue', 'Go', 'Rust']);
+		expect(screen.queryByText('Selected')).toBeNull();
+	});
+
+	it('keeps the row and the label of a value a server left out, whatever unselects it', async () => {
+		const search = { placeholder: 'Search', filter: false };
+		const props = { initial: ['rust', 'vue'], searchInputProps: search, virtualized };
+		const { rerender } = render(<Sorted {...props} />);
+		await openCombobox();
+		const before = rows();
+		await userEvent.click(option('Rust'));
+
+		rerender(<Sorted {...props} items={GROUPED.slice(0, 1)} />);
+
+		expect(rows()).toEqual(['All tools', 'Rust', 'Vue', 'React']);
+		expect(option('Rust')).toHaveAttribute('aria-selected', 'false');
+
+		await userEvent.click(option('All tools'));
+
+		expect(rows()).toEqual(['All tools', 'Rust', 'Vue', 'React']);
+
+		await userEvent.click(option('Rust'));
+
+		expect(onChange).toHaveBeenLastCalledWith(['rust']);
+
+		rerender(<Sorted {...props} />);
+
+		expect(rows()).toEqual(before);
+	});
+
 	it('opens in the order of items with the "all" row on', async () => {
 		render(<Sorted initial={['rust', 'vue']} virtualized={virtualized} />);
 		await openCombobox();
