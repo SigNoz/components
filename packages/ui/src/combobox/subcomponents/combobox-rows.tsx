@@ -23,6 +23,8 @@ export type ComboboxRowsProps = {
 	createLabel: ((query: string) => ReactNode) | undefined;
 	allItem: ComboboxAllItemType | undefined;
 	onLockedOnlyPress: ((value: string) => void) | undefined;
+	rowToHighlight: string | null;
+	onRowHighlighted: () => void;
 };
 
 /**

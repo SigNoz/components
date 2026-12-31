@@ -1,6 +1,6 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { Check, Plus } from '@signozhq/icons';
-import { type MouseEvent, type ReactNode, useMemo } from 'react';
+import { type MouseEvent, type ReactNode, useMemo, useRef } from 'react';
 import { useIsLabelTruncated } from '../../lib/useIsLabelTruncated.js';
 import { hasRenderableContent, partTestId } from '../../lib/utils.js';
 import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
@@ -13,6 +13,7 @@ import { COMBOBOX_EMPTY_LABEL } from '../constants.js';
 import styles from '../combobox.module.scss';
 import type { ComboboxAllItemType } from '../types.js';
 import type { ComboboxOptionEntry } from '../utils.js';
+import { ComboboxRowHighlight } from './combobox-row-highlight.js';
 
 /**
  * @access private
@@ -32,6 +33,11 @@ export type ComboboxRowProps = {
 	 * Called for an `Alt` press on a selected row that cannot be removed, with `allowOnly`.
 	 */
 	onLockedOnlyPress: ((value: string) => void) | undefined;
+	/**
+	 * The `value` of the row that takes the highlight as soon as it is in the list.
+	 */
+	rowToHighlight: string | null;
+	onRowHighlighted: () => void;
 	/**
 	 * The row's position among the rows the user can pick. Only the virtual list passes it: Base UI
 	 * reads the index off the DOM otherwise.
@@ -155,9 +161,12 @@ export function ComboboxRow({
 	createLabel,
 	allItem,
 	onLockedOnlyPress,
+	rowToHighlight,
+	onRowHighlighted,
 	index,
 	setSize,
 }: ComboboxRowProps): ReactNode {
+	const rowRef = useRef<HTMLDivElement>(null);
 	const row = describeRow(entry, comboboxTestId, createLabel, allItem);
 	const isLocked =
 		(entry.kind === 'remembered' || entry.kind === 'item') &&
@@ -220,6 +229,7 @@ export function ComboboxRow({
 
 	return (
 		<BaseCombobox.Item
+			ref={rowRef}
 			value={entry.value}
 			index={index}
 			disabled={row.disabled}
@@ -246,9 +256,18 @@ export function ComboboxRow({
 			// replaces the one Base UI gives the row, and the `aria-activedescendant` of the search input
 			// points at nothing.
 			render={(props) => (
-				<TooltipAnchor content={tooltipContent} contentProps={{ side: 'left' }}>
-					<div {...props} />
-				</TooltipAnchor>
+				<>
+					<TooltipAnchor content={tooltipContent} contentProps={{ side: 'left' }}>
+						<div {...props} />
+					</TooltipAnchor>
+					{entry.value === rowToHighlight && (
+						<ComboboxRowHighlight
+							rowRef={rowRef}
+							onMouseMove={props.onMouseMove}
+							onHighlighted={onRowHighlighted}
+						/>
+					)}
+				</>
 			)}
 			{...(row.testId === undefined ? {} : { 'data-testid': row.testId })}
 		>

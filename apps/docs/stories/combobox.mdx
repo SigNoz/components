@@ -305,9 +305,11 @@ combobox. A line under the list says so.
 />
 ```
 
-The same press on the only selected row turns the `allItem` row on. Without `allItem` it does nothing.
-A selected `removeDisabled` row stays selected. On the "all" row, a hint and the create row, `Alt`
-changes nothing.
+The same press on the only selected row turns the `allItem` row on. Without `allItem` it leaves the
+selection as it is. A selected `removeDisabled` row stays selected. On the "all" row, a hint and the
+create row, `Alt` changes nothing.
+
+Like any pick, the press clears the query. The row stays highlighted.
 
 A custom value this press unselects stays in the list, unticked, until the popup closes. The rows keep
 their place, and pressing it brings it back.

@@ -79,6 +79,8 @@ export type ComboboxPopupProps = {
 	 */
 	hasOnlyRow: boolean;
 	onLockedOnlyPress: (value: string) => void;
+	rowToHighlight: string | null;
+	onRowHighlighted: () => void;
 	testId: string | undefined;
 };
 
@@ -122,6 +124,8 @@ export function ComboboxPopup({
 	allowOnly,
 	hasOnlyRow,
 	onLockedOnlyPress,
+	rowToHighlight,
+	onRowHighlighted,
 	testId,
 }: ComboboxPopupProps): ReactNode {
 	const popupContainer = usePopupContainer();
@@ -234,6 +238,8 @@ export function ComboboxPopup({
 		createLabel,
 		allItem,
 		onLockedOnlyPress: allowOnly ? onLockedOnlyPress : undefined,
+		rowToHighlight,
+		onRowHighlighted,
 	};
 
 	return (

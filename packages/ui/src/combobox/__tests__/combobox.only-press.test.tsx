@@ -150,6 +150,140 @@ describe.each([
 	});
 });
 
+describe.each([
+	['plain', false],
+	['virtualized', true],
+])('Combobox allowOnly, a row found by a query, %s', (_, virtualized) => {
+	const LOCKED: ComboboxItemType = {
+		type: 'item',
+		value: 'core',
+		label: 'Core',
+		removeDisabled: true,
+		removeDisabledTooltip: 'Every project runs Core',
+	};
+
+	it.each([
+		['a press', altPress],
+		[
+			'Alt+Enter',
+			async () => {
+				// The create row comes first.
+				await userEvent.keyboard('{ArrowDown}{Alt>}{Enter}{/Alt}');
+			},
+		],
+	])('clears the query on %s that changes nothing', async (__, press) => {
+		render(<Only initial={['vue']} allowCreate createOnBlur virtualized={virtualized} />);
+		await openCombobox();
+		await userEvent.keyboard('vu');
+
+		await press('Vue');
+
+		expect(searchInput()).toHaveValue('');
+		await waitFor(() => {
+			expect(option('Vue')).toHaveAttribute('data-highlighted');
+		});
+
+		await userEvent.click(document.body);
+		await waitFor(() => {
+			expect(screen.queryByRole('listbox')).toBeNull();
+		});
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('clears the query on a press on a locked row that changes nothing', async () => {
+		render(
+			<Only
+				initial={['core']}
+				items={[...FRAMEWORKS, LOCKED]}
+				allowCreate
+				createOnBlur
+				virtualized={virtualized}
+			/>,
+		);
+		await openCombobox();
+		await userEvent.keyboard('cor{ArrowDown}{Alt>}{Enter}{/Alt}');
+
+		expect(searchInput()).toHaveValue('');
+		await waitFor(() => {
+			expect(option('Core')).toHaveAttribute('data-highlighted');
+		});
+
+		await userEvent.click(document.body);
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('keeps the highlight on the row below a locked one, and the next press acts on it', async () => {
+		render(
+			<Only
+				initial={['core', 'react', 'vue']}
+				items={[LOCKED, ...FRAMEWORKS]}
+				allItem={ALL}
+				virtualized={virtualized}
+			/>,
+		);
+		await openCombobox();
+		await userEvent.keyboard('vu{Alt>}{Enter}{/Alt}');
+
+		expect(onChange).toHaveBeenLastCalledWith(['core', 'vue']);
+		await waitFor(() => {
+			expect(option('Vue')).toHaveAttribute('data-highlighted');
+		});
+
+		await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+
+		expect(onChange).toHaveBeenLastCalledWith(['__all__']);
+
+		await userEvent.keyboard('{ArrowDown}');
+
+		expect(option('Angular')).toHaveAttribute('data-highlighted');
+	});
+
+	it('keeps the highlight on a locked row', async () => {
+		render(
+			<Only
+				initial={['react', 'core']}
+				items={[...FRAMEWORKS, LOCKED]}
+				allItem={ALL}
+				virtualized={virtualized}
+			/>,
+		);
+		await openCombobox();
+		await userEvent.keyboard('cor{Alt>}{Enter}{/Alt}');
+
+		expect(onChange).toHaveBeenLastCalledWith(['core']);
+		await waitFor(() => {
+			expect(option('Core')).toHaveAttribute('data-highlighted');
+		});
+		expect(screen.queryByRole('tooltip')).toBeNull();
+	});
+});
+
+describe('Combobox allowOnly, a row far down a virtual list', () => {
+	it('scrolls to the row a query found, highlights it, and leaves it once the user moves', async () => {
+		const items = Array.from({ length: 300 }, (_, index): ComboboxItemType => {
+			const name = `service-${String(index).padStart(3, '0')}`;
+
+			return { type: 'item', value: name, label: name };
+		});
+		render(<Only initial={['service-001']} items={items} virtualized />);
+		await openCombobox();
+		await userEvent.keyboard('service-200{Alt>}{Enter}{/Alt}');
+
+		expect(onChange).toHaveBeenLastCalledWith(['service-200']);
+		await waitFor(() => {
+			expect(option('service-200')).toHaveAttribute('data-highlighted');
+		});
+
+		await userEvent.keyboard('{ArrowDown}');
+
+		await waitFor(() => {
+			expect(option('service-201')).toHaveAttribute('data-highlighted');
+		});
+	});
+});
+
 describe('Combobox allowOnly, dropped rows', () => {
 	it('forgets them on a reopen while the popup is still closing', async () => {
 		const style = document.createElement('style');
