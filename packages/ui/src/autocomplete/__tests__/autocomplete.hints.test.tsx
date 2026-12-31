@@ -155,6 +155,34 @@ describe('Autocomplete hint rows', () => {
 		expect(rowNames()).toEqual(['200']);
 	});
 
+	it('stays closed when the parent clears a value that left no rows', async () => {
+		function Chips() {
+			const [text, setText] = useState('');
+
+			return (
+				<Autocomplete
+					aria-label="Filter"
+					filter={false}
+					items={
+						text === ''
+							? [...HINTS, { type: 'item', value: 'env = prod', label: 'env = prod' }]
+							: []
+					}
+					value={text}
+					onChange={setText}
+					onAfterChange={() => setText('')}
+				/>
+			);
+		}
+
+		render(<Chips />);
+		await userEvent.click(field('Filter'));
+		await userEvent.click(screen.getByRole('option', { name: 'env = prod' }));
+
+		expect(field('Filter')).toHaveValue('');
+		await expectClosed();
+	});
+
 	it('commits the text of a hint on blur', async () => {
 		const onAfterChange = vi.fn();
 		render(<Autocomplete aria-label="Filter" items={HINTS} onAfterChange={onAfterChange} />);
