@@ -107,10 +107,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const allValue = allItem?.value;
 		const allLabelText = toSearchText(allItem?.label);
 		const allDisplayValue = allItem?.displayValue;
-		const allNames = useMemo(
-			() => allItemNames(allLabelText, allDisplayValue),
-			[allLabelText, allDisplayValue],
-		);
+		const allNames = allItemNames(allLabelText, allDisplayValue);
 
 		const addsOnLeave = allowCreate !== false && createOnBlur;
 		const splitsTyped =
