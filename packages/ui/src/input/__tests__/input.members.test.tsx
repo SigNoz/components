@@ -178,6 +178,21 @@ describe('Input.TextArea', () => {
 			expect(field.style.height).toBe('');
 		});
 
+		it.each([undefined, 6])(
+			'keeps the height a callback ref sets on mount, maxRows %s',
+			(maxRows) => {
+				const fit = (node: HTMLTextAreaElement | null): void => {
+					if (node) {
+						node.style.height = '180px';
+					}
+				};
+
+				render(<Input.TextArea aria-label="Description" ref={fit} maxRows={maxRows} />);
+
+				expect(screen.getByRole('textbox').style.height).toBe('180px');
+			},
+		);
+
 		it('keeps a height dragged while it is on', () => {
 			const { rerender } = render(<Input.TextArea aria-label="Description" maxRows={6} />);
 			const field = screen.getByRole('textbox');

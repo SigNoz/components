@@ -10,8 +10,15 @@ import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.j
  */
 export function useDropDraggedHeight(autoGrow: boolean): RefObject<HTMLTextAreaElement | null> {
 	const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+	const previousAutoGrow = useRef(autoGrow);
 
 	useIsomorphicLayoutEffect(() => {
+		// Not on mount: the only height there is one that a callback ref of the caller just wrote.
+		if (previousAutoGrow.current === autoGrow) {
+			return;
+		}
+
+		previousAutoGrow.current = autoGrow;
 		fieldRef.current?.style.removeProperty('height');
 	}, [autoGrow]);
 
