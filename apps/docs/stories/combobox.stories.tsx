@@ -543,6 +543,19 @@ const TRIGGER_ROWS: TriggerRow[] = [
 		frame: 'service',
 	},
 	{
+		id: 'trigger-unstyled-truncated',
+		label: 'unstyled, long value',
+		note: 'The value ends in an ellipsis before the chevron, inside the frame.',
+		props: {
+			items: SERVICES_WITH_REASONS,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			variant: 'unstyled',
+			defaultValue: 'long',
+		},
+		frame: 'service',
+	},
+	{
 		id: 'trigger-unstyled-hover',
 		label: 'unstyled, hovered',
 		note: 'Hover draws no border.',
