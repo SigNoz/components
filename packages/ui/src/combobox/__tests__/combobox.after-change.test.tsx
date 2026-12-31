@@ -10,6 +10,8 @@ import { FRAMEWORKS, openCombobox, searchInput } from './combobox.test-utils.js'
 
 type Calls = string[];
 
+const FRAMEWORK_ROWS = FRAMEWORKS.filter((row) => row.type === 'item');
+
 type MultipleProps = {
 	calls: Calls;
 	/**
@@ -503,6 +505,22 @@ describe('Combobox onAfterChange', () => {
 			expect(calls.filter((call) => call.startsWith('after'))).toEqual(['after react,vue,svelte']);
 		});
 
+		it('keeps the newest pick over a new value that equals an earlier one', async () => {
+			const calls: Calls = [];
+			const { rerender } = render(<Multiple calls={calls} value={['react']} />);
+
+			await openCombobox();
+			await pick('React', 'Vue');
+			// A clear from outside looks the same as a late answer to the first pick.
+			rerender(<Multiple calls={calls} value={[]} />);
+
+			expect(chips()).toEqual(['vue']);
+
+			await pressOutside();
+
+			expect(withoutBlur(calls)).toEqual(['change ', 'change vue', 'after vue']);
+		});
+
 		it('is not taken back to a row the user unticked', async () => {
 			const calls: Calls = [];
 			const { rerender } = render(<Multiple calls={calls} value={[]} />);
@@ -639,6 +657,139 @@ describe('Combobox onAfterChange', () => {
 		rerender(<Multiple calls={calls} value={['svelte', 'vue']} />);
 
 		expect(chips()).toEqual(['react', 'vue', 'svelte']);
+	});
+
+	it.each([
+		{
+			rule: 'a limit',
+			initial: ['vue', 'svelte'],
+			name: 'React',
+			apply: (next: string[]) => next.slice(0, 2),
+			shown: ['react', 'vue', 'svelte'],
+			reported: 'after vue,svelte,react',
+		},
+		{
+			rule: 'an at-least-one rule',
+			initial: ['vue'],
+			name: 'Vue',
+			apply: (next: string[]) => (next.length > 0 ? next : ['vue']),
+			shown: [],
+			reported: 'after ',
+		},
+	])(
+		'shows and reports a pick that $rule in onChange turned back into the old value',
+		async ({ initial, name, apply, shown, reported }) => {
+			const calls: Calls = [];
+			render(<Live calls={calls} initial={initial} transform={apply} />);
+
+			await openCombobox();
+			await pick(name);
+
+			// The array of a parent that refused the pick equals the one of a parent yet to answer it.
+			expect(chips()).toEqual(shown);
+
+			await pressOutside();
+
+			expect(calls.filter((call) => call.startsWith('after'))).toEqual([reported]);
+			expect(chips()).toEqual(initial);
+		},
+	);
+
+	it('ends at the old value when onAfterChange applies the limit too', async () => {
+		const calls: Calls = [];
+		function Limited(): ReactElement {
+			const [value, setValue] = useState(['vue', 'svelte']);
+			const applyLimit = (next: string[]): void => setValue(next.slice(0, 2));
+
+			return <Multiple calls={calls} value={value} onPick={applyLimit} onDone={applyLimit} />;
+		}
+		render(<Limited />);
+
+		await openCombobox();
+		await pick('React');
+		await pressOutside();
+
+		expect(chips()).toEqual(['vue', 'svelte']);
+
+		await openCombobox();
+		await pick('Vue', 'React');
+		await pressOutside();
+
+		expect(chips()).toEqual(['react', 'svelte']);
+	});
+
+	it('keeps a limit whose rows are disabled once `value` reaches it', async () => {
+		const calls: Calls = [];
+		function Limited(): ReactElement {
+			const [value, setValue] = useState(['vue']);
+
+			return (
+				<Multiple
+					calls={calls}
+					items={FRAMEWORK_ROWS.map((row) => ({
+						...row,
+						disabled: value.length >= 2 && !value.includes(row.value),
+						disabledTooltip: 'Up to two',
+					}))}
+					value={value}
+					onPick={setValue}
+				/>
+			);
+		}
+		render(<Limited />);
+
+		await openCombobox();
+		await pick('Svelte', 'React');
+
+		expect(chips()).toEqual(['vue', 'svelte']);
+
+		await pick('Vue', 'React');
+		await pressOutside();
+
+		expect(withoutBlur(calls)).toEqual([
+			'change vue,svelte',
+			'change svelte',
+			'change svelte,react',
+			'after svelte,react',
+		]);
+	});
+
+	it('keeps the last value when its row is `removeDisabled`, except from a clear of several', async () => {
+		const calls: Calls = [];
+		function AtLeastOne(): ReactElement {
+			const [value, setValue] = useState(['vue', 'svelte']);
+
+			return (
+				<Multiple
+					calls={calls}
+					items={FRAMEWORK_ROWS.map((row) => ({
+						...row,
+						removeDisabled: value.length === 1 && value.includes(row.value),
+						removeDisabledTooltip: 'Keep at least one',
+					}))}
+					value={value}
+					onPick={setValue}
+				/>
+			);
+		}
+		render(<AtLeastOne />);
+
+		await openCombobox();
+		await pick('Vue', 'Svelte');
+
+		expect(chips()).toEqual(['svelte']);
+
+		await pressOutside();
+
+		expect(withoutBlur(calls)).toEqual(['change svelte', 'after svelte']);
+
+		// Two values are both free to go, so clearing them together is not held back.
+		await openCombobox();
+		await pick('Vue');
+		await pressOutside();
+		await userEvent.click(screen.getByTestId('tags-clear'));
+
+		expect(calls.at(-1)).toBe('after ');
 	});
 
 	it.each(['disabled', 'readOnly'] as const)('drops the picks when %s closes it', async (prop) => {

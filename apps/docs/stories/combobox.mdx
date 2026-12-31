@@ -163,9 +163,35 @@ something it is reported on close too. Update `value` in the call itself when yo
 for a server shows the old selection until it arrives, and replaces what the user picked if they
 opened the popup again in between.
 
+One new `value` does not replace them: when it equals an earlier pick of the same opening, it is taken
+for a late answer to that pick, and the newer picks stay. If the user unticks the only value and then
+ticks another, a `value` cleared from outside is ignored, and the newer pick is reported on close.
+
 When `onChange` changes a pick before it becomes `value`, such as to lower case, `onAfterChange` gets
 the changed one. A pick that closes the popup, or text `createOnBlur` adds on close, is reported as
 `onChange` got it, because the new `value` renders after the close. Apply the same change in both.
+
+`onChange` cannot refuse a pick, though. A `value` equal to the old one looks the same as no answer
+yet, so the pick stays on screen until the popup closes, and `onAfterChange` gets it. To hold a limit,
+or keep at least one value, lock the rows from `value`, and update `value` in `onChange`. The user then
+cannot make the pick, and reads why:
+
+```tsx
+const MAX = 3;
+
+items={services.map((name) => ({
+	type: 'item',
+	value: name,
+	label: name,
+	disabled: value.length >= MAX && !value.includes(name),
+	disabledTooltip: `Pick up to ${MAX}`,
+	removeDisabled: value.length === 1 && value.includes(name),
+	removeDisabledTooltip: 'Keep at least one',
+}))}
+```
+
+Some changes pass both locks, such as the clear button or a value typed with `allowCreate`, so apply
+the rule to what `onAfterChange` gets as well.
 
 When `disabled` or `readOnly` turns on and closes the popup, a change `value` already holds is still
 reported, and other picks are dropped.

@@ -379,7 +379,12 @@ interface ComboboxSingleNullableProps extends ComboboxSingleShared, ComboboxNull
 	 * the popup again in between.
 	 *
 	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
-	 * reported on close like one, unless it is the selection the popup opened with.
+	 * reported on close like one, unless it is the selection the popup opened with. A `value` equal to
+	 * an earlier pick of the same opening is taken for a late answer to it, and the newer picks stay.
+	 *
+	 * @note `onChange` cannot refuse a pick: a `value` equal to the old one reads as no answer yet, so
+	 * the pick is shown until the popup closes, and reported. Set `disabled` on the rows that cannot
+	 * be picked, or apply the rule here too.
 	 *
 	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
 	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
@@ -420,7 +425,12 @@ interface ComboboxSingleProps extends ComboboxSingleShared, ComboboxNullableOff 
 	 * the popup again in between.
 	 *
 	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
-	 * reported on close like one, unless it is the selection the popup opened with.
+	 * reported on close like one, unless it is the selection the popup opened with. A `value` equal to
+	 * an earlier pick of the same opening is taken for a late answer to it, and the newer picks stay.
+	 *
+	 * @note `onChange` cannot refuse a pick: a `value` equal to the old one reads as no answer yet, so
+	 * the pick is shown until the popup closes, and reported. Set `disabled` on the rows that cannot
+	 * be picked, or apply the rule here too.
 	 *
 	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
 	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
@@ -482,7 +492,13 @@ interface ComboboxMultipleNullableProps extends ComboboxMultipleShared, Combobox
 	 * the popup again in between.
 	 *
 	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
-	 * reported on close like one, unless it is the selection the popup opened with.
+	 * reported on close like one, unless it is the selection the popup opened with. A `value` equal to
+	 * an earlier pick of the same opening is taken for a late answer to it, and the newer picks stay.
+	 *
+	 * @note `onChange` cannot refuse a pick: a `value` equal to the old one reads as no answer yet, so
+	 * the pick is shown until the popup closes, and reported. For a limit, set `disabled` on the rows
+	 * past it, and for at least one value, `removeDisabled` on the last one. Apply the rule here too:
+	 * some changes pass both locks, such as the clear button or a value typed with `allowCreate`.
 	 *
 	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
 	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
@@ -521,7 +537,13 @@ interface ComboboxMultipleProps extends ComboboxMultipleShared, ComboboxNullable
 	 * the popup again in between.
 	 *
 	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
-	 * reported on close like one, unless it is the selection the popup opened with.
+	 * reported on close like one, unless it is the selection the popup opened with. A `value` equal to
+	 * an earlier pick of the same opening is taken for a late answer to it, and the newer picks stay.
+	 *
+	 * @note `onChange` cannot refuse a pick: a `value` equal to the old one reads as no answer yet, so
+	 * the pick is shown until the popup closes, and reported. For a limit, set `disabled` on the rows
+	 * past it, and for at least one value, `removeDisabled` on the last one. Apply the rule here too:
+	 * some changes pass both locks, such as the clear button or a value typed with `allowCreate`.
 	 *
 	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
 	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when

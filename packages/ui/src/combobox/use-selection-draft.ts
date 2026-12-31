@@ -51,6 +51,8 @@ function followDraft(draft: SelectionDraft | null, written: string[]): Selection
 
 	const { start, hasPicked, unanswered } = draft;
 
+	// A parent that refused the pick passes the same values as one that has not answered yet, and a
+	// new array says nothing: many parents build one on every render.
 	if (hasSameValues(draft.written, written)) {
 		return draft;
 	}

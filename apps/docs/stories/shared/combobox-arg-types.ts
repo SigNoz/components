@@ -152,7 +152,7 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 	onAfterChange: {
 		control: false,
 		description:
-			'Called once when a change ends, with the selection of that moment in the shape `onChange` has: when the popup closes over a selection that differs from the one it opened with, and right after `onChange` for a change made while the popup is closed. With it, `value` may be updated here only.',
+			'Called once when a change ends, with the selection of that moment in the shape `onChange` has: when the popup closes over a selection that differs from the one it opened with, and right after `onChange` for a change made while the popup is closed. With it, `value` may be updated here only. `onChange` cannot refuse a pick: a `value` equal to the old one leaves the pick shown and reported, so lock the rows with `disabled` or `removeDisabled` instead. A `value` equal to an earlier pick of the same opening does not replace the newer ones.',
 		table: { category: 'Events', type: { summary: '(value) => void' } },
 	},
 	onRenderedItemsChange: {
