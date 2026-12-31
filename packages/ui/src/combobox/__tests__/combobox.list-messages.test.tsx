@@ -428,6 +428,21 @@ describe('Combobox incompleteContent', () => {
 		});
 	});
 
+	it('reaches the last row without scrollIntoView, which jsdom does not have', async () => {
+		const { scrollIntoView } = Element.prototype;
+		Object.assign(Element.prototype, { scrollIntoView: undefined });
+
+		try {
+			render(<Services incompleteContent={INCOMPLETE} />);
+			await openCombobox('Service');
+			await userEvent.keyboard('{ArrowUp}');
+
+			expect(screen.getByRole('option', { name: 'billing' })).toHaveAttribute('data-highlighted');
+		} finally {
+			Object.assign(Element.prototype, { scrollIntoView });
+		}
+	});
+
 	it('does not scroll when the pointer highlights the last row', async () => {
 		render(<Services items={LONG_LIST} incompleteContent={INCOMPLETE} />);
 		await openCombobox('Service');

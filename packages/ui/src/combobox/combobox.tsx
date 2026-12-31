@@ -518,7 +518,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						// Base UI scrolls to the row alone, and does it after this call, so a line taller
 						// than the list does not push the row out.
 						if (reachesIncomplete) {
-							incompleteRef.current?.scrollIntoView({ block: 'nearest' });
+							// jsdom, where the tests of an app run, has no `scrollIntoView`.
+							incompleteRef.current?.scrollIntoView?.({ block: 'nearest' });
 						}
 					}}
 				>
