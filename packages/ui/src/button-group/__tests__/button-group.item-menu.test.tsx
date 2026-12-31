@@ -165,6 +165,32 @@ describe('ButtonGroup item menu', () => {
 		expect(await screen.findByRole('menuitem', { name: 'Overview' })).toBeInTheDocument();
 	});
 
+	it('runs the key handlers of the member, keeps its id, and still opens from the keyboard', async () => {
+		const user = userEvent.setup();
+		const onKeyDown = vi.fn();
+		const onKeyUp = vi.fn();
+		renderSplit([menuMember({}, { id: 'section-trigger', onKeyDown, onKeyUp })]);
+
+		expect(trigger()).toHaveAttribute('id', 'section-trigger');
+
+		await user.tab();
+		onKeyUp.mockClear();
+		await user.keyboard('a');
+		expect(onKeyDown).toHaveBeenCalledOnce();
+		expect(onKeyUp).toHaveBeenCalledOnce();
+
+		await user.keyboard('{Enter}');
+		expect(await screen.findByRole('menu')).toHaveAttribute('aria-labelledby', 'section-trigger');
+		expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('announces its own open state over the one an item passes', () => {
+		renderSplit([menuMember({}, { 'aria-expanded': true, 'aria-haspopup': 'listbox' })]);
+
+		expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+		expect(trigger()).toHaveAttribute('aria-haspopup', 'menu');
+	});
+
 	it('writes the size caps on the popup', async () => {
 		const user = userEvent.setup();
 		renderSplit([menuMember({ contentMaxWidth: 360, contentMaxHeight: '20rem' })]);

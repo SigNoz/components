@@ -1,4 +1,5 @@
-import { forwardRef, type ReactNode } from 'react';
+import { mergeProps } from '@base-ui/react/merge-props';
+import { type ElementType, forwardRef, type ReactNode } from 'react';
 import { InternalButton } from '../../button/button.js';
 import type { ButtonInternalProps, ButtonProps } from '../../button/types.js';
 import type { TooltipContentStackEntry } from '../../tooltip/tooltip-content-stack-context.js';
@@ -48,6 +49,11 @@ export type ButtonGroupMemberProps = {
 	buttonProps?: ButtonGroupItemButtonProps & Pick<ButtonProps, 'onClick' | 'prefix' | 'suffix'>;
 	render?: ButtonInternalProps['render'];
 	testId?: string;
+	/**
+	 * The item's own `id`, also in `buttonProps`. Given here so it wins over the one a menu generates
+	 * for its trigger.
+	 */
+	id?: string;
 	'aria-label'?: string;
 	[key: `data-${string}`]: unknown;
 };
@@ -85,8 +91,8 @@ export const ButtonGroupMember = forwardRef<HTMLButtonElement, ButtonGroupMember
 		// ellipsis. A collapsed member leaves its `testId` to its menu row.
 		const memberProps = {
 			textOverflow,
-			...buttonProps,
-			...props,
+			// A menu trigger passes handlers of its own in `props`, next to the item's.
+			...mergeProps<ElementType>(buttonProps, props),
 			...look,
 			size,
 			disabled,
