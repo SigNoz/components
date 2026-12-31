@@ -373,7 +373,12 @@ describe('Autocomplete Enter while the parent has yet to show a hint', () => {
 	});
 
 	describe('after the parent refused the hint', () => {
-		function setupRefused() {
+		const BUTTONS: Partial<AutocompleteProps> = {
+			loadError: { message: 'Could not load every status', onRetry: () => undefined },
+			footerAction: { label: 'Browse all', onClick: () => undefined },
+		};
+
+		function setupRefused(props: Partial<AutocompleteProps> = {}) {
 			const onChange = vi.fn();
 			const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
 			render(
@@ -386,6 +391,7 @@ describe('Autocomplete Enter while the parent has yet to show a hint', () => {
 							{ type: 'item', value: 'ok', label: 'ok' },
 						]}
 						onChange={onChange}
+						{...props}
 					/>
 					<button type="submit">Save</button>
 				</form>,
@@ -427,6 +433,28 @@ describe('Autocomplete Enter while the parent has yet to show a hint', () => {
 			await settle();
 			await userEvent.keyboard('{Shift>}{Tab}{/Shift}{Enter}');
 
+			expect(onSubmit).toHaveBeenCalledOnce();
+		});
+
+		it.each(['Browse all', 'Retry'])('submits on the Enter after a press on %s', async (name) => {
+			const { onSubmit } = setupRefused(BUTTONS);
+			await userEvent.click(field());
+			await userEvent.keyboard('{ArrowDown}{Enter}');
+			await userEvent.click(button(name));
+			expect(field()).toHaveFocus();
+			expect(onSubmit).not.toHaveBeenCalled();
+
+			await userEvent.keyboard('{Enter}');
+			expect(onSubmit).toHaveBeenCalledOnce();
+		});
+
+		it('submits on Enter once Tab went into the popup and back', async () => {
+			const { onSubmit } = setupRefused(BUTTONS);
+			await userEvent.click(field());
+			await userEvent.keyboard('{ArrowDown}{Enter}{Tab}');
+			expect(button('Retry')).toHaveFocus();
+
+			await userEvent.keyboard('{Shift>}{Tab}{/Shift}{Enter}');
 			expect(onSubmit).toHaveBeenCalledOnce();
 		});
 	});

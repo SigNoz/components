@@ -207,7 +207,10 @@ const AutocompleteImpl = forwardRef<
 		inputRef,
 		popupRef,
 		// The focused button is what `Enter` acts on now, so no row may look picked next to it.
-		onEnterPopup: dropHighlight,
+		onEnterPopup: () => {
+			stopWaitingForHint();
+			dropHighlight();
+		},
 	});
 
 	// Adjusted while rendering, so turning `disabled` or `readOnly` off does not bring back a list
@@ -668,7 +671,8 @@ const AutocompleteImpl = forwardRef<
 				noContent={noContent}
 				loadError={shownError}
 				footerAction={footerAction}
-				onFooterAction={close}
+				onRetry={stopWaitingForHint}
+				onFooterAction={dismiss}
 				inputRef={inputRef}
 				testId={testId}
 			/>

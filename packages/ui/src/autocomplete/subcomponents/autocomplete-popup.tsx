@@ -43,6 +43,10 @@ export type AutocompletePopupProps = {
 	 * Absent while `loading`.
 	 */
 	loadError: AutocompleteLoadErrorType | undefined;
+	/**
+	 * Runs next to the `onRetry` of the error.
+	 */
+	onRetry: () => void;
 	footerAction: AutocompleteFooterActionType | undefined;
 	onFooterAction: () => void;
 	inputRef: MutableRefObject<HTMLInputElement | null>;
@@ -67,6 +71,7 @@ export function AutocompletePopup({
 	loadingContent,
 	noContent,
 	loadError,
+	onRetry,
 	footerAction,
 	onFooterAction,
 	inputRef,
@@ -157,6 +162,7 @@ export function AutocompletePopup({
 							onRetry={() => {
 								// The line usually unmounts on retry, which would drop the focus to the body.
 								inputRef.current?.focus();
+								onRetry();
 								loadError.onRetry?.();
 							}}
 						/>
