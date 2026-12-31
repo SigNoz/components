@@ -114,11 +114,38 @@ const IDLE: ChipState = {
 };
 
 /**
- * The state once the field holds `values`, or the same one when they have not changed.
+ * The state without a selection that reaches past the shown chips, as when `maxDisplayedPills`
+ * shrinks. The keys would act on values the `+N` chip does not draw as selected.
+ */
+function dropHiddenSelection(state: ChipState, shownCount: number): ChipState {
+	const { active, anchor, all } = state.selection;
+
+	if (Math.max(active ?? -1, anchor ?? -1) < shownCount) {
+		return state;
+	}
+
+	return {
+		...state,
+		selection: {
+			active: active !== null && active < shownCount ? active : null,
+			anchor: null,
+			all,
+		},
+		announcement: '',
+	};
+}
+
+/**
+ * The state once the field holds `values` and shows `shownCount` of them, or the same one when
+ * neither changes it.
  */
 function followValues(state: ChipState, values: readonly string[], shownCount: number): ChipState {
-	if (state === IDLE || hasSameOrderedValues(state.values, values)) {
+	if (state === IDLE) {
 		return state;
+	}
+
+	if (hasSameOrderedValues(state.values, values)) {
+		return dropHiddenSelection(state, shownCount);
 	}
 
 	const { selection, removal, guarded } = state;
@@ -226,8 +253,7 @@ export function useChipSelection({
 	}
 
 	const { announcement } = current;
-	const isShown = !disabled && (current.selection.active ?? 0) < Math.max(1, shownCount);
-	const selection = isShown ? current.selection : NO_CHIP;
+	const selection = disabled ? NO_CHIP : current.selection;
 	const selected = values.filter((_, index) => isChipSelected(selection, index));
 	const active = selection.active === null ? undefined : values[selection.active];
 

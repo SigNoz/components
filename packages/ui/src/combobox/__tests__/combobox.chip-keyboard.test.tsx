@@ -291,6 +291,40 @@ describe('Combobox chips, removing', () => {
 		expect(onChange.mock.calls).toEqual(expected);
 	});
 
+	it.each([
+		['part of a selection', 3, ['billing'], [['checkout', 'cart', 'shipping', 'search']]],
+		['every chip', 0, [], []],
+	])(
+		'removes no value that went behind +N with %s',
+		async (_name, maxDisplayedPills, active, expected) => {
+			const onChange = vi.fn();
+			const { rerender } = render(<Harness allowClear maxDisplayedPills={5} onChange={onChange} />);
+			await press('{ArrowLeft}{Shift>}{ArrowLeft>2/}{/Shift}');
+			expect(selectedChips()).toEqual(['billing', 'shipping', 'search']);
+
+			rerender(<Harness allowClear maxDisplayedPills={maxDisplayedPills} onChange={onChange} />);
+
+			expect(selectedChips()).toEqual([]);
+			expect(activeChips()).toEqual(active);
+			expect(announcement()).toBe('');
+
+			await press('{Delete}');
+
+			expect(onChange.mock.calls).toEqual(expected.map((values) => [values]));
+		},
+	);
+
+	it('keeps Ctrl+A over the values that go behind +N', async () => {
+		const onChange = vi.fn();
+		const { rerender } = render(<Harness onChange={onChange} />);
+		await press('{Control>}a{/Control}');
+
+		rerender(<Harness maxDisplayedPills={2} onChange={onChange} />);
+		await press('{Delete}');
+
+		expect(onChange.mock.calls).toEqual([[[]]]);
+	});
+
 	it('claims nothing while a parent has not applied the change', async () => {
 		const onChange = vi.fn();
 		render(<Harness allowClear answers="never" onChange={onChange} />);
