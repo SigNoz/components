@@ -326,8 +326,15 @@ const AutocompleteImpl = forwardRef<
 			return;
 		}
 
-		if (syncCaret() === null) {
+		const next = syncCaret();
+
+		if (next === null) {
 			close();
+		} else if (open && token !== null && next.start !== token.start) {
+			// Another token, with a text the user already had, so `Enter` must not pick over it.
+			reachedRowRef.current = undefined;
+			setIsTyping(false);
+			setIsDroppingHighlight(true);
 		}
 	}
 
@@ -561,9 +568,9 @@ const AutocompleteImpl = forwardRef<
  *
  * ### Rows that change while the list is open
  *
- * The highlight is dropped when another row takes the place of the one the user reached, so `Enter`
- * never picks a row they did not choose. `autoHighlight` marks the first row again on the next
- * keystroke.
+ * The highlight is dropped when another row takes the place of the one the user reached, or when the
+ * caret moves to another token, so `Enter` never picks a row they did not choose. `autoHighlight`
+ * marks the first row again on the next keystroke.
  *
  * ### Asserting on it
  *

@@ -146,7 +146,8 @@ text, and cover the request with `loading`. The field takes text all along.
 ```
 
 The highlight is dropped when the new rows put another one in the place of the row the user reached,
-so `Enter` never picks a row they did not choose.
+or when the caret moves to another part `getToken` returns, so `Enter` never picks a row they did not
+choose.
 
 With no row to list the popup stays closed, since text that matches nothing is still valid. Unlike
 on `Combobox`, `noContent` has no default text. Set it when there is something to say, such as how

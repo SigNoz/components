@@ -276,6 +276,49 @@ describe('Autocomplete getToken, moving between tokens', () => {
 		expect(rowNames()).toEqual(['service', 'service.version']);
 	});
 
+	it.each([
+		['the first row autoHighlight marks', '$ser'],
+		['a row the arrows reached', '$ser{ArrowDown}'],
+	])('drops %s on a click into another token', async (_name, keys) => {
+		const onAfterChange = vi.fn();
+		render(
+			<Autocomplete
+				aria-label="Title"
+				items={VARIABLES}
+				getToken={variableToken}
+				autoHighlight
+				defaultValue="$region by "
+				onAfterChange={onAfterChange}
+			/>,
+		);
+
+		await placeCaret(11);
+		await userEvent.keyboard(keys);
+		expect(highlightedRow()).not.toBeNull();
+
+		await clickAt(1);
+		expect(rowNames()).toHaveLength(4);
+		expect(highlightedRow()).toBeNull();
+
+		await userEvent.keyboard('{Enter}');
+		expect(field('Title')).toHaveValue('$region by $ser');
+		expect(onAfterChange).toHaveBeenCalledExactlyOnceWith('$region by $ser');
+	});
+
+	it('keeps the highlight while the user types and moves in one token', async () => {
+		render(
+			<Autocomplete aria-label="Title" items={VARIABLES} getToken={variableToken} autoHighlight />,
+		);
+
+		await placeCaret(0);
+		await userEvent.keyboard('$ser');
+		expect(highlightedRow()).toBe('service');
+		await userEvent.keyboard('v');
+		expect(highlightedRow()).toBe('service');
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(highlightedRow()).toBe('service');
+	});
+
 	it('lists the rows of the token a composition is in', async () => {
 		render(
 			<Autocomplete
