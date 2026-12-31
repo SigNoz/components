@@ -132,6 +132,64 @@ export const Default: Story = {
 	),
 };
 
+// Declared on the parent `Meta`; `TooltipTone` has none of them.
+const TOOLTIP_ONLY_PROPS = [
+	'title',
+	'side',
+	'align',
+	'sideOffset',
+	'alignOffset',
+	'container',
+	'id',
+	'testId',
+];
+
+/**
+ * `TooltipTone` wraps the content of a tooltip, in a `title` or in any prop that ends up in one, such
+ * as the `disabledTooltip` of a `Button`.
+ */
+export const Tone: StoryObj<typeof TooltipTone> = {
+	args: {
+		tone: 'danger',
+		children: 'You cannot delete this rule',
+	},
+	parameters: {
+		// Playground: every tone and the stack it can sit in are covered by `TooltipShowcase`.
+		chromatic: { disableSnapshot: true },
+		controls: { exclude: TOOLTIP_ONLY_PROPS },
+		// The `Controls` block of the MDX page reads this one, not `controls`.
+		docs: { controls: { exclude: TOOLTIP_ONLY_PROPS } },
+	},
+	argTypes: {
+		tone: {
+			control: 'select',
+			options: ['danger'],
+			description:
+				'The look of the popup that holds this content. One `TooltipTone` anywhere in the popup sets it for the whole popup, every entry of a stacked one included.',
+			table: { category: 'Appearance', type: { summary: "'danger'" } },
+		},
+		children: {
+			control: 'text',
+			description:
+				'The content to show in the tooltip. It renders as it would without the wrapper.',
+			table: { category: 'Content', type: { summary: 'React.ReactNode' } },
+		},
+	},
+	render: (args) => (
+		<div className={`story-center ${styles.playground}`}>
+			<Button
+				variant={ButtonVariant.Solid}
+				color={ButtonColor.Danger}
+				size={ButtonSize.MD}
+				disabled
+				disabledTooltip={<TooltipTone {...args} />}
+			>
+				Delete rule
+			</Button>
+		</div>
+	),
+};
+
 const TRIGGER_WIDTH = '8rem';
 
 const PLACEMENTS = ALIGNS.flatMap((align) => SIDES.map((side) => ({ side, align })));
