@@ -8,6 +8,7 @@ import {
 	COMBOBOX_OVERFLOW_TOOLTIP_COLUMN_ROWS,
 	COMBOBOX_OVERFLOW_TOOLTIP_LINES,
 } from '../constants.js';
+import { TOOLTIP_PRESS_PROPS } from '../stop-press.js';
 
 /**
  * @access private
@@ -77,7 +78,7 @@ export function ComboboxChipOverflow({
 	useRegisterTooltipContent(isInert && !triggerHasReason ? names : null);
 
 	const chip = (
-		<TooltipAnchor content={names}>
+		<TooltipAnchor content={names} contentProps={TOOLTIP_PRESS_PROPS}>
 			<span
 				// eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- a plain span takes no `aria-label`, and an <img> cannot hold the text.
 				role="img"

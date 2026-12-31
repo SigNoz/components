@@ -551,6 +551,27 @@ describe('Combobox chip tooltips', () => {
 		expect((await screen.findByRole('tooltip')).textContent).toBe('cartbilling-1billing-2');
 	});
 
+	it.each([
+		['a cut chip', () => findCutChip('cb-chip-checkout')],
+		['the overflow chip', () => screen.findByTestId('cb-chip-overflow')],
+	])('stays closed on a press in the tooltip of %s, to select its text', async (_, findChip) => {
+		const user = userEvent.setup();
+		renderServices(3, { maxDisplayedPills: 1 });
+		await user.hover(await findChip());
+
+		await user.pointer({ target: await screen.findByRole('tooltip'), keys: '[MouseLeft>]' });
+		// The trigger opens a frame after the press.
+		await new Promise((resolve) => {
+			setTimeout(resolve, 100);
+		});
+
+		expect(screen.queryByRole('listbox')).toBeNull();
+
+		await user.pointer('[/MouseLeft]');
+
+		expect(screen.queryByRole('listbox')).toBeNull();
+	});
+
 	it('shows no tooltip on the focus of a combobox the user can open', async () => {
 		renderServices(4, { maxDisplayedPills: 1 });
 

@@ -1,5 +1,5 @@
 import { X } from '@signozhq/icons';
-import type { MouseEvent, PointerEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { toSearchText } from '../../lib/search-text.js';
 import { useIsLabelTruncated } from '../../lib/useIsLabelTruncated.js';
 import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
@@ -10,6 +10,7 @@ import {
 } from '../../tooltip/tooltip-content-stack-context.js';
 import { TooltipTriggerBoundary } from '../../tooltip/tooltip-trigger-context.js';
 import styles from '../combobox.module.scss';
+import { stopPress, TOOLTIP_PRESS_PROPS } from '../stop-press.js';
 
 /**
  * @access private
@@ -30,12 +31,6 @@ export type ComboboxChipProps = {
 	onRemove: (value: string) => void;
 	testId: string | undefined;
 };
-
-// The chips sit inside the trigger, which opens the popup on press. A press on a remove button must
-// stop at the button.
-function stopPress(event: MouseEvent | PointerEvent): void {
-	event.stopPropagation();
-}
 
 /**
  * One selected value. Its tooltip carries the reason it cannot be removed, then the full label
@@ -68,7 +63,10 @@ export function ComboboxChip({
 	// have content at the same time, the names behind `+N`, and Base UI closes it over this one.
 	return (
 		<TooltipTriggerBoundary>
-			<TooltipAnchor content={tooltip.length === 0 ? null : <TooltipStack items={tooltip} />}>
+			<TooltipAnchor
+				content={tooltip.length === 0 ? null : <TooltipStack items={tooltip} />}
+				contentProps={TOOLTIP_PRESS_PROPS}
+			>
 				<span
 					data-slot="combobox-chip"
 					data-disabled={locked || undefined}
