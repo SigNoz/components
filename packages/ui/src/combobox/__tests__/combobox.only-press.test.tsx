@@ -444,6 +444,25 @@ describe('Combobox allowOnly, dropped rows', () => {
 			expect(rows()).toEqual(before);
 		});
 
+		it('stays unticked when the press clears the query that listed it', async () => {
+			const props = { initial: ['react', 'vue'], searchInputProps: SERVER };
+			const [vue, ...page] = OTHERS;
+			const { rerender } = render(<Only {...props} items={[REACT, vue as ComboboxItemType]} />);
+			await openCombobox();
+			await userEvent.keyboard('e');
+			await altPress('Vue');
+			expect(rows()).toEqual(['React', 'Vue']);
+
+			rerender(<Only {...props} items={page} />);
+
+			expect(rows()).toEqual(['React', 'Vue', 'Angular', 'Svelte']);
+			expect(ticked()).toEqual(['Vue']);
+
+			rerender(<Only {...props} items={FRAMEWORKS} />);
+
+			expect(rows()).toEqual(['React', 'Vue', 'Angular', 'Svelte']);
+		});
+
 		it('is not listed for a query it does not match', async () => {
 			const props = { initial: ['react', 'vue'], searchInputProps: SERVER };
 			const { rerender } = render(<Only {...props} items={[REACT, ...OTHERS]} />);

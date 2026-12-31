@@ -197,8 +197,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
 		const isAllOn = isAllSelected(selectedValues, allValue);
-		// Every value without a row in `items` that an "only" press found, until the popup closes.
-		// Without them the rows it unselects would go, and the row under the pointer would move.
+		// The values an "only" press found that `items` has no row for, or a server may leave out of its
+		// next answer, until the popup closes. Without them the rows it unselects would go, and the row
+		// under the pointer would move.
 		const [keptValues, setKeptValues] = useState(NO_VALUES);
 		// The closed field shows `value` again when it did not take the picks, so its rows stay known too.
 		const options = useKnownOptions(
@@ -426,11 +427,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			const only = resolveOnlyPress(pressed, selectedValues, { allValue, locked, options });
 
 			if (only !== undefined) {
-				const unlisted = selectedValues.filter(
-					(entry) => entry !== allValue && !itemOptions.has(entry),
+				// The press clears the query, so a server answers again, with other rows.
+				const held = selectedValues.filter(
+					(entry) => entry !== allValue && (!filter || !itemOptions.has(entry)),
 				);
 
-				setKeptValues([...new Set([...keptValues, ...unlisted])]);
+				setKeptValues([...new Set([...keptValues, ...held])]);
 				commit(only);
 			}
 

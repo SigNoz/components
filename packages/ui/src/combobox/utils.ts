@@ -460,8 +460,8 @@ type BuildEntriesOptions = {
 	filter: boolean;
 	selectedValues: readonly string[];
 	/**
-	 * The values an `allowOnly` press found without a row in `items`. They stay listed, selected or
-	 * not, so the press moves no row.
+	 * The values an `allowOnly` press found. They stay listed when `items` has no row for them,
+	 * selected or not, so the press moves no row.
 	 */
 	keptValues: readonly string[];
 	allowCreate: boolean;
