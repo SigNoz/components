@@ -33,9 +33,9 @@ export function PopoverPositioner({
 	shared: boolean;
 	children: ReactNode;
 }): ReactNode {
+	const eventBoundary = usePopupEventBoundary();
 	// The anchor is where the popup appears, so its layer is the one to clear. A popover a
 	// handle shows has no trigger at all, and one a `Popover.Trigger` opened passes that trigger.
-	const eventBoundary = usePopupEventBoundary();
 	const layerStyle = useLayerZIndex(anchor ?? trigger, 'var(--popover-z-index, 50)');
 
 	return (
