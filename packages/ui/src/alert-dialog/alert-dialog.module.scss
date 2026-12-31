@@ -144,8 +144,8 @@
 	overflow-y: var(--alert-dialog-body-overflow-y, auto);
 	// The scroll box clips what paints outside it. The padding leaves room for the focus ring of a
 	// control as wide as the body, and the margin takes it back, so the content stays in line.
-	padding: var(--alert-dialog-body-padding, 2px);
-	margin: var(--alert-dialog-body-margin, -2px);
+	padding: var(--alert-dialog-body-padding, var(--spacing-1));
+	margin: var(--alert-dialog-body-margin, calc(-1 * var(--spacing-1)));
 	font-family: var(--alert-dialog-body-font-family, var(--paragraph-base-400-font-family));
 	font-size: var(--alert-dialog-body-font-size, var(--paragraph-base-400-font-size));
 	font-weight: var(--alert-dialog-body-font-weight, var(--paragraph-base-400-font-weight));

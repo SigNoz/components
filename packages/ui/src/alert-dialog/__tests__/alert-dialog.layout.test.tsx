@@ -20,6 +20,7 @@ const DEFAULT_VIEWPORT = { width: 414, height: 896 };
 beforeEach(() => {
 	tokens = document.createElement('style');
 	tokens.textContent = `:root {
+		--spacing-1: 2px;
 		--spacing-3: 6px;
 		--spacing-4: 8px;
 		--spacing-6: 12px;
