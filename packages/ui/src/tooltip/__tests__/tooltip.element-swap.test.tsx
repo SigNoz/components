@@ -5,6 +5,7 @@ import { cdp, userEvent } from 'vitest/browser';
 import { queryOpenTooltip } from '../../__tests__/test-utils.js';
 import { Button } from '../../button/button.js';
 import { Tooltip } from '../presets/tooltip.js';
+import { TooltipProvider } from '../subcomponents/tooltip-provider.js';
 
 const TITLE = 'Revoke key';
 
@@ -41,11 +42,19 @@ describe('Tooltip whose trigger element is replaced', () => {
 	});
 
 	it('opens under a pointer that already rests on the new element', async () => {
-		const { rerender } = render(<SwappingChild isLink={false} />);
+		const { rerender } = render(
+			<TooltipProvider delay={60_000}>
+				<SwappingChild isLink={false} />
+			</TooltipProvider>,
+		);
 		await userEvent.hover(screen.getByRole('button', { name: 'Key' }));
 		expect(queryOpenTooltip()).toBeNull();
 
-		rerender(<SwappingChild isLink />);
+		rerender(
+			<TooltipProvider delay={0}>
+				<SwappingChild isLink />
+			</TooltipProvider>,
+		);
 
 		await waitFor(() => expect(queryOpenTooltip()).toHaveTextContent(TITLE));
 		await userEvent.unhover(screen.getByRole('link', { name: 'Key' }));
