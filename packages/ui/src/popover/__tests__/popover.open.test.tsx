@@ -426,6 +426,31 @@ describe('Popover with open', () => {
 		},
 	);
 
+	it.each([
+		['stops at an editor', undefined, 'textbox', 'Query'],
+		['skips an editor taken out of the tab order', -1, 'button', 'Run'],
+	])('%s that follows the field when Tab leaves the popup', async (_, tabIndex, role, name) => {
+		render(
+			<Search onClose={() => {}}>
+				<div
+					contentEditable
+					suppressContentEditableWarning
+					role="textbox"
+					aria-label="Query"
+					tabIndex={tabIndex}
+				>
+					service.name
+				</div>
+			</Search>,
+		);
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Pick' })).toHaveFocus());
+
+		await browserUser.tab();
+		await settle();
+
+		expect(screen.getByRole(role, { name })).toHaveFocus();
+	});
+
 	it('asks to close when a click inside the popup moves the focus out', async () => {
 		const onClose = vi.fn();
 		render(<Search onClose={onClose} />);
