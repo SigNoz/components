@@ -461,6 +461,19 @@ describe('Popover with open', () => {
 		expect(screen.getByRole('button', { name: 'Run' })).toHaveFocus();
 	});
 
+	it('keeps the text of a search field when Escape closes it', async () => {
+		const onClose = vi.fn();
+		render(<Search onClose={onClose} />);
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Pick' })).toHaveFocus());
+		const field = screen.getByRole('searchbox', { name: 'Search' });
+		act(() => field.focus());
+
+		await browserUser.keyboard('{Escape}');
+
+		expect(onClose).toHaveBeenCalledExactlyOnceWith('escape-key');
+		expect(field).toHaveValue('cart');
+	});
+
 	it.each([
 		['keyboard', 'Escape'],
 		['mouse', 'a press outside'],

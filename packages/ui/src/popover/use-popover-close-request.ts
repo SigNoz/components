@@ -82,6 +82,12 @@ export function usePopoverCloseRequest({
 
 	return {
 		requestClose: (reason, event) => {
+			if (reason === 'escape-key') {
+				// Base UI does it only for a close it carries out itself. The browser would clear a
+				// search field.
+				event.preventDefault();
+			}
+
 			lastRequest.current = { type: interactionType(event), keepsFocus: false };
 			onClose?.(reason);
 		},
