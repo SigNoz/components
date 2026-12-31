@@ -478,7 +478,8 @@ type ComboboxMultipleShared = {
 	displayValue?: never;
 	/**
 	 * How many chips the trigger shows. The rest collapse into a `+N` chip whose tooltip names
-	 * up to six of them and counts the others. Every chip shows while it is not set.
+	 * up to six of them and counts the others, or names them all on a disabled or read-only combobox,
+	 * whose popup does not open. Every chip shows while it is not set.
 	 *
 	 * @note With 1, the trigger stays one line high: the chip shrinks to fit next to its +N chip.
 	 */

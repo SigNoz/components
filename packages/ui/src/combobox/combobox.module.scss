@@ -266,11 +266,34 @@
   flex-shrink: var(--combobox-chip-overflow-single-line-flex-shrink, 0);
 }
 
-// The tooltip clamps at six lines, which cuts names that wrap. The list is short already, so the
-// popup that holds it does not clamp. On the popup, because WebKit clamps through a flex or a
-// `flow-root` child.
+// The tooltip clamps at six lines, which cuts names that wrap. The popup that holds the list takes
+// the room it needs instead, and scrolls once it fills the screen. On the popup, because WebKit
+// clamps through a flex or a `flow-root` child.
 [data-slot='tooltip-content']:has(.combobox__chip-overflow-list) {
   --tooltip-max-lines: var(--combobox-chip-overflow-max-lines, none);
+  --tooltip-overflow: var(--combobox-chip-overflow-overflow, hidden auto);
+
+  max-block-size: var(--combobox-chip-overflow-max-block-size, var(--available-height));
+}
+
+// Wider than a tooltip of text, so three long names fit next to each other.
+[data-slot='tooltip-content']:has(.combobox__chip-overflow-list[data-columns]) {
+  --tooltip-max-width: var(
+    --combobox-chip-overflow-columns-max-width,
+    min(56rem, var(--available-width))
+  );
+}
+
+.combobox__chip-overflow-list[data-columns] {
+  display: var(--combobox-chip-overflow-columns-display, grid);
+  grid-template-columns: var(--combobox-chip-overflow-columns, repeat(3, auto));
+  column-gap: var(--combobox-chip-overflow-column-gap, var(--spacing-8));
+
+  // The second line of a name that wraps is set in, so it does not read as a name of its own.
+  > .combobox__chip-overflow-item {
+    padding-inline-start: var(--combobox-chip-overflow-item-columns-indent, var(--spacing-4));
+    text-indent: calc(-1 * var(--combobox-chip-overflow-item-columns-indent, var(--spacing-4)));
+  }
 }
 
 // Long names often differ only at the end, so they wrap instead of ending in an ellipsis.

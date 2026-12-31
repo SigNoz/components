@@ -75,9 +75,18 @@ export const COMBOBOX_ONLY_HINT = '+ click to select only one';
 export const COMBOBOX_ESTIMATED_ROW_SIZE = 38;
 
 /**
- * How many lines the tooltip of the `+N` chip takes, the line that counts the rest included. A
- * tooltip does not scroll, so a longer list has to say that it goes on.
+ * How many lines the tooltip of the `+N` chip takes while the popup can list the rest, the line that
+ * counts them included.
  *
  * @access private
  */
 export const COMBOBOX_OVERFLOW_TOOLTIP_LINES = 6;
+
+/**
+ * How many names the tooltip of the `+N` chip puts in one column before it takes three. A
+ * disabled or read-only combobox names every hidden value, and one column of them can be taller than
+ * the screen.
+ *
+ * @access private
+ */
+export const COMBOBOX_OVERFLOW_TOOLTIP_COLUMN_ROWS = 12;

@@ -4,7 +4,10 @@ import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
 import { useRegisterTooltipContent } from '../../tooltip/tooltip-content-stack-context.js';
 import { TooltipTriggerBoundary } from '../../tooltip/tooltip-trigger-context.js';
 import styles from '../combobox.module.scss';
-import { COMBOBOX_OVERFLOW_TOOLTIP_LINES } from '../constants.js';
+import {
+	COMBOBOX_OVERFLOW_TOOLTIP_COLUMN_ROWS,
+	COMBOBOX_OVERFLOW_TOOLTIP_LINES,
+} from '../constants.js';
 
 /**
  * @access private
@@ -36,15 +39,19 @@ export function ComboboxChipOverflow({
 	triggerHasReason,
 	testId,
 }: ComboboxChipOverflowProps): ReactNode {
-	// The count takes a line of its own, so it replaces the last name instead of adding a line.
+	// An inert combobox has no popup to list the rest in. Elsewhere the count takes a line of its own,
+	// so it replaces the last name instead of adding a line.
 	const named =
-		hidden.length > COMBOBOX_OVERFLOW_TOOLTIP_LINES
-			? hidden.slice(0, COMBOBOX_OVERFLOW_TOOLTIP_LINES - 1)
-			: hidden;
+		isInert || hidden.length <= COMBOBOX_OVERFLOW_TOOLTIP_LINES
+			? hidden
+			: hidden.slice(0, COMBOBOX_OVERFLOW_TOOLTIP_LINES - 1);
 	const unnamedCount = hidden.length - named.length;
 
 	const names = (
-		<div className={styles['combobox__chip-overflow-list']}>
+		<div
+			data-columns={named.length > COMBOBOX_OVERFLOW_TOOLTIP_COLUMN_ROWS || undefined}
+			className={styles['combobox__chip-overflow-list']}
+		>
 			{named.map(({ value, text }) => (
 				<div
 					key={value}
