@@ -281,12 +281,13 @@ export function useReachedRow({
 				return false;
 			}
 
-			// The rows left the pointer, not the other way round.
+			// The rows left the pointer, not the other way round, or the pointer left them while the user
+			// types. The reason does not tell: right after a key Base UI reports a pointer as `keyboard`.
 			if (
-				reason === 'pointer' &&
+				isMovedByUser &&
 				index === -1 &&
 				state.isShifted &&
-				highlighterRef.current?.isPointerAtRest()
+				(state.isTyping || highlighterRef.current?.isPointerAtRest())
 			) {
 				highlight(findTarget());
 				return false;

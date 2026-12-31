@@ -473,6 +473,56 @@ describe.each([
 		const pending = { items: SERVICES.map(row), loading: true };
 		const picked = (value: string): string | string[] => (multiple ? [value] : value);
 
+		it.each([{ leaves: false }, { leaves: true }])(
+			'picks the answer that lands with the pointer over the rows, which leaves them: $leaves',
+			async ({ leaves }) => {
+				const { onChange, answer } = renderServer(
+					{ items: SERVICES.map(row) },
+					{ virtualized, multiple },
+				);
+				await openCombobox();
+				await realUserEvent.hover(screen.getByRole('option', { name: 'cart' }));
+				await userEvent.keyboard('cart');
+				answer({ items: SERVICES.map(row), loading: true });
+
+				expect(highlighted()).toEqual([]);
+
+				answer({ items: [row('cart')] });
+
+				if (leaves) {
+					await realUserEvent.hover(searchInput());
+				}
+
+				// The browser tells the page the row left the pointer one frame after the change.
+				await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+				expect(highlighted()).toEqual(['cart']);
+
+				await userEvent.keyboard('{Enter}');
+
+				expect(onChange).toHaveBeenLastCalledWith(picked('cart'));
+			},
+		);
+
+		it('picks the answer when the pointer leaves the rows before it lands', async () => {
+			const { onChange, answer } = renderServer(
+				{ items: SERVICES.map(row) },
+				{ virtualized, multiple },
+			);
+			await openCombobox();
+			await realUserEvent.hover(screen.getByRole('option', { name: 'cart' }));
+			await userEvent.keyboard('cart');
+			answer({ items: SERVICES.map(row), loading: true });
+			await realUserEvent.hover(searchInput());
+			answer({ items: [row('cart')] });
+
+			expect(highlighted()).toEqual(['cart']);
+
+			await userEvent.keyboard('{Enter}');
+
+			expect(onChange).toHaveBeenLastCalledWith(picked('cart'));
+		});
+
 		it('picks nothing from the old list, keeps the popup open, then picks the first answer', async () => {
 			const { onChange, answer } = renderServer(pending, { virtualized, multiple });
 			await openCombobox();
