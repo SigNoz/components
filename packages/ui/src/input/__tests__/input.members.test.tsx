@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { CSSProperties } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Input } from '../input.js';
 import { InputField } from '../presets/input-field.js';
@@ -192,6 +193,31 @@ describe('Input.TextArea', () => {
 				expect(screen.getByRole('textbox').style.height).toBe('180px');
 			},
 		);
+
+		it('is as tall empty as with one line, at a minimum below rows', async () => {
+			const user = userEvent.setup();
+			render(
+				<div
+					style={{ width: 200, '--input-textarea-field-min-block-size': '1lh' } as CSSProperties}
+				>
+					<Input.TextArea
+						aria-label="Description"
+						maxRows={6}
+						placeholder={'A placeholder that wraps onto a few lines. '.repeat(4)}
+					/>
+				</div>,
+			);
+			const field = screen.getByRole('textbox');
+			const emptyHeight = field.offsetHeight;
+
+			await user.type(field, 'a');
+
+			expect(field.offsetHeight).toBe(emptyHeight);
+
+			await user.clear(field);
+
+			expect(field.offsetHeight).toBe(emptyHeight);
+		});
 
 		it('keeps a height dragged while it is on', () => {
 			const { rerender } = render(<Input.TextArea aria-label="Description" maxRows={6} />);

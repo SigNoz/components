@@ -146,10 +146,11 @@
 				// A height set by dragging would stop the growth.
 				resize: var(--input-textarea-resize, none);
 
-				// An empty field would grow to fit its placeholder, past
-				// `--input-textarea-field-min-block-size`.
+				// An empty field would grow to fit its placeholder, so it takes its starting height
+				// instead. Without a height of its own it would follow the `rows` attribute.
 				&:placeholder-shown {
 					field-sizing: fixed;
+					block-size: var(--input-textarea-field-min-block-size, calc(var(--input-internal-rows) * 1lh));
 				}
 			}
 		}
