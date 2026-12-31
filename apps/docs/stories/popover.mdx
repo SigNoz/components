@@ -110,13 +110,19 @@ import { useRef, useState } from 'react';
 export default function TimeRange() {
 	const [isOpen, setIsOpen] = useState(false);
 	const field = useRef<HTMLDivElement>(null);
+	const input = useRef<HTMLInputElement>(null);
+
+	const closeToField = () => {
+		input.current?.focus();
+		setIsOpen(false);
+	};
 
 	return (
 		<>
 			<div ref={field}>
 				<Input
+					ref={input}
 					aria-label="Time range"
-					aria-expanded={isOpen}
 					aria-controls="ranges"
 					onFocus={() => setIsOpen(true)}
 					onClick={() => setIsOpen(true)}
@@ -131,14 +137,24 @@ export default function TimeRange() {
 				align="end"
 				initialFocus={false}
 				finalFocus={false}
-				onClose={() => setIsOpen(false)}
+				onClose={(reason) => {
+					if (reason === 'escape-key') {
+						closeToField();
+					} else {
+						setIsOpen(false);
+					}
+				}}
 			>
-				<RangeList />
+				<RangeList onPick={closeToField} />
 			</Popover>
 		</>
 	);
 }
 ```
+
+A pick and `Esc` can close the list while the focus is in it, so they focus the field first, and then
+set `open` to `false`. `finalFocus` cannot do it here: it focuses the field once the list is closed,
+and the field's `onFocus` opens the list again.
 
 `onClick` is there next to `onFocus` because a field that kept the focus gets no new focus event
 after `Esc`.
@@ -157,7 +173,8 @@ is `false`, so ignoring a reason keeps it open.
   the `onBlur` of the field.
 - `Tab` past the end of the popup goes on to what follows the anchor. `Shift+Tab` goes back to the
   anchor, and the popover stays.
-- The field is yours, so `aria-expanded` and `aria-controls` are too.
+- The field is yours, so its `aria-controls` is too. A plain text field does not support
+  `aria-expanded`.
 - `open` takes no `trigger`, `handle`, hover props or `onOpenChange`. Each is a type error.
 
 ## One popup, many triggers

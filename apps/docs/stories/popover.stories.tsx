@@ -237,6 +237,10 @@ function popup(testId: string): HTMLElement {
 	return node;
 }
 
+function isShown(testId: string): boolean {
+	return document.querySelector(`[data-testid="${testId}-popup"]`) !== null;
+}
+
 /**
  * The click panel from the Figma example: a pinned search, rows, and an action, in a shell that
  * has no padding of its own.
@@ -924,7 +928,6 @@ export const SuggestionsOnFocus: Story = {
 						aria-label="Query"
 						placeholder="Type to filter variables"
 						testId="query"
-						aria-expanded={isOpen}
 						aria-controls="variable-suggestions"
 						value={query}
 						// Focus is the way in, but a field that is already focused fires no focus
@@ -944,7 +947,13 @@ export const SuggestionsOnFocus: Story = {
 					id="variable-suggestions"
 					open={isOpen}
 					anchor={field}
-					onClose={() => setIsOpen(false)}
+					onClose={(reason) => {
+						// `Esc` may come from a suggestion, which goes away with the focus.
+						if (reason === 'escape-key') {
+							field.current?.focus();
+						}
+						setIsOpen(false);
+					}}
 					// Both: on close Base UI restores focus to the field, and a focus event there
 					// is what opens the list, so without `finalFocus` it reopens itself the moment
 					// an outside press dismisses it.
@@ -1046,12 +1055,20 @@ export const ControlledByField: Story = {
 		const [draft, setDraft] = useState(applied);
 		const [isRejected, setIsRejected] = useState(false);
 		const field = useRef<HTMLDivElement>(null);
+		const input = useRef<HTMLInputElement>(null);
 
 		const apply = (range: string): void => {
 			setApplied(range);
 			setDraft(range);
 			setIsRejected(false);
 			setIsOpen(false);
+		};
+
+		// Before the list closes, since the focus may be in it. The field opens the list on focus, and
+		// `apply` closes it after that.
+		const applyFromList = (range: string): void => {
+			input.current?.focus();
+			apply(range);
 		};
 
 		return (
@@ -1063,8 +1080,8 @@ export const ControlledByField: Story = {
 				</Hint>
 				<div ref={field} className={styles.inputRow}>
 					<Input
+						ref={input}
 						aria-label="Time range"
-						aria-expanded={isOpen}
 						aria-controls="time-ranges"
 						status={isRejected ? 'danger' : undefined}
 						value={draft}
@@ -1089,7 +1106,7 @@ export const ControlledByField: Story = {
 					finalFocus={false}
 					onClose={(reason) => {
 						if (reason === 'escape-key') {
-							apply(applied);
+							applyFromList(applied);
 						} else if (RANGES.includes(draft) || /^\d+[mhd]$/.test(draft)) {
 							apply(draft);
 						} else {
@@ -1106,7 +1123,7 @@ export const ControlledByField: Story = {
 									size="md"
 									width="100%"
 									type="button"
-									onClick={() => apply(range)}
+									onClick={() => applyFromList(range)}
 								>
 									{range}
 								</Button>
@@ -1132,9 +1149,23 @@ export const ControlledByField: Story = {
 		range.focus();
 		expect(getComputedStyle(range).outlineStyle).not.toBe('none');
 		expect(getComputedStyle(range).outlineOffset).toBe('-1px');
-		field.focus();
-		await waitForEffects();
 
+		// A pick and `Esc` in the list both give the focus back to the field, and it stays closed.
+		fireEvent.click(range);
+		await waitFor(() => expect(isShown('popover-controlled')).toBe(false));
+		expect(field).toHaveFocus();
+		expect(field).toHaveValue(RANGES[0]);
+
+		fireEvent.click(field);
+		await waitFor(() => expect(popup('popover-controlled')).toBeVisible());
+		const reopened = within(popup('popover-controlled')).getByRole('button', { name: RANGES[1] });
+		reopened.focus();
+		fireEvent.keyDown(reopened, { key: 'Escape' });
+		await waitFor(() => expect(isShown('popover-controlled')).toBe(false));
+		expect(field).toHaveFocus();
+
+		fireEvent.click(field);
+		await waitFor(() => expect(popup('popover-controlled')).toBeVisible());
 		fireEvent.change(field, { target: { value: 'abc' } });
 		fireEvent.pointerDown(document.body);
 		fireEvent.click(document.body);

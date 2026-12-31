@@ -327,7 +327,10 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
  * field. It needs `anchor` and `onClose`, and takes no `trigger`, `handle` or `onOpenChange`. The
  * popover never opens or closes itself: `onClose(reason)` asks, and it stays until `open` is
  * `false`. A press or a focus move inside `anchor` asks for nothing. The field is yours, so its
- * `aria-expanded` and `aria-controls` are too.
+ * `aria-controls` is too.
+ *
+ * A field that opens the popup on focus takes `finalFocus={false}`, or the returned focus opens it
+ * again. Focus the field yourself before a pick or `Escape` closes a popup that may have the focus.
  *
  * ### Many triggers, one popup
  *
@@ -414,6 +417,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
  * // A list that follows a field, and stays while the typed value is wrong
  * <div ref={field}>
  *   <Input
+ *     ref={input}
  *     aria-label="Time range"
  *     onFocus={() => setIsOpen(true)}
  *     onClick={() => setIsOpen(true)}
@@ -429,12 +433,20 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
  *   initialFocus={false}
  *   finalFocus={false}
  *   onClose={(reason) => {
- *     if (reason === 'escape-key' || isValid) {
+ *     if (reason === 'escape-key') {
+ *       input.current?.focus();
+ *       setIsOpen(false);
+ *     } else if (isValid) {
  *       setIsOpen(false);
  *     }
  *   }}
  * >
- *   <RangeList />
+ *   <RangeList
+ *     onPick={() => {
+ *       input.current?.focus();
+ *       setIsOpen(false);
+ *     }}
+ *   />
  * </Popover>
  * ```
  *
