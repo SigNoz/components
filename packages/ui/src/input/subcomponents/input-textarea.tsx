@@ -1,7 +1,9 @@
 import { forwardRef } from 'react';
+import { mergeRefs } from '../../lib/merge-refs.js';
 import { partTestId, type RejectedProps } from '../../lib/utils.js';
 import styles from '../input.module.scss';
 import type { InputTextAreaProps } from '../types.js';
+import { useDropDraggedHeight } from '../use-drop-dragged-height.js';
 import { useFieldControl } from '../use-field-control.js';
 import { useNativeValue } from '../use-native-value.js';
 import { getAutoGrowStyle, getReasonTooltip, splitAttributes } from '../utils.js';
@@ -70,6 +72,9 @@ export const InputTextArea = forwardRef<HTMLTextAreaElement, InputTextAreaProps>
 		const { control, data } = splitAttributes(props);
 		const nativeValue = useNativeValue({ component: 'Input.TextArea', value, defaultValue });
 		const autoGrowStyle = getAutoGrowStyle({ rows, maxRows });
+		const autoGrow = autoGrowStyle !== undefined;
+		const fieldRef = useDropDraggedHeight(autoGrow);
+		const mergedRef = mergeRefs(ref, fieldRef);
 		const isDisabled = disabled && !readOnly;
 		const { reason, hasReasonAnchor } = getReasonTooltip({
 			disabled,
@@ -87,7 +92,7 @@ export const InputTextArea = forwardRef<HTMLTextAreaElement, InputTextAreaProps>
 				disabled={isDisabled}
 				readOnly={readOnly}
 				member="textarea"
-				autoGrow={autoGrowStyle !== undefined}
+				autoGrow={autoGrow}
 				width={width}
 				maxWidth={maxWidth}
 				testId={testId}
@@ -100,7 +105,7 @@ export const InputTextArea = forwardRef<HTMLTextAreaElement, InputTextAreaProps>
 				<textarea
 					{...control}
 					{...nativeValue}
-					ref={ref}
+					ref={mergedRef}
 					rows={rows}
 					id={field.id}
 					required={field.required}

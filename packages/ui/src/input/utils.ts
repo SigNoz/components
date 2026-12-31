@@ -75,9 +75,6 @@ export function getAutoGrowStyle({
 	}
 
 	return {
-		// The browser writes a dragged height inline, where it would stop the growth. React sets this
-		// once, when the style first appears, so a height dragged later on is kept.
-		height: 'auto',
 		// The attribute is an integer, so the browser draws `rows={2.5}` as 2.
 		'--input-internal-rows':
 			rows !== undefined && Number.isFinite(rows) && rows >= 1 ? Math.floor(rows) : NATIVE_ROWS,

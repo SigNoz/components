@@ -96,6 +96,7 @@ describe('Input.TextArea', () => {
 			expect(screen.getByTestId('description')).toHaveAttribute('data-auto-grow', 'true');
 			expect(field.style.getPropertyValue('--input-internal-rows')).toBe('3');
 			expect(field.style.getPropertyValue('--input-internal-max-rows')).toBe('8');
+			expect([...field.style]).toEqual(['--input-internal-rows', '--input-internal-max-rows']);
 			expect(field).toHaveAttribute('rows', '3');
 			expect(field).not.toHaveAttribute('maxrows');
 		});
@@ -156,13 +157,25 @@ describe('Input.TextArea', () => {
 			await userEvent.type(field, 'Disk is full');
 			// What the browser writes while the user drags the resize handle.
 			field.style.height = '300px';
+			expect(field.offsetHeight).toBe(300);
 
 			rerender(<Input.TextArea aria-label="Description" maxRows={6} />);
 
 			expect(screen.getByRole('textbox')).toBe(field);
-			expect(field.style.height).toBe('auto');
+			expect(field.style.height).toBe('');
+			expect(field.offsetHeight).toBeLessThan(300);
 			expect(field).toHaveFocus();
 			expect(field).toHaveValue('Disk is full');
+		});
+
+		it('drops a dragged height when it turns off', () => {
+			const { rerender } = render(<Input.TextArea aria-label="Description" maxRows={6} />);
+			const field = screen.getByRole('textbox');
+			field.style.height = '300px';
+
+			rerender(<Input.TextArea aria-label="Description" />);
+
+			expect(field.style.height).toBe('');
 		});
 
 		it('keeps a height dragged while it is on', () => {
