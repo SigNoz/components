@@ -232,6 +232,20 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const listedValues = keptValues.concat(
 			leadValues.filter((entry) => entry !== allValue && !itemOptions.has(entry)),
 		);
+		// The ones that join the group later are held too: a created value, or a row picked from an
+		// answer the server has replaced. A row of `items` stays in its own place instead.
+		const joinedValues =
+			open && multiple && selectedFirst
+				? selectedValues.filter(
+						(entry) =>
+							entry !== allValue && !itemOptions.has(entry) && !listedValues.includes(entry),
+					)
+				: NO_VALUES;
+
+		if (joinedValues.length > 0) {
+			setKeptValues([...keptValues, ...joinedValues]);
+		}
+
 		// A selected value whose row is `removeDisabled` stays selected: the chips, the clear button,
 		// `Delete` and the popup all leave it in place.
 		const locked = lockedValues(selectedValues, options);
@@ -471,8 +485,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			ignoresEnterRef.current = false;
 		}
 
-		// A custom value the user removes takes its row with it, unlike one an "only" press unselects.
+		// A custom value the user removes takes its row with it, unlike one an "only" press unselects or
+		// `selectedFirst` holds.
 		function dropKeptValues(nextValues: readonly string[]): void {
+			if (selectedFirst) {
+				return;
+			}
+
 			setKeptValues(
 				keptValues.filter((entry) => !selectedValues.includes(entry) || nextValues.includes(entry)),
 			);

@@ -207,6 +207,57 @@ describe.each([
 		expect(screen.queryByText('Selected')).toBeNull();
 	});
 
+	it('keeps a created row in its place, whatever unselects it, until the next open', async () => {
+		render(<Sorted initial={['zig', 'vue']} allowCreate virtualized={virtualized} />);
+		await openCombobox();
+		await userEvent.keyboard('nim{Enter}');
+		await userEvent.keyboard('elm{Enter}');
+		const before = rows();
+		expect(before.slice(0, 5)).toEqual(['All tools', 'zig', 'Vue', 'nim', 'elm']);
+
+		await userEvent.click(option('nim'));
+
+		expect(onChange).toHaveBeenLastCalledWith(['zig', 'vue', 'elm']);
+		expect(rows()).toEqual(before);
+		expect(option('nim')).toHaveAttribute('aria-selected', 'false');
+
+		await userEvent.click(option('nim'));
+
+		expect(onChange).toHaveBeenLastCalledWith(['zig', 'vue', 'elm', 'nim']);
+		expect(rows()).toEqual(before);
+
+		await userEvent.click(option('All tools'));
+
+		expect(onChange).toHaveBeenLastCalledWith(['__all__']);
+		expect(rows()).toEqual(before);
+
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => {
+			expect(screen.queryByRole('listbox')).toBeNull();
+		});
+		await openCombobox();
+
+		expect(rows()).toEqual(['All tools', 'React', 'Vue', 'Go', 'Rust']);
+	});
+
+	it('keeps a row ticked from a search once the next answer leaves it out and it is unticked', async () => {
+		const search = { placeholder: 'Search', filter: false };
+		const props = { initial: ['vue'], searchInputProps: search, virtualized };
+		const { rerender } = render(<Sorted {...props} />);
+		await openCombobox();
+		await userEvent.click(option('Rust'));
+
+		rerender(<Sorted {...props} items={GROUPED.slice(0, 1)} />);
+
+		expect(rows()).toEqual(['All tools', 'Vue', 'Rust', 'React']);
+
+		await userEvent.click(option('Rust'));
+
+		expect(onChange).toHaveBeenLastCalledWith(['vue']);
+		expect(rows()).toEqual(['All tools', 'Vue', 'Rust', 'React']);
+		expect(option('Rust')).toHaveAttribute('aria-selected', 'false');
+	});
+
 	it('keeps the row and the label of a value a server left out, whatever unselects it', async () => {
 		const search = { placeholder: 'Search', filter: false };
 		const props = { initial: ['rust', 'vue'], searchInputProps: search, virtualized };
