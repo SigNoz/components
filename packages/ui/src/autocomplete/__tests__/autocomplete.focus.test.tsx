@@ -186,6 +186,58 @@ describe('Autocomplete focus', () => {
 		expect(events).toEqual(['focus', 'blur', 'focus']);
 	});
 
+	it.each([
+		['hidden', <input key="a" type="file" hidden />],
+		[
+			'invisible',
+			<button key="a" type="button" style={{ visibility: 'hidden' }}>
+				Hidden
+			</button>,
+		],
+		[
+			'disabled',
+			<button key="a" type="button" disabled tabIndex={0}>
+				Off
+			</button>,
+		],
+	])('is not trapped by a control in the popup that is %s', async (_name, blocked) => {
+		const { rerender } = render(
+			<>
+				<Metric items={[]} noContent={blocked} />
+				<button type="button">After</button>
+			</>,
+		);
+		await userEvent.click(field());
+		expect(field()).toHaveAttribute('aria-expanded', 'true');
+		await userEvent.keyboard('{Tab}');
+		expect(button('After')).toHaveFocus();
+
+		rerender(
+			<>
+				<Metric
+					items={[]}
+					noContent={
+						<>
+							{blocked}
+							<select aria-label="Unit">
+								<option>ms</option>
+							</select>
+							<div>{blocked}</div>
+						</>
+					}
+				/>
+				<button type="button">After</button>
+			</>,
+		);
+		await userEvent.click(field());
+		await userEvent.keyboard('{Tab}');
+		expect(screen.getByRole('combobox', { name: 'Unit' })).toHaveFocus();
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		expect(field()).toHaveFocus();
+		await userEvent.keyboard('{Tab}{Tab}');
+		expect(button('After')).toHaveFocus();
+	});
+
 	it('reports the next focus after the field was disabled with the focus in it', async () => {
 		const onFocus = vi.fn();
 		const { rerender } = render(<Metric onFocus={onFocus} />);

@@ -1,6 +1,16 @@
 import type { KeyboardEvent, MutableRefObject } from 'react';
 
-const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled), [tabindex]';
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
+
+function isTabbable(element: HTMLElement): boolean {
+	return (
+		element.tabIndex >= 0 &&
+		!element.matches(':disabled') &&
+		element.closest('[role="listbox"], [inert]') === null &&
+		element.getClientRects().length > 0 &&
+		getComputedStyle(element).visibility === 'visible'
+	);
+}
 
 /**
  * Puts what `Tab` can reach in the popup right after the input. The popup is portalled, so on its
@@ -24,8 +34,8 @@ export function usePopupTabOrder({
 	handlePopupKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 } {
 	function tabbables(): HTMLElement[] {
-		return Array.from(popupRef.current?.querySelectorAll<HTMLElement>(TABBABLE) ?? []).filter(
-			(element) => element.tabIndex >= 0 && element.closest('[role="listbox"]') === null,
+		return Array.from(popupRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter(
+			isTabbable,
 		);
 	}
 
@@ -41,15 +51,17 @@ export function usePopupTabOrder({
 	}
 
 	function handleInputTab(event: KeyboardEvent<HTMLElement>): void {
-		const first = tabbables()[0];
+		const first = event.shiftKey ? undefined : tabbables()[0];
 
-		if (event.shiftKey || first === undefined) {
+		first?.focus();
+
+		// An element that did not take the focus would hold the user in the input on every `Tab`.
+		if (first === undefined || first.ownerDocument.activeElement !== first) {
 			skipPopup();
 			return;
 		}
 
 		event.preventDefault();
-		first.focus();
 	}
 
 	function handlePopupKeyDown(event: KeyboardEvent<HTMLElement>): void {
