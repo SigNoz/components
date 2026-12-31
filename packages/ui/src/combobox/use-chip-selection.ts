@@ -1,5 +1,5 @@
 import { type ClipboardEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { formatCopiedValues, hasSameOrderedValues } from './utils.js';
+import { formatCopiedValues, hasSameOrderedValues, shortcutLetter } from './utils.js';
 
 /**
  * `active` is the chip the keys act on, and `anchor` the one a `Shift` selection started from, both
@@ -419,7 +419,7 @@ export function useChipSelection({
 		const isCommand = event.ctrlKey || event.metaKey;
 
 		if (isCommand && !shiftKey && !altKey) {
-			const letter = key.toLowerCase();
+			const letter = shortcutLetter(event);
 
 			if (letter === 'a' && values.length > 0) {
 				event.preventDefault();

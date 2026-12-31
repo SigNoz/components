@@ -272,6 +272,18 @@ export function hasSameOrderedValues(left: readonly string[], right: readonly st
 }
 
 /**
+ * The letter of a shortcut, in lower case: the one the layout types or, on a layout with no Latin
+ * letters, the one printed on the key, as the browser reads its own shortcuts.
+ *
+ * @access private
+ */
+export function shortcutLetter({ key, code }: { key: string; code: string }): string {
+	const isOtherScript = /^\p{L}$/u.test(key) && !/^\p{Script=Latin}$/u.test(key);
+
+	return (isOtherScript ? code.replace(/^Key/, '') : key).toLowerCase();
+}
+
+/**
  * The values that get a chip of their own. The rest are behind the `+N` chip.
  *
  * @access private

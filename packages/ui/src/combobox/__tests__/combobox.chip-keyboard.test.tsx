@@ -566,6 +566,36 @@ describe('Combobox chips, clipboard', () => {
 			expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing', 'shipping']]]);
 		});
 
+		it('reads the shortcuts off the key on a layout with no Latin letters', async () => {
+			const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+			const onChange = vi.fn();
+			render(<Harness onChange={onChange} />);
+			focusTrigger();
+
+			fireEvent.keyDown(trigger(), { key: 'ф', code: 'KeyA', ctrlKey: true });
+			expect(selectedChips()).toEqual(FIVE);
+
+			fireEvent.keyDown(trigger(), { key: 'с', code: 'KeyC', ctrlKey: true });
+			await waitFor(() => expect(announcement()).toBe('5 values copied'));
+
+			fireEvent.keyDown(trigger(), { key: 'ч', code: 'KeyX', ctrlKey: true });
+			await waitFor(() => expect(onChange.mock.calls).toEqual([[[]]]));
+
+			expect(writeText).toHaveBeenCalledTimes(2);
+		});
+
+		it('takes the letter of a Latin layout over the place of the key', () => {
+			render(<Harness />);
+			focusTrigger();
+
+			// AZERTY, where `q` sits on the key of `a`.
+			fireEvent.keyDown(trigger(), { key: 'q', code: 'KeyA', ctrlKey: true });
+			expect(selectedChips()).toEqual([]);
+
+			fireEvent.keyDown(trigger(), { key: 'a', code: 'KeyQ', ctrlKey: true });
+			expect(selectedChips()).toEqual(FIVE);
+		});
+
 		it('ignores the event of the same press when it lands after the fallback', async () => {
 			const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
 			render(<Harness />);
