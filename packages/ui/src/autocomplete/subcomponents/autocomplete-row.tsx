@@ -6,6 +6,7 @@ import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
 import styles from '../autocomplete.module.scss';
 import { AUTOCOMPLETE_EMPTY_LABEL } from '../constants.js';
 import type { AutocompleteOptionItemType } from '../types.js';
+import { registerAgain } from '../utils.js';
 
 /**
  * @access private
@@ -15,8 +16,6 @@ export type AutocompleteRowProps = {
 	isDroppingHighlight: boolean;
 	autocompleteTestId: string | undefined;
 };
-
-function registerAgain(): void {}
 
 /**
  * @access private

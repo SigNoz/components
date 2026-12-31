@@ -66,3 +66,10 @@ export function caretAfterRewrite({
 
 	return isForwardDelete ? caret : Math.max(0, shown.length - (typed.length - caret));
 }
+
+/**
+ * A ref that does nothing. A row that switches to it signs up with Base UI again.
+ *
+ * @access private
+ */
+export function registerAgain(): void {}
