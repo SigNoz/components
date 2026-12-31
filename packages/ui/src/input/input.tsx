@@ -91,6 +91,8 @@ import type {
  * | `input-suffix` | while `suffix` renders something | `${testId}-suffix` |
  * | `input-status-icon` | while `status` is set, `aria-hidden` | `${testId}-status` |
  *
+ * The field of an `Autocomplete` has the same frame, with `data-member="autocomplete"`.
+ *
  * @example
  * ```tsx
  * <Input placeholder="For eg. Simpsonville..." prefix={<Search />} aria-label="Organisation" />
