@@ -263,7 +263,8 @@ export function useChipSelection({
 		setState(IDLE);
 	}
 
-	// A live region stays silent when its text does not change, as on a second copy.
+	// A live region stays silent when its text does not change, as on a second copy or on the removal
+	// of two chips with the same label.
 	function renewed(text: string): string {
 		return announcement === text ? `${text}\u00a0` : text;
 	}
@@ -319,7 +320,7 @@ export function useChipSelection({
 				removal: {
 					removed,
 					next: hasWalkedOn ? active : previous,
-					announcement: `${name} removed`,
+					announcement: renewed(`${name} removed`),
 				},
 				guarded: true,
 			});

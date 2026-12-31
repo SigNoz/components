@@ -18,6 +18,8 @@ const SERVICES: ComboboxItemType[] = [
 	})),
 	{ type: 'item', value: 'checkout', label: 'Checkout service' },
 	{ type: 'item', value: 'core', label: 'core', removeDisabled: true },
+	{ type: 'item', value: 'web-eu', label: 'web' },
+	{ type: 'item', value: 'web-us', label: 'web' },
 ];
 const FIVE = ['checkout', 'cart', 'billing', 'shipping', 'search'];
 
@@ -414,6 +416,15 @@ describe('Combobox chips, removing', () => {
 
 		expect(onChange).toHaveBeenLastCalledWith(['checkout', 'cart', 'billing']);
 		expect(activeChips()).toEqual(['billing']);
+	});
+
+	it('announces the removal of two chips with the same label one after the other', async () => {
+		render(<Harness initial={['cart', 'web-eu', 'web-us']} />);
+		await press('{ArrowLeft}{Backspace}');
+		expect(announcement()).toBe('web removed');
+
+		await press('{Backspace}');
+		expect(announcement()).toBe('web removed\u00a0');
 	});
 
 	it('picks up again once a late parent applies the change', async () => {
