@@ -16,7 +16,8 @@ export type ComboboxHighlighterHandle = {
 	moveTo: (row: Element) => void;
 	drop: () => void;
 	/**
-	 * Whether the pointer last left a row without moving, since the row moved.
+	 * Whether the pointer last left a row without moving, since the row moved. False when it was the
+	 * wheel that moved the row.
 	 */
 	isPointerAtRest: () => boolean;
 };

@@ -2,7 +2,8 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { userEvent as realUserEvent } from 'vitest/browser';
+import { cdp, userEvent as realUserEvent } from 'vitest/browser';
+import { required } from '../../__tests__/test-utils.js';
 import { Combobox } from '../index.js';
 import type { ComboboxItemType, ComboboxOptionItemType } from '../types.js';
 import { openCombobox, searchInput } from './combobox.test-utils.js';
@@ -958,6 +959,40 @@ describe.each([
 );
 
 describe('Combobox highlight in a long virtual list', () => {
+	it.each([
+		// As after each `onRenderedItemsChange`.
+		{ change: 'the same rows, mapped again', added: [], deltaY: 635 },
+		// A short turn, which leaves the row mounted.
+		{ change: 'a new row above them', added: [row('new')], deltaY: 150 },
+	])('stays where the wheel scrolled it over $change', async ({ added, deltaY }) => {
+		let hosts = Array.from({ length: 1000 }, (_, index) => row(`host.${index}`));
+		const { answer } = renderServer({ items: hosts }, { virtualized: true });
+		await openCombobox();
+		const hovered = await screen.findByRole('option', { name: 'host.4' });
+		await realUserEvent.hover(hovered);
+
+		expect(highlighted()).toEqual(['host.4']);
+
+		const { x, y, height } = hovered.getBoundingClientRect();
+		const viewport = required(document.querySelector('[data-slot="combobox-viewport"]'));
+
+		for (let turn = 1; turn <= 4; turn += 1) {
+			hosts = [...added.map(({ value }) => row(`${value}.${turn}`)), ...hosts];
+			answer({ items: hosts });
+			await cdp().send('Input.dispatchMouseEvent', {
+				type: 'mouseWheel',
+				x: x + 20,
+				y: y + height / 2,
+				deltaX: 0,
+				deltaY,
+			});
+			// The jump back came a few frames after the wheel.
+			await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
+
+			expect(viewport.scrollTop).toBeGreaterThan(0.8 * deltaY * turn);
+		}
+	});
+
 	it('scrolls to the reached row when it lands outside the rows in view', async () => {
 		const many = Array.from({ length: 300 }, (_, index) => `new.${index}`);
 		const { onChange, answer } = renderServer({ items: NAMES.map(row) }, { virtualized: true });

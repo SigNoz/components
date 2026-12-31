@@ -368,8 +368,16 @@ export function useReachedRow({
 				state.isShifted &&
 				(state.isTyping || highlighterRef.current?.isPointerAtRest())
 			) {
-				highlight(findTarget());
-				return false;
+				const element = findElement(findTarget());
+
+				// Never by a scroll: a row that is not mounted is one the user scrolled away from.
+				if (element !== undefined) {
+					move(element);
+				}
+
+				if (element !== undefined || state.isTyping) {
+					return false;
+				}
 			}
 
 			// An empty list has no highlight, and none to reach either.

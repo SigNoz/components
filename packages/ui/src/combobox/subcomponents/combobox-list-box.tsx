@@ -14,7 +14,10 @@ import { ComboboxHighlighter, type ComboboxHighlighterHandle } from './combobox-
 export const ComboboxListBox = forwardRef<
 	HTMLDivElement,
 	ComponentPropsWithoutRef<'div'> & { highlighterRef: Ref<ComboboxHighlighterHandle> }
->(function ComboboxListBox({ highlighterRef, onPointerMoveCapture, ...props }, ref) {
+>(function ComboboxListBox(
+	{ highlighterRef, onPointerMoveCapture, onWheelCapture, ...props },
+	ref,
+) {
 	const pointerRef = useRef({ x: 0, y: 0, isAtRest: false });
 
 	return (
@@ -25,6 +28,11 @@ export const ComboboxListBox = forwardRef<
 				onPointerMoveCapture={(event) => {
 					onPointerMoveCapture?.(event);
 					pointerRef.current = { x: event.clientX, y: event.clientY, isAtRest: false };
+				}}
+				onWheelCapture={(event) => {
+					onWheelCapture?.(event);
+					// The user moves the rows, so the next one to leave the pointer was left on purpose.
+					pointerRef.current = { x: Number.NaN, y: Number.NaN, isAtRest: false };
 				}}
 				onPointerOutCapture={({ clientX, clientY }) => {
 					const pointer = pointerRef.current;
