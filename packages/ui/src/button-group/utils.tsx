@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import type { DropdownItemType } from '../dropdown/types.js';
 import { FIT_TOLERANCE_PX } from '../lib/fit-tolerance.js';
 import { hasRenderableContent, type RejectedProps } from '../lib/utils.js';
@@ -299,10 +299,19 @@ function toReasonNode(reasons: TooltipContentStackEntry[]): ReactNode {
  * The overflow menu row for a collapsed member. Label only, both icon slots off, so the menu reads
  * as a continuation of the group.
  *
+ * `pressMember` clicks the member's own button, still mounted while collapsed. The row of a submit
+ * or reset member calls it instead of `onClick`: the menu is outside the form, and only the button
+ * carries `form`, the submitter and the default action `onClick` can prevent. That click runs
+ * `onClick`, so the row must not run it too.
+ *
  * @access private
  */
-export function toMenuRow(resolved: ButtonGroupResolvedItem): DropdownItemType {
-	const { item, look, menuLabel, testId, render, menu, loading, disabled, reasons } = resolved;
+export function toMenuRow(
+	resolved: ButtonGroupResolvedItem,
+	pressMember: (event: MouseEvent) => void,
+): DropdownItemType {
+	const { item, look, buttonProps, menuLabel, testId, render, menu, loading, disabled, reasons } =
+		resolved;
 	const state = loading
 		? { loading: true, loadingTooltip: toReasonNode(reasons) }
 		: disabled
@@ -323,10 +332,13 @@ export function toMenuRow(resolved: ButtonGroupResolvedItem): DropdownItemType {
 		return { type: 'submenu', items: menu.items, ...base };
 	}
 
+	const isFormAction = buttonProps.type === 'submit' || buttonProps.type === 'reset';
+	const onClick = isFormAction ? pressMember : item.onClick;
+
 	// Only an action row has a danger treatment, a link row is painted as a link.
 	return {
 		type: 'item',
-		...(item.onClick === undefined ? {} : { onClick: item.onClick }),
+		...(onClick === undefined ? {} : { onClick }),
 		...(DANGER_COLORS.has(look.color) ? { danger: true } : {}),
 		...base,
 	};

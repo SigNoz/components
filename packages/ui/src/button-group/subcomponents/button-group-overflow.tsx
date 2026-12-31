@@ -1,5 +1,6 @@
+import type { BaseUIEvent } from '@base-ui/react/types';
 import { Ellipsis } from '@signozhq/icons';
-import type { ReactElement } from 'react';
+import type { MouseEvent, ReactElement } from 'react';
 import { Dropdown } from '../../dropdown/dropdown.js';
 import {
 	hasTooltipContent,
@@ -20,6 +21,10 @@ import { ButtonGroupMember } from './button-group-member.js';
 export type ButtonGroupOverflowProps = {
 	collapsed: ButtonGroupResolvedItem[];
 	group: ButtonGroupState;
+	/**
+	 * Presses the hidden button of the member at `index` of `collapsed`.
+	 */
+	onPressCollapsed: (index: number) => void;
 	position: ButtonGroupPositionType;
 	/**
 	 * How the ellipsis meets the last visible member, `undefined` when nothing is visible.
@@ -39,6 +44,7 @@ export type ButtonGroupOverflowProps = {
 export function ButtonGroupOverflow({
 	collapsed,
 	group,
+	onPressCollapsed,
 	position,
 	joinStart,
 	joinEnd,
@@ -55,12 +61,21 @@ export function ButtonGroupOverflow({
 	const menuDisabledTooltip =
 		group.loading && group.disabledTooltip != null ? false : group.disabledTooltip;
 
+	function pressMember(event: MouseEvent, index: number): void {
+		// Base UI focuses the row once this handler returns. That would take the focus back from the
+		// field the browser moved it to for failing validation, and its message down with it.
+		(event as BaseUIEvent<MouseEvent>).preventBaseUIHandler();
+		onPressCollapsed(index);
+	}
+
 	return (
 		<Dropdown
 			nativeButton
 			side="bottom"
 			align="end"
-			items={collapsed.map(toMenuRow)}
+			items={collapsed.map((member, index) =>
+				toMenuRow(member, (event) => pressMember(event, index)),
+			)}
 			disabled={menuDisabled}
 			disabledTooltip={menuDisabledTooltip}
 			{...(group.testId === undefined ? {} : { testId: `${group.testId}-overflow` })}

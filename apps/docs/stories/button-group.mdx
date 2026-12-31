@@ -178,6 +178,12 @@ text. A link member stays a link, so middle click still works from the menu. A m
 loading reason comes with it into the menu. While the group is disabled or loading, the menu does
 not open, and the ellipsis shows the group's reason.
 
+Picking a row runs the member's `onClick`. A member with `type="submit"` or `type="reset"` still
+submits or resets its form from the menu, the one named with `form` included, and
+`event.preventDefault()` in `onClick` still stops it. When a field fails the browser's validation,
+the menu closes and the focus goes to that field with the browser's message, as it does from the
+visible button.
+
 ## Prefix and suffix
 
 `prefix` and `suffix` put your own content inside the group, before the first member and after the

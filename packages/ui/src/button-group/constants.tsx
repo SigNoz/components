@@ -83,6 +83,15 @@ export const ButtonGroupJoin = {
 export const BUTTON_GROUP_EMPTY_LABEL = '<No label>';
 
 /**
+ * Every member of `items` in the row, from the group's root, collapsed ones included and in the same
+ * order. The ellipsis is not one of them.
+ *
+ * @access private
+ */
+export const BUTTON_GROUP_MEMBERS_SELECTOR =
+	':scope > [data-slot="button-group-row"] > [data-slot="button-group-item"]:not([data-overflow])';
+
+/**
  * Joins the member values into the key that restarts overflow measurement.
  *
  * `items` is a new array on most renders, so the effect depends on this string instead of the

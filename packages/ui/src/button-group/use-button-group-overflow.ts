@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { readPx } from '../lib/css-length.js';
+import { BUTTON_GROUP_MEMBERS_SELECTOR } from './constants.js';
 import { countVisibleMembers } from './utils.js';
 
 type OverflowState = {
@@ -54,11 +55,7 @@ export function useButtonGroupOverflow(
 				(probe) => [probe.dataset['joinStart'], readPx(getComputedStyle(probe).marginInlineStart)],
 			),
 		);
-		const members = Array.from(
-			root.querySelectorAll<HTMLElement>(
-				':scope > [data-slot="button-group-row"] > [data-slot="button-group-item"]:not([data-overflow])',
-			),
-		);
+		const members = Array.from(root.querySelectorAll<HTMLElement>(BUTTON_GROUP_MEMBERS_SELECTOR));
 		const slotsWidth = Array.from(
 			root.querySelectorAll<HTMLElement>(
 				':scope > [data-slot="button-group-row"] > :is([data-slot="button-group-prefix"], [data-slot="button-group-suffix"])',

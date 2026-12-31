@@ -13,6 +13,7 @@ import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provi
 import styles from './button-group.module.scss';
 import {
 	BUTTON_GROUP_ITEMS_KEY_SEPARATOR,
+	BUTTON_GROUP_MEMBERS_SELECTOR,
 	ButtonGroupJoin,
 	ButtonGroupPosition,
 	ButtonGroupTextOverflow,
@@ -89,6 +90,12 @@ const ButtonGroupImpl = forwardRef<HTMLDivElement, ButtonGroupProps>(function Bu
 	const segmentCount = visibleCount + (hasOverflow ? 1 : 0);
 	const joins = getMemberJoins(resolved, visibleCount, variant, slots);
 
+	function pressCollapsed(index: number): void {
+		rootRef.current
+			?.querySelectorAll<HTMLElement>(BUTTON_GROUP_MEMBERS_SELECTOR)
+			[visibleCount + index]?.click();
+	}
+
 	const groupStyle = {
 		...(width != null && { '--button-group-internal-width': toCssLength(width) }),
 		...(maxWidth != null && { '--button-group-internal-max-width': toCssLength(maxWidth) }),
@@ -142,6 +149,7 @@ const ButtonGroupImpl = forwardRef<HTMLDivElement, ButtonGroupProps>(function Bu
 						<ButtonGroupOverflow
 							collapsed={collapsed}
 							group={group}
+							onPressCollapsed={pressCollapsed}
 							position={getPosition(segmentCount - 1, segmentCount)}
 							joinStart={joins.overflow}
 							joinEnd={joins.overflowEnd}
@@ -228,6 +236,9 @@ const ButtonGroupImpl = forwardRef<HTMLDivElement, ButtonGroupProps>(function Bu
  * `Show N more options`, right-aligned to it. The menu lists exactly the collapsed members, label
  * only, a `danger` or `highlight-danger` member as a danger row. The ellipsis is never rendered when
  * nothing is collapsed.
+ *
+ * A row runs the member's `onClick`. The row of a `type="submit"` or `type="reset"` member presses
+ * the member itself, so it submits or resets the same form as the visible button.
  *
  * A collapsed member stays mounted, out of the flow and invisible, so the thresholds are read off
  * the members as they render, re-measured on resize and whenever a member changes size.

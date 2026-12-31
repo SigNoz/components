@@ -83,7 +83,8 @@ export type ButtonGroupItemVariantType =
  * takes, every `aria-*` and `data-*`, `textOverflow`, `width` and `maxWidth`.
  *
  * @note Only `onClick`, the label and the disabled and loading state reach the member's overflow
- * menu row.
+ * menu row. A `type="submit"` or `type="reset"` member still submits or resets its form from there,
+ * `form` and the other form attributes included.
  */
 export type ButtonGroupItemButtonProps = Omit<
 	ButtonBaseProps,
@@ -176,6 +177,9 @@ export type ButtonGroupActionItemType = {
 	 * a dead control.
 	 *
 	 * @note Not called while the member or the group is `disabled` or `loading`.
+	 *
+	 * @note On a `type="submit"` or `type="reset"` member, `event.preventDefault()` keeps the form
+	 * from being submitted or reset, from the overflow menu too.
 	 */
 	onClick: (event: MouseEvent) => void;
 	render?: never;

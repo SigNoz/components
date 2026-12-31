@@ -4,6 +4,7 @@ note: "`ButtonGroup` members are now real `Button`s, so a group takes any varian
 subtext: |
   An item can pick its own `variant` and `color`, such as a solid danger "Delete" inside an outlined group.
   An item can open a menu instead of running a handler, for a split button. The group also takes a `prefix` and a `suffix`, which never collapse.
+  An item with `type="submit"` or `type="reset"` submits or resets its form, from the overflow menu too.
 prs: []
 breaking_steps: |
   An icon item names itself with `aria-label` instead of `ariaLabel`.

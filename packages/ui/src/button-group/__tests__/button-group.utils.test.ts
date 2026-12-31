@@ -1,6 +1,6 @@
 import { createElement, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import type { DropdownSubmenuChildType } from '../../dropdown/types.js';
+import type { DropdownItemType, DropdownSubmenuChildType } from '../../dropdown/types.js';
 import { BUTTON_GROUP_EMPTY_LABEL } from '../constants.js';
 import type {
 	ButtonGroupItemMenuType,
@@ -508,10 +508,17 @@ describe('getMemberJoins with a prefix and a suffix', () => {
 	});
 });
 
+/** The row of a member whose own button is not pressed. */
+function menuRow(resolved: ButtonGroupResolvedItem): DropdownItemType {
+	return toMenuRow(resolved, () => {
+		throw new Error('The row pressed the member instead of running its onClick');
+	});
+}
+
 describe('toMenuRow', () => {
 	it('turns a member into an action row with its label and onClick', () => {
 		const onClick = noop;
-		const row = toMenuRow(
+		const row = menuRow(
 			resolveItem({ value: 'day', label: 'Day', onClick }, state({ testId: 'g' })),
 		);
 
@@ -525,13 +532,13 @@ describe('toMenuRow', () => {
 	});
 
 	it.each(['danger', 'highlight-danger'] as const)('marks a %s member as a danger row', (color) => {
-		const row = toMenuRow(resolveItem(DAY, state({ look: { variant: 'solid', color } })));
+		const row = menuRow(resolveItem(DAY, state({ look: { variant: 'solid', color } })));
 
 		expect(row).toMatchObject({ type: 'item', danger: true });
 	});
 
 	it('keeps a danger link member a plain link row, a link row has no danger treatment', () => {
-		const row = toMenuRow(
+		const row = menuRow(
 			resolveItem(
 				{ value: 'docs', label: 'Docs', render: createElement('a', { href: '/docs' }) },
 				state({ look: { variant: 'solid', color: 'danger' } }),
@@ -543,10 +550,10 @@ describe('toMenuRow', () => {
 	});
 
 	it('marks the row after the pair of the member, not of the group', () => {
-		const inDangerGroup = toMenuRow(
+		const inDangerGroup = menuRow(
 			resolveItem(DAY, state({ look: { variant: 'solid', color: 'danger' } })),
 		);
-		const ownPair = toMenuRow(
+		const ownPair = menuRow(
 			resolveItem(
 				{ ...DAY, variant: 'solid', color: 'primary' },
 				state({ look: { variant: 'solid', color: 'danger' } }),
@@ -566,14 +573,14 @@ describe('toMenuRow', () => {
 			'info',
 			'archive',
 		] as const) {
-			const row = toMenuRow(resolveItem(DAY, state({ look: { variant: 'solid', color } })));
+			const row = menuRow(resolveItem(DAY, state({ look: { variant: 'solid', color } })));
 
 			expect(row, color).not.toHaveProperty('danger');
 		}
 	});
 
 	it('turns a link member into a link row', () => {
-		const row = toMenuRow(
+		const row = menuRow(
 			resolveItem({ value: 'docs', label: 'Docs', render: anchor({ href: '/docs' }) }, state()),
 		);
 
@@ -582,17 +589,17 @@ describe('toMenuRow', () => {
 	});
 
 	it('shows a blocked member as a disabled row, and a loading one as a loading row', () => {
-		const disabled = toMenuRow(resolveItem(DAY, state({ disabled: true })));
+		const disabled = menuRow(resolveItem(DAY, state({ disabled: true })));
 		expect(disabled).toMatchObject({ disabled: true });
 		expect(disabled).not.toHaveProperty('loading');
 
-		const loading = toMenuRow(resolveItem(DAY, state({ loading: true })));
+		const loading = menuRow(resolveItem(DAY, state({ loading: true })));
 		expect(loading).toMatchObject({ loading: true });
 		expect(loading).not.toHaveProperty('disabled');
 	});
 
 	it('names the row of an icon member after its aria-label', () => {
-		const row = toMenuRow(
+		const row = menuRow(
 			resolveItem(
 				{ value: 'next', icon: svg(), 'aria-label': 'Next page', onClick: noop },
 				state(),
@@ -600,6 +607,19 @@ describe('toMenuRow', () => {
 		);
 
 		expect(row).toMatchObject({ label: 'Next page' });
+	});
+
+	it.each(['submit', 'reset'] as const)('presses the member itself for type="%s"', (type) => {
+		const pressMember = (): void => {};
+		const row = toMenuRow(resolveItem({ ...DAY, type }, state()), pressMember);
+
+		expect(row).toMatchObject({ type: 'item', onClick: pressMember });
+	});
+
+	it('runs the onClick of a member with type="button"', () => {
+		const row = menuRow(resolveItem({ ...DAY, type: 'button' }, state()));
+
+		expect(row).toMatchObject({ type: 'item', onClick: DAY.onClick });
 	});
 });
 
@@ -610,7 +630,7 @@ describe('toMenuRow for a member with a menu', () => {
 	const menu = { side: 'bottom', align: 'end', items } as const;
 
 	it('turns a member with a menu into a submenu row holding the same rows', () => {
-		const row = toMenuRow(
+		const row = menuRow(
 			resolveItem({ value: 'section', label: 'Sections', menu }, state({ testId: 'g' })),
 		);
 
@@ -625,7 +645,7 @@ describe('toMenuRow for a member with a menu', () => {
 	});
 
 	it('names the row of an icon member after its aria-label', () => {
-		const row = toMenuRow(
+		const row = menuRow(
 			resolveItem({ value: 'section', icon: svg(), 'aria-label': 'Choose section', menu }, state()),
 		);
 
@@ -633,7 +653,7 @@ describe('toMenuRow for a member with a menu', () => {
 	});
 
 	it('takes the testId of the member over the one the group names it with', () => {
-		const row = toMenuRow(
+		const row = menuRow(
 			resolveItem(
 				{ value: 'section', label: 'Sections', menu, testId: 'own' },
 				state({ testId: 'g' }),
@@ -645,12 +665,12 @@ describe('toMenuRow for a member with a menu', () => {
 
 	it('leaves the testId off while the member and the group have none', () => {
 		expect(
-			toMenuRow(resolveItem({ value: 'section', label: 'Sections', menu }, state())),
+			menuRow(resolveItem({ value: 'section', label: 'Sections', menu }, state())),
 		).not.toHaveProperty('testId');
 	});
 
 	it('carries the disabled state and its reason, and no onClick or danger flag', () => {
-		const row = toMenuRow(
+		const row = menuRow(
 			resolveItem(
 				{
 					value: 'section',
@@ -671,7 +691,7 @@ describe('toMenuRow for a member with a menu', () => {
 	});
 
 	it('carries the loading state of the group, and drops the disabled one', () => {
-		const row = toMenuRow(
+		const row = menuRow(
 			resolveItem(
 				{ value: 'section', label: 'Sections', menu },
 				state({ loading: true, disabled: true }),
