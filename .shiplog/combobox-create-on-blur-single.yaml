@@ -3,3 +3,4 @@ component: combobox
 note: "`createOnBlur` works on a single `Combobox`, so a name typed and not picked is kept when the user leaves the field."
 subtext: |
   The text replaces the value. `Escape` discards it. It needs `allowCreate`.
+  While `loading` hides the rows, `Enter` no longer closes the popup, with `createOnBlur` or without it.

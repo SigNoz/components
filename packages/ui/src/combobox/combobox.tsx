@@ -372,14 +372,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				return;
 			}
 
-			// With no highlighted row, `Enter` closes the popup.
-			if (
-				!nextOpen &&
-				ignoresEnterRef.current &&
-				eventDetails.reason === 'none' &&
-				eventDetails.event.type === 'keydown'
-			) {
+			// Base UI closes on `Enter` with no row highlighted.
+			const isEnterClose =
+				!nextOpen && eventDetails.reason === 'none' && eventDetails.event.type === 'keydown';
+
+			// While `loading` hides the rows, `Enter` is meant for one still to come.
+			if (isEnterClose && (ignoresEnterRef.current || loading)) {
 				eventDetails.cancel();
+				// Nor does it submit a form around the popup, which stays open.
+				eventDetails.event.preventDefault();
 				return;
 			}
 

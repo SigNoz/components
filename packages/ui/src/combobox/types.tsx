@@ -562,7 +562,8 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * When true, replaces the rows with `loadingContent` or a spinner row, and the trigger's
 		 * chevron with a spinner.
 		 *
-		 * @note The popup still opens and the search row still takes a query.
+		 * @note The popup still opens and the search row still takes a query. `Enter` does nothing until
+		 * the rows are back.
 		 *
 		 * @default false
 		 */

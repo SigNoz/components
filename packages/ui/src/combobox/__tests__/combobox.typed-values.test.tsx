@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactElement, useState } from 'react';
+import { type FormEvent, type ReactElement, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cdp, userEvent as browserUser } from 'vitest/browser';
 import { Combobox } from '../combobox.js';
@@ -719,6 +719,54 @@ describe('Combobox createOnBlur, single', () => {
 		await waitForClosed();
 
 		expect(onChange.mock.calls).toEqual([['foo']]);
+	});
+
+	it('keeps the value, the text and the popup on Enter while loading, and takes the text on Tab', async () => {
+		const onChange = vi.fn();
+		render(<SingleHarness loading initial="vue" onChange={onChange} />);
+
+		await openCombobox();
+		await userEvent.keyboard('sve{Enter}');
+		await settle();
+
+		expect(onChange).not.toHaveBeenCalled();
+		expect(searchInput()).toHaveValue('sve');
+		expect(searchInput()).toHaveFocus();
+
+		await userEvent.tab();
+		await waitForClosed();
+
+		expect(onChange.mock.calls).toEqual([['sve']]);
+	});
+
+	it('does not submit the form around the popup on Enter while loading', async () => {
+		const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+
+		function Form(): ReactElement {
+			const [form, setForm] = useState<HTMLElement | null>(null);
+
+			return (
+				<form ref={setForm} onSubmit={onSubmit}>
+					<Combobox
+						loading
+						aria-label="Framework"
+						placeholder="Pick one"
+						items={ROWS}
+						searchInputProps={{ placeholder: 'Search' }}
+						container={form}
+					/>
+					<button type="submit">Save</button>
+				</form>
+			);
+		}
+
+		render(<Form />);
+
+		await openCombobox();
+		await userEvent.keyboard('sve{Enter}');
+
+		expect(onSubmit).not.toHaveBeenCalled();
+		expect(searchInput()).toHaveValue('sve');
 	});
 
 	it('leaves the typeahead of the closed trigger alone', async () => {
