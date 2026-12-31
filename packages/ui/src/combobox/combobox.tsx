@@ -434,6 +434,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			ignoresEnterRef.current = false;
 		}
 
+		// A custom value the user removes takes its row with it, unlike one an "only" press unselects.
+		function dropKeptValues(nextValues: readonly string[]): void {
+			setKeptValues(
+				keptValues.filter((entry) => !selectedValues.includes(entry) || nextValues.includes(entry)),
+			);
+		}
+
 		function handleValueChange(next: unknown, eventDetails: ComboboxChangeDetails): void {
 			// Base UI clears the value on `Escape` over a closed combobox. Clearing is `allowClear`'s
 			// job, through the clear button and `Delete`. It also picks a row from a letter typed on a
@@ -522,14 +529,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				}
 			}
 
-			// A plain press that unselects such a row removes it, as with any custom value.
-			if (
-				pressed !== undefined &&
-				keptValues.includes(pressed) &&
-				selectedValues.includes(pressed)
-			) {
-				setKeptValues(keptValues.filter((entry) => entry !== pressed));
-			}
+			dropKeptValues(nextValues);
 
 			if (allValue !== undefined && (isAllOn || nextValues.includes(allValue))) {
 				commit(
@@ -649,6 +649,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 			ignoresEnterRef.current = false;
 			hasErasedQueryRef.current = false;
+		}
+
+		function handleChipRemove(removed: string): void {
+			const nextValues = selectedValues.filter((entry) => entry !== removed);
+
+			dropKeptValues(nextValues);
+			commit(nextValues);
 		}
 
 		function handleTriggerKeyDown(event: KeyboardEvent<HTMLElement>): void {
@@ -785,7 +792,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 							readOnlyTooltip={readOnlyTooltip}
 							loading={loading}
 							testId={testId}
-							onRemove={(removed) => commit(selectedValues.filter((entry) => entry !== removed))}
+							onRemove={handleChipRemove}
 							onKeyDown={handleTriggerKeyDown}
 						/>
 						{showClear && (

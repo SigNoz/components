@@ -284,6 +284,46 @@ describe('Combobox allowOnly, a row far down a virtual list', () => {
 	});
 });
 
+describe('Combobox allowOnly, removing a custom value it brought back', () => {
+	async function bringBack(): Promise<void> {
+		render(<Only initial={['zig', 'elm', 'vue']} allowClear />);
+		await openCombobox();
+		await altPress('Vue');
+		await userEvent.click(option('zig'));
+		await userEvent.click(option('elm'));
+
+		expect(ticked()).toEqual(['zig', 'elm', 'Vue']);
+	}
+
+	it('drops every row on a clear', async () => {
+		await bringBack();
+
+		await userEvent.click(screen.getByTestId('cb-clear'));
+
+		expect(onChange).toHaveBeenLastCalledWith([]);
+		expect(screen.getByRole('listbox')).toBeInTheDocument();
+		expect(rows()).toEqual(['React', 'Vue', 'Angular', 'Svelte']);
+	});
+
+	it('drops the row of a removed chip', async () => {
+		await bringBack();
+
+		await userEvent.click(screen.getByRole('button', { name: /zig/ }));
+
+		expect(onChange).toHaveBeenLastCalledWith(['vue', 'elm']);
+		expect(screen.getByRole('listbox')).toBeInTheDocument();
+		expect(rows()).toEqual(['elm', 'React', 'Vue', 'Angular', 'Svelte']);
+	});
+
+	it('drops the row of a plain untick', async () => {
+		await bringBack();
+
+		await userEvent.click(option('zig'));
+
+		expect(rows()).toEqual(['elm', 'React', 'Vue', 'Angular', 'Svelte']);
+	});
+});
+
 describe('Combobox allowOnly, dropped rows', () => {
 	it('forgets them on a reopen while the popup is still closing', async () => {
 		const style = document.createElement('style');
