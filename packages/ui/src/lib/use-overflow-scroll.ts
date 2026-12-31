@@ -127,6 +127,8 @@ export function useOverflowScroll({
 		setCanScrollToEnd(remaining > SCROLL_OVERFLOW_TOLERANCE_PX);
 	}, []);
 
+	// Identity: the effect on `activeKey` depends on it. A new function each render would scroll the
+	// active item back into view every time the user scrolls the strip far enough to update an arrow.
 	const align = useCallback((): void => {
 		const viewport = viewportNode.current;
 
@@ -176,6 +178,8 @@ export function useOverflowScroll({
 		viewport.style.scrollBehavior = previousBehavior;
 	}, [activeItemSelector]);
 
+	// Identity: `viewportRef` depends on it, and React detaches and attaches a ref callback that
+	// changed. A new function each render would replace the `ResizeObserver` on every commit.
 	const handleResize = useCallback((): void => {
 		const hadArrows = wasOverflowing.current;
 		measure();
