@@ -179,8 +179,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		// UI.
 		const queryRef = useRef('');
 		const ignoresEnterRef = useRef(false);
-		// Whether the user erased a query and has not moved the highlight since. Base UI keeps it on
-		// the first row, which was a match and is the "all" row again.
+		// Whether the user erased a query and has not moved the highlight since. Base UI puts it on the
+		// "all" row again: the first row, or the selected one.
 		const hasErasedQueryRef = useRef(false);
 		const filter = searchInputProps.filter !== false;
 		const isAnswerPending = !filter && searchInputProps.loading === true;
@@ -277,7 +277,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 		}, [isAllValueEmpty]);
 
-		function changeQuery(next: string): void {
+		function changeQuery(next: string, eventDetails?: ComboboxChangeDetails): void {
 			typedTextRef.current = next;
 			setQuery(next);
 
@@ -289,7 +289,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			if (next.trim() !== '') {
 				ignoresEnterRef.current = false;
 				hasErasedQueryRef.current = false;
-			} else if (queryRef.current.trim() !== '') {
+			} else if (queryRef.current.trim() !== '' && eventDetails?.reason === 'input-change') {
 				hasErasedQueryRef.current = true;
 			}
 
@@ -354,7 +354,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				}
 			}
 
-			changeQuery(next);
+			changeQuery(next, eventDetails);
 		}
 
 		// While the "all" row is on, one more value adds nothing, and a text left half typed must not
@@ -391,13 +391,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				return;
 			}
 
-			const turnsAllOn =
-				allValue !== undefined && !isAllOn && Array.isArray(next) && next.includes(allValue);
+			const togglesAll =
+				allValue !== undefined && Array.isArray(next) && next.includes(allValue) !== isAllOn;
 
 			// A click also reports `item-press`, with its own event. Only the key is ignored.
 			if (
 				eventDetails.event.type === 'keydown' &&
-				(ignoresEnterRef.current || (hasErasedQueryRef.current && turnsAllOn))
+				(ignoresEnterRef.current || (hasErasedQueryRef.current && togglesAll))
 			) {
 				eventDetails.cancel();
 				return;
@@ -405,6 +405,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 			if (eventDetails.reason === 'item-press') {
 				ignoresEnterRef.current = false;
+				hasErasedQueryRef.current = false;
 			}
 
 			const marker = Array.isArray(next)

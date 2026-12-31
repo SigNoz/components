@@ -374,6 +374,27 @@ describe.each(['whole', 'part'] as const)('Combobox allItem, %s list', (list) =>
 		expect(onChange.mock.calls).toEqual([[[ALL]]]);
 	});
 
+	it('stays on after an erased query, until the user moves to it', async () => {
+		render(<Harness list={list} initial={[ALL]} allowCreate={false} />);
+		await open();
+		await userEvent.keyboard('c{Backspace}');
+		await waitFor(() => {
+			expect(allRow()).toHaveAttribute('data-highlighted');
+		});
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange).not.toHaveBeenCalled();
+		expect(searchInput()).toHaveFocus();
+
+		await userEvent.keyboard('{ArrowDown}{ArrowUp}');
+		await waitFor(() => {
+			expect(allRow()).toHaveAttribute('data-highlighted');
+		});
+		await userEvent.keyboard('{Enter}');
+
+		expect(onChange.mock.calls).toEqual([[[]]]);
+	});
+
 	it('is picked by a press after an erased query', async () => {
 		render(<Harness list={list} />);
 		await open();
@@ -427,6 +448,18 @@ describe.each(['whole', 'part'] as const)('Combobox allItem, %s list', (list) =>
 });
 
 describe('Combobox allItem over the whole list', () => {
+	it('turns on and off with each Enter once a search picked it', async () => {
+		render(<Harness />);
+		await open();
+		await userEvent.keyboard('all services{Enter}');
+		await waitFor(() => {
+			expect(allRow()).toHaveAttribute('data-highlighted');
+		});
+		await userEvent.keyboard('{Enter}{Enter}');
+
+		expect(onChange.mock.calls).toEqual([[[ALL]], [[]], [[ALL]]]);
+	});
+
 	it('is picked by its label and Enter, with nothing else to match', async () => {
 		render(<Harness />);
 		await open();

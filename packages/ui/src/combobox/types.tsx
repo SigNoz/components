@@ -505,7 +505,7 @@ type ComboboxMultipleShared = {
 	 * @note A query that matches its label or `displayValue` lists it after the other matches, so
 	 * `Enter` picks it only when nothing else matches. Any other query hides it, and with
 	 * `filter: false` so does every query while `searchInputProps.loading` is true. After the query is
-	 * erased, `Enter` does not turn it on until the user moves the highlight.
+	 * erased, `Enter` does not turn it on or off until the user moves the highlight.
 	 *
 	 * @note Pass it from the first render. Adding or removing it later remounts the trigger, which
 	 * drops its focus.
