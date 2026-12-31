@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { userEvent as browserUser } from 'vitest/browser';
 import {
 	Autocomplete,
 	type AutocompleteHintItemType,
@@ -245,6 +246,43 @@ describe('Autocomplete hint rows', () => {
 		expect(field('Filter')).toHaveValue('a = 1 AND http.status = ');
 		expect(rowNames()).toEqual(['200']);
 	});
+
+	it.each([
+		['no token', () => null],
+		['another token', (text: string) => ({ start: 8, end: text.length })],
+	])(
+		'stays on the token at the caret after a refused hint that ends in %s',
+		async (_name, after) => {
+			const onChange = vi.fn();
+			render(
+				<Autocomplete
+					aria-label="Filter"
+					value="sta AND env = prod"
+					getToken={(text, caret) => (caret <= 3 ? { start: 0, end: 3 } : after(text))}
+					items={[
+						{ type: 'hint', value: 'status', label: 'status', insertValue: 'status = ' },
+						{ type: 'item', value: 'start', label: 'start' },
+						{ type: 'item', value: 'env = staging', label: 'env = staging' },
+					]}
+					onChange={onChange}
+				/>,
+			);
+			act(() => {
+				field('Filter').focus();
+				field('Filter').setSelectionRange(3, 3);
+			});
+			await browserUser.keyboard('{ArrowDown}');
+			await browserUser.click(screen.getByRole('option', { name: 'status' }));
+
+			expect(onChange).toHaveBeenLastCalledWith('status =  AND env = prod');
+			expect(field('Filter').selectionStart).toBe(3);
+			expect(field('Filter')).toHaveAttribute('aria-expanded', 'true');
+			expect(rowNames()).toEqual(['status', 'start', 'env = staging']);
+
+			await browserUser.click(screen.getByRole('option', { name: 'start' }));
+			expect(onChange).toHaveBeenLastCalledWith('start AND env = prod');
+		},
+	);
 });
 
 describe('Autocomplete hint rows in the list', () => {

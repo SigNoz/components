@@ -339,6 +339,8 @@ const AutocompleteImpl = forwardRef<
 			expectCaret(picked.caret);
 		});
 		placePendingCaret();
+		// A parent that has yet to show the text, or refused it, leaves the caret where it was.
+		syncCaret();
 	}
 
 	function pickHint(insertValue: string): void {
