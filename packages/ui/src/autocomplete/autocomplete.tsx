@@ -697,7 +697,8 @@ const AutocompleteImpl = forwardRef<
  * ### Accessibility
  *
  * The `<input>` is `role="combobox"`, and the rows are `role="option"` in a `role="listbox"`. The
- * focus never leaves the field: the highlighted row is its `aria-activedescendant`.
+ * focus stays in the field while the arrows move through the rows: the highlighted one is its
+ * `aria-activedescendant`.
  *
  * Name the field with `aria-label`, `aria-labelledby`, a `<label htmlFor>` or a surrounding `Field`.
  * The list takes the same name. The loading row and `noContent` are announced from a live region.
@@ -705,7 +706,8 @@ const AutocompleteImpl = forwardRef<
  * `aria-expanded` is false while there is nothing to show, even after a click.
  *
  * The `loadError` line and the `footerAction` are outside the listbox. The message of the error is a
- * `role="alert"`, and the retry button and the action are plain buttons.
+ * `role="alert"`, and the retry button and the action are plain buttons, which `Tab` moves the focus
+ * to.
  *
  * ### Values
  *
