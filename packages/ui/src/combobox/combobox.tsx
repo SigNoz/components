@@ -1068,8 +1068,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * selected chips in one `onChange` and keep the locked ones. `Esc` drops the selection. The focus
  * stays on the trigger, and a polite live region says what changed.
  *
- * `Ctrl+C` copies the selected values, or every value with none selected, and `Ctrl+X` cuts the
- * selected ones. The text is each `value`, joined with `, `, and `createSeparators={[',']}` splits
+ * `Ctrl+C` copies the selected values, or every value with none selected, and `Ctrl+X` or
+ * `Shift+Delete` cuts the selected ones. The text is each `value`, joined with `, `, and `createSeparators={[',']}` splits
  * it back into the same values, except that line breaks become spaces, outer spaces are trimmed, and
  * custom values that differ only in case become one. One value alone waits in the search row for
  * `Enter`. Safari copies only on `https`.

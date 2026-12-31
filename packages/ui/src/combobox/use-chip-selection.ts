@@ -440,6 +440,12 @@ export function useChipSelection({
 				return false;
 			}
 
+			// The other cut of Windows and Linux, which the browser answers with a `cut` event.
+			if (key === 'Delete' && shiftKey && !isCommand && !altKey) {
+				copyWithoutEvent(true, event.currentTarget);
+				return true;
+			}
+
 			event.preventDefault();
 
 			if (current.removal === null) {

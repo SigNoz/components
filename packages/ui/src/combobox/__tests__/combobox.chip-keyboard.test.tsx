@@ -510,6 +510,35 @@ describe('Combobox chips, clipboard', () => {
 		expect(writeText).not.toHaveBeenCalled();
 	});
 
+	it('cuts with Shift+Delete, in one change', async () => {
+		const cut: string[] = [];
+		const listen = (event: ClipboardEvent): void => {
+			cut.push(event.clipboardData?.getData('text/plain') ?? '');
+		};
+		const onChange = vi.fn();
+		document.addEventListener('cut', listen);
+		render(<Harness allowClear onChange={onChange} />);
+		await press('{Shift>}{ArrowLeft>2/}{/Shift}');
+
+		await browserUser.keyboard('{Shift>}{Delete}{/Shift}');
+		await waitFor(() => expect(announcement()).toBe('2 values removed'));
+		document.removeEventListener('cut', listen);
+
+		expect(cut).toEqual(['shipping, search']);
+		expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing']]]);
+	});
+
+	it('leaves the Shift+Delete keydown to the browser, and removes nothing before the copy', async () => {
+		const onChange = vi.fn();
+		render(<Harness onChange={onChange} />);
+		await press('{Control>}a{/Control}');
+
+		expect(fireEvent.keyDown(trigger(), { key: 'Delete', shiftKey: true })).toBe(true);
+		expect(onChange).not.toHaveBeenCalled();
+		expect(clipboard('cut')).toBe('checkout, cart, billing, shipping, search');
+		expect(onChange.mock.calls).toEqual([[[]]]);
+	});
+
 	// Testing Library sends the keys and no clipboard event, which is what WebKit does.
 	describe('in a browser that fires no clipboard event', () => {
 		it('copies and cuts through the clipboard API', async () => {
@@ -523,6 +552,17 @@ describe('Combobox chips, clipboard', () => {
 			await waitFor(() => expect(announcement()).toBe('search removed'));
 
 			expect(writeText.mock.calls).toEqual([['search'], ['search']]);
+			expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing', 'shipping']]]);
+		});
+
+		it('cuts through the clipboard API with Shift+Delete', async () => {
+			const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+			const onChange = vi.fn();
+			render(<Harness onChange={onChange} />);
+			await press('{Shift>}{ArrowLeft}{Delete}{/Shift}');
+			await waitFor(() => expect(announcement()).toBe('search removed'));
+
+			expect(writeText.mock.calls).toEqual([['search']]);
 			expect(onChange.mock.calls).toEqual([[['checkout', 'cart', 'billing', 'shipping']]]);
 		});
 
