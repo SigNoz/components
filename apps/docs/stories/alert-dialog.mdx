@@ -128,6 +128,11 @@ reason comes back if the request fails.
 To ask for a typed word, render an `Input` in the children and point `initialFocus` at it:
 
 ```tsx
+const close = () => {
+	setTyped('');
+	setOpen(false);
+};
+
 <AlertDialog
 	open={open}
 	title="Delete the staging workspace?"
@@ -142,14 +147,14 @@ To ask for a typed word, render an `Input` in the children and point `initialFoc
 	}}
 	onCancel={close}
 >
-	Every project in it is removed. Type staging to confirm.
+	<div>Every project in it is removed. Type staging to confirm.</div>
 	<Input
 		ref={inputRef}
 		aria-label="Workspace name"
 		value={typed}
 		onChange={(event) => setTyped(event.target.value)}
 	/>
-</AlertDialog>
+</AlertDialog>;
 ```
 
 `Enter` in the input does not confirm. Clear the typed word when the alert closes: the button keeps

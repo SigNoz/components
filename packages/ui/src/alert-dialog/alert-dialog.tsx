@@ -340,7 +340,12 @@ AlertDialogImpl.displayName = 'AlertDialog';
  *
  * @example
  * ```tsx
- * // Blocked until the name is typed
+ * // Blocked until the name is typed, and again the next time it opens
+ * const close = () => {
+ *   setTyped('');
+ *   setIsOpen(false);
+ * };
+ *
  * <AlertDialog
  *   open={isOpen}
  *   title="Delete the staging workspace?"
@@ -349,10 +354,13 @@ AlertDialogImpl.displayName = 'AlertDialog';
  *   confirmDisabled={typed !== 'staging'}
  *   confirmDisabledTooltip="Type staging to confirm"
  *   initialFocus={inputRef}
- *   onConfirm={deleteWorkspace}
- *   onCancel={() => setIsOpen(false)}
+ *   onConfirm={async () => {
+ *     await deleteWorkspace();
+ *     close();
+ *   }}
+ *   onCancel={close}
  * >
- *   Every project in it is removed. Type staging to confirm.
+ *   <div>Every project in it is removed. Type staging to confirm.</div>
  *   <Input
  *     ref={inputRef}
  *     aria-label="Workspace name"
