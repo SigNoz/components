@@ -86,6 +86,89 @@ describe('Combobox onAfterChange with a row that holds an empty string', () => {
 	});
 });
 
+describe('Combobox onAfterChange with an empty string no row holds', () => {
+	it('reports nothing for a row ticked and unticked again', async () => {
+		render(
+			<Combobox
+				multiple
+				aria-label="Service"
+				placeholder="Select a service..."
+				searchInputProps={{ placeholder: 'Search' }}
+				items={SERVICES.slice(1)}
+				defaultValue={['', 'cart']}
+				onAfterChange={(next) => calls('after', next)}
+			/>,
+		);
+		await openCombobox('Service');
+		await userEvent.click(screen.getByRole('option', { name: 'checkout' }));
+		await userEvent.click(screen.getByRole('option', { name: 'checkout' }));
+		await userEvent.keyboard('{Escape}');
+
+		await waitFor(() => {
+			expect(screen.queryByRole('listbox')).toBeNull();
+		});
+		expect(calls).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		{ nullable: false, disables: false, cleared: undefined },
+		{ nullable: true, disables: false, cleared: null },
+		{ nullable: false, disables: true, cleared: undefined },
+	])(
+		'reports $cleared for a clear the parent stores as an empty string, disabled meanwhile: $disables',
+		async ({ nullable, disables, cleared }) => {
+			function Stored(): ReactElement {
+				const [service, setService] = useState('checkout');
+				const props = {
+					'aria-label': 'Service',
+					placeholder: 'Select a service...',
+					searchInputProps: { placeholder: 'Search' },
+					testId: 'service',
+					allowClear: true,
+					items: SERVICES.slice(1),
+					value: service,
+					disabled: disables && service === '',
+					onChange: (next: string | null | undefined) => setService(next ?? ''),
+					onAfterChange: (next: string | null | undefined) => calls('after', next),
+				};
+
+				return nullable ? <Combobox {...props} nullable /> : <Combobox {...props} />;
+			}
+			render(<Stored />);
+			await openCombobox('Service');
+			await userEvent.click(screen.getByTestId('service-clear'));
+			await userEvent.keyboard('{Escape}');
+
+			await waitFor(() => {
+				expect(screen.queryByRole('listbox')).toBeNull();
+			});
+			expect(calls.mock.calls).toEqual([['after', cleared]]);
+		},
+	);
+});
+
+describe('Combobox onAfterChange with an empty string whose row a server left out', () => {
+	it('reports the row the user unticks', async () => {
+		const props = {
+			multiple: true,
+			'aria-label': 'Service',
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search', filter: false },
+			defaultValue: [''],
+			onAfterChange: (next: string[]) => calls('after', next),
+		} as const;
+		const { rerender } = render(<Combobox {...props} items={SERVICES} />);
+		rerender(<Combobox {...props} items={SERVICES.slice(1)} />);
+		await openCombobox('Service');
+		await userEvent.click(screen.getByRole('option', { name: 'All services' }));
+		await userEvent.keyboard('{Escape}');
+
+		await waitFor(() => {
+			expect(calls.mock.calls).toEqual([['after', []]]);
+		});
+	});
+});
+
 describe('Combobox onAfterChange with createOnBlur, single', () => {
 	it('reports the typed text once, before onBlur', async () => {
 		render(<Service initial="checkout" allowCreate createOnBlur />);

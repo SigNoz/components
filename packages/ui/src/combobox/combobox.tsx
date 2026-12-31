@@ -21,7 +21,12 @@ import { fieldGroupTriggerAria, useFieldContext } from '../lib/field-context.js'
 import { useControlBlur } from '../lib/use-control-blur.js';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import { useLabelFor } from '../lib/use-label-for.js';
-import { toReportedValue, useRowValues, useSelectionValue } from '../lib/use-selection-value.js';
+import {
+	toReportedValue,
+	toRowValues,
+	useRowValues,
+	useSelectionValue,
+} from '../lib/use-selection-value.js';
 import type { RejectedProps } from '../lib/utils.js';
 import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provider.js';
 import {
@@ -181,6 +186,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		} = useSelectionDraft({
 			selectedValues: readAllSelection(selection.heldValues, allValue),
 			commit: selection.commit,
+			toShownValues: (values) => toRowValues(values, options.has('')),
 			onAfterChange:
 				onAfterChange &&
 				((values) =>

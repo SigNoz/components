@@ -97,8 +97,18 @@ export function useSelectionValue({
  *
  * @access private
  */
-export function useRowValues(heldValues: string[], hasEmptyRow: boolean): string[] {
+export function toRowValues(heldValues: string[], hasEmptyRow: boolean): string[] {
 	return hasEmptyRow || !heldValues.includes('')
 		? heldValues
 		: heldValues.filter((entry) => entry !== '');
+}
+
+/**
+ * `toRowValues` for a render. A hook, since the compiler takes only its result as one nobody
+ * changes, which a hand-written memo that depends on it needs.
+ *
+ * @access private
+ */
+export function useRowValues(heldValues: string[], hasEmptyRow: boolean): string[] {
+	return toRowValues(heldValues, hasEmptyRow);
 }
