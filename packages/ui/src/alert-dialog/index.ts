@@ -22,10 +22,11 @@
  * | `--alert-dialog-body-gap` | `var(--spacing-6)` |
  * | `--alert-dialog-body-letter-spacing` | `var(--paragraph-base-400-letter-spacing)` |
  * | `--alert-dialog-body-line-height` | `var(--paragraph-base-400-line-height)` |
- * | `--alert-dialog-body-margin` | `0` |
+ * | `--alert-dialog-body-margin` | `-2px` |
  * | `--alert-dialog-body-min-block-size` | `0` |
  * | `--alert-dialog-body-overflow-wrap` | `anywhere` |
  * | `--alert-dialog-body-overflow-y` | `auto` |
+ * | `--alert-dialog-body-padding` | `2px` |
  * | `--alert-dialog-body-text-transform` | `var(--paragraph-base-400-text-transform)` |
  * | `--alert-dialog-border-color` | `var(--l2-border)` |
  * | `--alert-dialog-border-radius` | `var(--radius-2)` |

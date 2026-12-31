@@ -1,4 +1,5 @@
 change_type: feature
 component: alert-dialog
 note: "`AlertDialog` takes `confirmDisabled` and `confirmDisabledTooltip`, which block the confirm button and say why."
+subtext: The body also has 2px of room around it, so the focus ring of a field as wide as the alert is no longer cut off.
 prs: []

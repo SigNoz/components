@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { waitForOnTop } from '../../dialog/__tests__/dialog.test-utils.js';
+import { Input } from '../../input/index.js';
 import { Select } from '../../select/index.js';
 import { cancelButton, confirmButton, renderOpenAlert } from './alert-dialog.test-utils.js';
 
@@ -25,6 +26,7 @@ beforeEach(() => {
 		--spacing-8: 16px;
 		--spacing-12: 24px;
 		--radius-2: 4px;
+		--input-focus-ring: rgb(0 0 255);
 		--paragraph-base-400-line-height: 20px;
 	}`;
 	document.head.append(tokens);
@@ -183,11 +185,33 @@ describe('AlertDialog title and body', () => {
 		const body = screen.getByTestId('alert-body');
 		const name = body.querySelector('strong') as HTMLElement;
 
-		// One 20px line: a flex body would put the name on a line of its own.
-		expect(body.getBoundingClientRect().height).toBe(20);
+		// One 20px line and the 2px around it: a flex body would put the name on a line of its own.
+		expect(body.getBoundingClientRect().height).toBe(24);
 		expect(name.getBoundingClientRect().bottom).toBeLessThanOrEqual(
 			body.getBoundingClientRect().bottom,
 		);
+	});
+
+	it('leaves room for the focus ring of a full width field, without moving it', async () => {
+		await renderOpenAlert({ children: <Input aria-label="Workspace name" testId="name" /> });
+		await userEvent.tab();
+		expect(screen.getByRole('textbox', { name: 'Workspace name' })).toHaveFocus();
+
+		const frame = screen.getByTestId('name');
+		await waitFor(() => expect(frame).toHaveAttribute('data-focus-visible'));
+		const { outlineOffset, outlineWidth } = getComputedStyle(frame);
+		const ring = Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth);
+		const field = rect(frame);
+		const body = rect(screen.getByTestId('alert-body'));
+		const panel = rect(screen.getByRole('alertdialog'));
+
+		expect(ring).toBeGreaterThan(0);
+		expect(field.left - body.left).toBeGreaterThanOrEqual(ring);
+		expect(body.right - field.right).toBeGreaterThanOrEqual(ring);
+		expect(field.top - body.top).toBeGreaterThanOrEqual(ring);
+		expect(body.bottom - field.bottom).toBeGreaterThanOrEqual(ring);
+		expect(field.left).toBe(rect(screen.getByTestId('alert-title')).left);
+		expect(panel.right - field.right).toBe(field.left - panel.left);
 	});
 
 	it('spaces the blocks of the body', async () => {
