@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { type ReactNode, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { queryOpenTooltip } from '../../__tests__/test-utils.js';
-import { opener } from '../../dialog/__tests__/dialog.test-utils.js';
+import { OPENER_NAME, opener } from '../../dialog/__tests__/dialog.test-utils.js';
 import { useDialogHandle } from '../../dialog/index.js';
+import { TOOLTIP_DEFAULT_DELAY } from '../../tooltip/constants.js';
 import { AlertDialog } from '../index.js';
 import {
 	AlertHarness,
@@ -42,28 +43,33 @@ function TypedAlert({
 	};
 
 	return (
-		<AlertDialog
-			open={open}
-			title="Delete the staging workspace?"
-			color="danger"
-			confirmText="Delete view"
-			confirmDisabled={typed !== 'staging'}
-			confirmDisabledTooltip={REASON}
-			initialFocus={inputRef}
-			testId="alert"
-			onConfirm={async () => {
-				await onConfirm();
-				close();
-			}}
-			onCancel={close}
-		>
-			<input
-				ref={inputRef}
-				aria-label="Workspace name"
-				value={typed}
-				onChange={(event) => setTyped(event.target.value)}
-			/>
-		</AlertDialog>
+		<>
+			<button type="button" onClick={() => setOpen(true)}>
+				{OPENER_NAME}
+			</button>
+			<AlertDialog
+				open={open}
+				title="Delete the staging workspace?"
+				color="danger"
+				confirmText="Delete view"
+				confirmDisabled={typed !== 'staging'}
+				confirmDisabledTooltip={REASON}
+				initialFocus={inputRef}
+				testId="alert"
+				onConfirm={async () => {
+					await onConfirm();
+					close();
+				}}
+				onCancel={close}
+			>
+				<input
+					ref={inputRef}
+					aria-label="Workspace name"
+					value={typed}
+					onChange={(event) => setTyped(event.target.value)}
+				/>
+			</AlertDialog>
+		</>
 	);
 }
 
@@ -76,6 +82,12 @@ async function renderTypedAlert(onConfirm?: () => Promise<void> | void): Promise
 	await waitForSettled();
 
 	return input;
+}
+
+/** Hovers for longer than a tooltip takes to open, and leaves the pointer there. */
+async function hoverPastDelay(element: HTMLElement): Promise<void> {
+	await userEvent.hover(element);
+	await act(() => new Promise((resolve) => setTimeout(resolve, TOOLTIP_DEFAULT_DELAY + 150)));
 }
 
 describe('AlertDialog confirmDisabled', () => {
@@ -131,11 +143,11 @@ describe('AlertDialog confirmDisabled', () => {
 		const onConfirm = vi.fn();
 		await renderOpenAlert({ confirmDisabled: true, confirmDisabledTooltip: reason, onConfirm });
 
-		await userEvent.hover(confirmButton());
+		await hoverPastDelay(confirmButton());
+		expect(screen.queryByRole('tooltip')).toBeNull();
 		await userEvent.click(confirmButton());
 
 		expect(isDisabled(confirmButton())).toBe(true);
-		expect(screen.queryByRole('tooltip')).toBeNull();
 		expect(onConfirm).not.toHaveBeenCalled();
 	});
 
@@ -143,7 +155,7 @@ describe('AlertDialog confirmDisabled', () => {
 		const onConfirm = vi.fn();
 		await renderOpenAlert({ ...BLOCKED, confirmDisabled: false, onConfirm });
 
-		await userEvent.hover(confirmButton());
+		await hoverPastDelay(confirmButton());
 		expect(screen.queryByRole('tooltip')).toBeNull();
 		await userEvent.click(confirmButton());
 
@@ -246,7 +258,7 @@ describe('AlertDialog confirmDisabled while onConfirm is pending', () => {
 
 		rerender(<AlertHarness defaultOpen {...BLOCKED} onConfirm={onConfirm} />);
 		await userEvent.unhover(confirmButton());
-		await userEvent.hover(confirmButton());
+		await hoverPastDelay(confirmButton());
 
 		expect(isLoading(confirmButton())).toBe(true);
 		expect(queryOpenTooltip()).toBeNull();
@@ -303,8 +315,23 @@ describe('AlertDialog confirmDisabled during the exit', () => {
 
 		expect(panel).toHaveAttribute('data-closed');
 		expect(isDisabled(screen.getByTestId('alert-confirm'))).toBe(true);
+		expect(tooltip).toBeInTheDocument();
 		expect(tooltip).toHaveTextContent(REASON);
 		await waitForClosed();
+	});
+
+	it.each([
+		['cancel', cancelButton],
+		['confirm', confirmButton],
+	])('starts empty and blocked again after %s closed it', async (_name, button) => {
+		await userEvent.type(await renderTypedAlert(), 'staging');
+		await userEvent.click(button());
+		await waitForClosed();
+
+		await openFromButton();
+
+		expect(screen.getByRole('textbox', { name: 'Workspace name' })).toHaveValue('');
+		expect(isDisabled(confirmButton())).toBe(true);
 	});
 
 	it('reads the props again when it opens again', async () => {
