@@ -1,15 +1,15 @@
 import { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
 import type { CSSProperties, FocusEvent, MutableRefObject, ReactNode } from 'react';
 import { toCssLength } from '../../lib/css-length.js';
-import { useLayerZIndex } from '../../lib/layer-z-index.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
 import { usePopupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { useScrollEdges } from '../../lib/use-scroll-edges.js';
 import { hasRenderableContent, partTestId } from '../../lib/utils.js';
 import { Spinner } from '../../spinner/spinner.js';
 import styles from '../autocomplete.module.scss';
-import { AUTOCOMPLETE_LOADING_LABEL, AUTOCOMPLETE_SIDE_OFFSET } from '../constants.js';
+import { AUTOCOMPLETE_LOADING_LABEL } from '../constants.js';
 import type { AutocompleteItemType, AutocompleteProps } from '../types.js';
+import { AutocompletePositioner } from './autocomplete-positioner.js';
 import { AutocompleteRows } from './autocomplete-rows.js';
 
 /**
@@ -130,34 +130,5 @@ export function AutocompletePopup({
 				</BaseAutocomplete.Popup>
 			</AutocompletePositioner>
 		</BaseAutocomplete.Portal>
-	);
-}
-
-/**
- * Mounts on open, so the layer around the field is read once per open.
- */
-function AutocompletePositioner({
-	frameRef,
-	children,
-}: {
-	frameRef: MutableRefObject<HTMLDivElement | null>;
-	children: ReactNode;
-}): ReactNode {
-	const layerStyle = useLayerZIndex(frameRef, 'var(--autocomplete-z-index, 50)');
-	const eventBoundary = usePopupEventBoundary();
-
-	return (
-		<BaseAutocomplete.Positioner
-			{...eventBoundary}
-			anchor={frameRef}
-			side="bottom"
-			align="start"
-			sideOffset={AUTOCOMPLETE_SIDE_OFFSET}
-			data-slot="autocomplete-positioner"
-			className={styles['autocomplete__positioner']}
-			style={layerStyle}
-		>
-			{children}
-		</BaseAutocomplete.Positioner>
 	);
 }
