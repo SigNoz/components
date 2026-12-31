@@ -190,7 +190,8 @@ The label names the field and the list, and a click on it focuses the field with
 list. The status tints the frame, and `danger` also sets `aria-invalid`.
 
 `required` on the field sets `aria-required` and the asterisk, and leaves the check to the form's
-rules. On a plain `Autocomplete`, `required` is the native one and blocks the submit.
+rules. On a plain `Autocomplete`, `required` is the native one and blocks the submit of a plain
+`<form>`. A `Form` is `noValidate`, so there it blocks nothing: a rule has to refuse the empty value.
 
 ## Keyboard
 

@@ -79,7 +79,7 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 	required: {
 		control: 'boolean',
 		description:
-			'The native check: the browser does not submit the owning form while the field is empty. The `required` of a surrounding `Field` sets only `aria-required`, so for the native check set it here too.',
+			'The native check: the browser does not submit a plain `<form>` while the field is empty. A `Form` is `noValidate`, so there it blocks nothing and a rule has to refuse the empty value. The `required` of a surrounding `Field` sets only `aria-required`, so for the native check set it here too.',
 		table: {
 			category: 'Behavior',
 			type: { summary: 'boolean' },
