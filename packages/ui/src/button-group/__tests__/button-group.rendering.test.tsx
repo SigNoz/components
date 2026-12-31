@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, type CSSProperties, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ButtonGroup } from '../button-group.js';
 import { BASE, ITEMS, noop, silenceConsoleError, TOKENS } from './button-group.test-utils.js';
@@ -106,6 +106,28 @@ describe('ButtonGroup rendering', () => {
 		expect(link).toHaveAttribute('href', '/docs');
 		expect(link).not.toHaveAttribute('role');
 		expect(link).toHaveAttribute('data-slot', 'button-group-item');
+	});
+
+	it('draws no underline on a link member next to a button, unless the token asks for one', () => {
+		const ui = (style?: CSSProperties): ReactElement => (
+			<div style={style}>
+				<ButtonGroup
+					{...BASE}
+					items={[
+						{ value: 'edit', label: 'Edit', onClick: noop },
+						{ value: 'docs', label: 'Docs', render: <a href="/docs" /> },
+					]}
+				/>
+			</div>
+		);
+		const { rerender } = render(ui());
+
+		expect(getComputedStyle(screen.getByRole('button')).textDecorationLine).toBe('none');
+		expect(getComputedStyle(screen.getByRole('link')).textDecorationLine).toBe('none');
+
+		rerender(ui({ '--button-group-text-decoration': 'underline' } as CSSProperties));
+
+		expect(getComputedStyle(screen.getByRole('link')).textDecorationLine).toBe('underline');
 	});
 
 	it('draws the label, the prefix and the suffix in the slots of Button', () => {

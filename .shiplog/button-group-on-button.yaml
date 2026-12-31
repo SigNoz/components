@@ -11,7 +11,7 @@ breaking_steps: |
   Before: `{ icon: <ChevronRight />, ariaLabel: 'Next' }`
   After: `{ icon: <ChevronRight />, 'aria-label': 'Next' }`
 
-  Members now read the `--button-*` CSS properties, and the `--button-group-*` ones that styled a member are gone. Set the new ones on the group or above it.
+  Members now read the `--button-*` CSS properties, and the `--button-group-*` ones that styled a member are gone, except `--button-group-text-decoration`. Set the new ones on the group or above it.
   The name stays the same after the prefix, such as `--button-group-height` to `--button-height`, for `height`, `padding`, `gap`, `icon-size`, `font-*`, `text-spacing`, `text-transform`, `cursor`, `transition`, `focus-ring`, `focus-visible-*`, `disabled-opacity`, `disabled-cursor`, `loading-*` and `secondary-outlined-*`.
   These have a new name:
   - `--button-group-radius`: `--button-border-radius`

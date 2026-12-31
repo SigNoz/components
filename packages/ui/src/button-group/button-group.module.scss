@@ -81,6 +81,8 @@
 		flex: var(--button-group-item-flex, 0 0 auto);
 		// An item's own `maxWidth` still caps it, the group only lifts the `100%` default of `Button`.
 		max-width: var(--button-group-item-max-width, var(--button-internal-max-width, none));
+		// `Button` leaves the underline of an anchor alone, and a link member sits next to buttons.
+		text-decoration: var(--button-group-text-decoration, none);
 
 		// Still laid out at its own width, so it can be measured, but out of the flow, invisible and
 		// out of the accessibility tree.

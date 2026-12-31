@@ -40,6 +40,7 @@
  * | `--button-group-slot-align-items` | `center` |
  * | `--button-group-slot-display` | `flex` |
  * | `--button-group-slot-flex` | `0 0 auto` |
+ * | `--button-group-text-decoration` | `none` |
  * | `--button-group-vertical-align` | `middle` |
  * | `--button-group-wide-gap-margin` | `var(--spacing-4)` |
  * | `--button-group-width` | `var(--button-group-internal-width, auto)` |
