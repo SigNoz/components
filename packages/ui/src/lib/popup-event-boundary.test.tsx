@@ -242,6 +242,8 @@ const STOPPED = [
 	['onKeyDown', 'keydown'],
 	['onKeyUp', 'keyup'],
 	['onDragStart', 'dragstart'],
+	['onDrag', 'drag'],
+	['onDragEnd', 'dragend'],
 ] as const;
 
 function createEventOf(type: string, target: HTMLElement): Event {
@@ -354,6 +356,58 @@ describe('popup event boundary around a trigger', () => {
 		await browserUser.click(screen.getByRole('button', { name: 'Owners' }));
 
 		expect(onClick).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps a drag that starts in the popup from the parent, and still drops outside', async () => {
+		const row = { onDragStart: vi.fn(), onDrag: vi.fn(), onDragEnd: vi.fn() };
+		const onDrop = vi.fn();
+		render(
+			<>
+				<div role="presentation" {...row}>
+					<Popover
+						nativeButton
+						side="bottom"
+						align="start"
+						testId="trigger"
+						trigger={<button type="button">Owners</button>}
+					>
+						<a href="#alex">Alex Example</a>
+					</Popover>
+				</div>
+				<div
+					role="presentation"
+					data-testid="drop-target"
+					style={{ marginTop: 200, height: 80 }}
+					onDragOver={(event) => {
+						event.preventDefault();
+					}}
+					onDrop={(event) => {
+						event.preventDefault();
+						onDrop();
+					}}
+				/>
+			</>,
+		);
+		await pressTrigger();
+		const link = await screen.findByRole('link', { name: 'Alex Example' });
+		const onDocumentDragEnd = listenOnDocument('dragend');
+
+		await browserUser.dragAndDrop(link, screen.getByTestId('drop-target'));
+
+		expect(onDrop).toHaveBeenCalledTimes(1);
+		expect(onDocumentDragEnd).toHaveBeenCalledTimes(1);
+		expect(row.onDragStart).not.toHaveBeenCalled();
+		expect(row.onDrag).not.toHaveBeenCalled();
+		expect(row.onDragEnd).not.toHaveBeenCalled();
+	});
+
+	it('lets a drop on the popup reach the parent', async () => {
+		const onDrop = vi.fn();
+		await openIn(POPUPS[0] as PopupCase, { onDrop });
+
+		fireEvent.drop(screen.getByRole('button', { name: 'Alex Example' }));
+
+		expect(onDrop).toHaveBeenCalled();
 	});
 });
 

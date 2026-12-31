@@ -29,14 +29,18 @@ const BOUNDARY = {
 	onTouchEnd: stopInReact,
 	onKeyDown: stopInReact as (event: KeyboardEvent) => void,
 	onKeyUp: stopInReact,
+	// The events the dragged element gets. The ones of the drop target still go through.
 	onDragStart: stopInReact,
+	onDrag: stopInReact,
+	onDragEnd: stopInReact,
 };
 
 const BOUNDARY_IN_MODAL: typeof BOUNDARY = { ...BOUNDARY, onKeyDown: stopKeyInModal };
 
 /**
  * Keeps the presses and keys of a popup away from the React parents of its trigger: a click in a
- * menu opened from a table row is not a click on the row.
+ * menu opened from a table row is not a click on the row. A drag that starts in the popup is kept
+ * whole, so the row never sees the end of a drag it did not start.
  *
  * React only. The native event still reaches `document`, where outside press, shortcuts and
  * analytics listen. `event.stopPropagation()` would stop both.
