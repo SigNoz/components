@@ -20,7 +20,7 @@ import { DrawerStackReset } from '../drawer/drawer-stack-context.js';
 import { keepFocusOnBackdropPress } from '../lib/keep-focus-on-backdrop-press.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { useReportModalLayer } from '../lib/modal-layer.js';
-import { isEscapeForOpenAnchor } from '../lib/open-anchors.js';
+import { yieldEscapeToPopover } from '../lib/open-anchors.js';
 import { PopupContainer } from '../lib/popup-container.js';
 import { partTestId, type RejectedProps } from '../lib/utils.js';
 import styles from './alert-dialog.module.scss';
@@ -163,11 +163,7 @@ const AlertDialogImpl = forwardRef<HTMLDivElement, AlertDialogProps<unknown> & R
 			<AlertDialogPrimitive.Root
 				open={isOpen}
 				onOpenChange={(nextOpen, eventDetails) => {
-					if (!nextOpen && isEscapeForOpenAnchor(eventDetails)) {
-						eventDetails.cancel();
-						// Base UI stops the key otherwise, and the popover listens for it on `document`.
-						eventDetails.allowPropagation();
-
+					if (yieldEscapeToPopover(eventDetails)) {
 						return;
 					}
 

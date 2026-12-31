@@ -13,7 +13,7 @@ import {
 import { toCssLength } from '../lib/css-length.js';
 import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
-import { isEscapeForOpenAnchor, useOpenAnchor } from '../lib/open-anchors.js';
+import { useOpenAnchor } from '../lib/open-anchors.js';
 import { usePopupContainer } from '../lib/popup-container.js';
 import {
 	dismissedTowards,
@@ -119,7 +119,11 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 		const isSwapping = typeof children === 'function';
 		const hasContent = isSwapping || hasRenderableContent(children);
 
-		useOpenAnchor(handleState.anchor, isOpen && hasContent);
+		const { onKeyDownCapture, yieldEscape } = useOpenAnchor(
+			handleState.anchor,
+			popupElement,
+			isOpen && hasContent,
+		);
 
 		if (!hasContent) {
 			return <>{trigger}</>;
@@ -131,15 +135,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 				handle={triggerHandle?.primitive}
 				modal={false}
 				onOpenChange={(nextOpen, eventDetails) => {
-					// The key belongs to a popover shown at a field in this popup, not to this one.
-					if (
-						!nextOpen &&
-						isEscapeForOpenAnchor(eventDetails) &&
-						popupElement.current?.contains(eventDetails.event.target as Node)
-					) {
-						eventDetails.cancel();
-						eventDetails.allowPropagation();
-
+					if (yieldEscape(eventDetails)) {
 						return;
 					}
 
@@ -226,6 +222,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 										viewport={isSwapping}
 										shared={fromTrigger}
 										{...props}
+										onKeyDownCapture={onKeyDownCapture}
 									>
 										{content}
 									</PopoverPopup>

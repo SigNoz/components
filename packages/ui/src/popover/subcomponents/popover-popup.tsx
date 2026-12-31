@@ -1,5 +1,11 @@
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
-import { type AriaAttributes, type CSSProperties, forwardRef, type ReactNode } from 'react';
+import {
+	type AriaAttributes,
+	type CSSProperties,
+	forwardRef,
+	type KeyboardEvent,
+	type ReactNode,
+} from 'react';
 import { partTestId } from '../../lib/utils.js';
 import styles from '../popover.module.scss';
 import type { PopoverProps } from '../types.js';
@@ -25,6 +31,7 @@ export type PopoverPopupProps = {
 	 * Open for one of the handle's `Popover.Trigger`s, so the popup moves and resizes between them.
 	 */
 	shared: boolean;
+	onKeyDownCapture: (event: KeyboardEvent) => void;
 	children: ReactNode;
 } & AriaAttributes & { [key: `data-${string}`]: unknown };
 

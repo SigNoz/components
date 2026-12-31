@@ -397,4 +397,213 @@ describe('Popover and Escape in the element it hangs from', () => {
 		expect(screen.getByRole('dialog', { name: 'Add link' })).toBeVisible();
 		expect(screen.getByRole('dialog', { name: 'Links', hidden: true })).toBeInTheDocument();
 	});
+
+	it('leaves a popover open when the one in front is declared next to it, not in its Dialog', async () => {
+		function LinksWithDialog(): JSX.Element {
+			const [open, setOpen] = useState(false);
+			const suggestions = usePopoverHandle();
+
+			return (
+				<>
+					<Popover
+						nativeButton
+						side="bottom"
+						align="start"
+						aria-label="Links"
+						trigger={<button type="button">Open</button>}
+					>
+						<button type="button" onClick={() => setOpen(true)}>
+							Add
+						</button>
+						<Dialog open={open} title="Add link" onClose={() => setOpen(false)}>
+							<input
+								aria-label="URL"
+								onFocus={(event) => suggestions.showAt(event.currentTarget)}
+							/>
+						</Dialog>
+					</Popover>
+					<Popover
+						side="bottom"
+						align="start"
+						handle={suggestions}
+						initialFocus={false}
+						finalFocus={false}
+						aria-label="Variables"
+					>
+						<p>service.name</p>
+					</Popover>
+				</>
+			);
+		}
+		render(<LinksWithDialog />);
+		await browserUser.click(screen.getByRole('button', { name: 'Open' }));
+		await browserUser.click(await screen.findByRole('button', { name: 'Add' }));
+		await screen.findByRole('dialog', { name: 'Add link' });
+		await openSuggestions();
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitForSuggestionsClosed();
+		expect(screen.getByRole('dialog', { name: 'Add link' })).toBeVisible();
+		expect(screen.getByRole('dialog', { name: 'Links', hidden: true })).toBeInTheDocument();
+	});
+
+	it('closes the popover inside the popup before the one shown at the field', async () => {
+		function Suggestions(): JSX.Element {
+			const suggestions = usePopoverHandle();
+
+			return (
+				<>
+					<input aria-label="URL" onFocus={(event) => suggestions.showAt(event.currentTarget)} />
+					<Popover
+						side="bottom"
+						align="start"
+						handle={suggestions}
+						initialFocus={false}
+						finalFocus={false}
+						aria-label="Variables"
+					>
+						<Popover
+							nativeButton
+							openOnHover
+							delay={0}
+							initialFocus={false}
+							side="right"
+							align="start"
+							aria-label="Details"
+							trigger={<button type="button">service.name</button>}
+						>
+							<p>The name of the service</p>
+						</Popover>
+					</Popover>
+				</>
+			);
+		}
+		render(<Suggestions />);
+		act(() => screen.getByRole('textbox', { name: 'URL' }).focus());
+		await browserUser.hover(await screen.findByRole('button', { name: 'service.name' }));
+		await screen.findByRole('dialog', { name: 'Details' });
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Details' })).toBeNull());
+		expect(screen.getByRole('dialog', { name: 'Variables' })).toBeVisible();
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitForSuggestionsClosed();
+	});
+});
+
+describe('Popover and Escape in a popup that is inside the element it hangs from', () => {
+	function Row({ children }: { children?: ReactNode }): JSX.Element {
+		const details = usePopoverHandle();
+		const [row, setRow] = useState<HTMLElement | null>(null);
+
+		return (
+			<div ref={setRow}>
+				<button type="button" onClick={() => row && details.showAt(row)}>
+					Show
+				</button>
+				<Popover side="bottom" align="start" handle={details} container={row} aria-label="Details">
+					<button type="button">Copy</button>
+					{children}
+				</Popover>
+			</div>
+		);
+	}
+
+	async function openDetails(): Promise<void> {
+		await browserUser.click(await screen.findByRole('button', { name: 'Show' }));
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Copy' })).toHaveFocus());
+	}
+
+	async function waitForDetailsClosed(): Promise<void> {
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Details' })).toBeNull());
+	}
+
+	it('closes the popover', async () => {
+		render(<Row />);
+		await openDetails();
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitForDetailsClosed();
+	});
+
+	it('closes the popover and then the Dialog around it', async () => {
+		const onClose = vi.fn();
+		render(
+			<InDialog onClose={onClose}>
+				<Row />
+			</InDialog>,
+		);
+		await openDetails();
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitForDetailsClosed();
+		expect(onClose).not.toHaveBeenCalled();
+
+		await browserUser.keyboard('{Escape}');
+
+		expect(onClose).toHaveBeenCalledExactlyOnceWith('escape-key');
+	});
+
+	it('closes a popover shown at a field of the popup first', async () => {
+		render(
+			<Row>
+				<SuggestedField />
+			</Row>,
+		);
+		await openDetails();
+		await openSuggestions();
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitForSuggestionsClosed();
+		expect(screen.getByRole('dialog', { name: 'Details' })).toBeVisible();
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitForDetailsClosed();
+	});
+
+	it('closes a popover opened from the popup first', async () => {
+		function Zones(): JSX.Element {
+			const [host, setHost] = useState<HTMLElement | null>(null);
+
+			return (
+				<div ref={setHost}>
+					<Popover
+						nativeButton
+						side="right"
+						align="start"
+						container={host}
+						aria-label="Zones"
+						trigger={<button type="button">Zone</button>}
+					>
+						<button type="button">UTC</button>
+					</Popover>
+				</div>
+			);
+		}
+		render(
+			<Row>
+				<Zones />
+			</Row>,
+		);
+		await openDetails();
+		await browserUser.click(screen.getByRole('button', { name: 'Zone' }));
+		await waitFor(() => expect(screen.getByRole('button', { name: 'UTC' })).toHaveFocus());
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Zones' })).toBeNull());
+		expect(screen.getByRole('dialog', { name: 'Details' })).toBeVisible();
+
+		await browserUser.keyboard('{Escape}');
+
+		await waitForDetailsClosed();
+	});
 });
