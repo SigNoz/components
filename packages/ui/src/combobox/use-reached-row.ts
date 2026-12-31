@@ -1,6 +1,6 @@
 import { type MutableRefObject, useRef } from 'react';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
-import type { ComboboxHighlighter } from './subcomponents/combobox-list-box.js';
+import type { ComboboxHighlighterHandle } from './subcomponents/combobox-highlighter.js';
 import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-rows.js';
 import type { ComboboxOptionEntry } from './utils.js';
 
@@ -93,7 +93,7 @@ export function useReachedRow({
 	isAnswerPending: boolean;
 	virtualized: boolean;
 	popupRef: MutableRefObject<HTMLElement | null>;
-	highlighterRef: MutableRefObject<ComboboxHighlighter | null>;
+	highlighterRef: MutableRefObject<ComboboxHighlighterHandle | null>;
 	scrollerRef: MutableRefObject<ComboboxVirtualScroller | null>;
 }): {
 	/**

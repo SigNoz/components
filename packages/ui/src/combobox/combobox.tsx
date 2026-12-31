@@ -38,7 +38,7 @@ import styles from './combobox.module.scss';
 import { selectedValueText } from './labels.js';
 import { ComboboxPopup } from './subcomponents/combobox-popup.js';
 import { ComboboxTrigger } from './subcomponents/combobox-trigger.js';
-import type { ComboboxHighlighter } from './subcomponents/combobox-list-box.js';
+import type { ComboboxHighlighterHandle } from './subcomponents/combobox-highlighter.js';
 import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-rows.js';
 import type { ComboboxProps, ValidateComboboxProps } from './types.js';
 import { useChipSelection } from './use-chip-selection.js';
@@ -247,7 +247,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const hasErasedQueryRef = useRef(false);
 		const isAnswerPending = !filter && searchInputProps.loading === true;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
-		const highlighterRef = useRef<ComboboxHighlighter>(null);
+		const highlighterRef = useRef<ComboboxHighlighterHandle>(null);
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
 		// `selectedFirst` holds the rows of its group in the same way, whatever unselects them.

@@ -29,7 +29,8 @@ import type {
 import { useRenderedItemsReport } from '../use-rendered-items-report.js';
 import { type ComboboxEntry, flattenComboboxRows } from '../utils.js';
 import { ComboboxFooterAction } from './combobox-footer-action.js';
-import { type ComboboxHighlighter, ComboboxListBox } from './combobox-list-box.js';
+import type { ComboboxHighlighterHandle } from './combobox-highlighter.js';
+import { ComboboxListBox } from './combobox-list-box.js';
 import { ComboboxLoadError } from './combobox-load-error.js';
 import { ComboboxLoadingStatus } from './combobox-loading-status.js';
 import { ComboboxRows } from './combobox-rows.js';
@@ -59,7 +60,7 @@ export type ComboboxPopupProps = {
 	open: boolean;
 	onRenderedItemsChange: ((values: string[]) => void) | undefined;
 	scrollerRef: MutableRefObject<ComboboxVirtualScroller | null>;
-	highlighterRef: MutableRefObject<ComboboxHighlighter | null>;
+	highlighterRef: MutableRefObject<ComboboxHighlighterHandle | null>;
 	onVirtualRowsCommit: () => void;
 	loading: boolean;
 	loadingContent: ReactNode;
