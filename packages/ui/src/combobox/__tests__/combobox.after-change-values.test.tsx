@@ -167,6 +167,41 @@ describe('Combobox onAfterChange with an empty string whose row a server left ou
 			expect(calls.mock.calls).toEqual([['after', []]]);
 		});
 	});
+
+	it.each([
+		['nothing for a value the parent never changed', false, []],
+		['the picks the parent took', true, [['after', ['checkout']]]],
+	])('reports %s once the field is disabled', async (_name, takesPicks, expected) => {
+		function Fetching({ items, disabled }: { items: ComboboxItemType[]; disabled: boolean }) {
+			const [services, setServices] = useState(['']);
+
+			return (
+				<Combobox
+					multiple
+					aria-label="Service"
+					placeholder="Select a service..."
+					searchInputProps={{ placeholder: 'Search', filter: false }}
+					items={items}
+					disabled={disabled}
+					value={services}
+					onChange={(next) => {
+						if (takesPicks) {
+							setServices(next);
+						}
+					}}
+					onAfterChange={(next) => calls('after', next)}
+				/>
+			);
+		}
+		const { rerender } = render(<Fetching items={SERVICES} disabled={false} />);
+		await openCombobox('Service');
+		rerender(<Fetching items={SERVICES.slice(1)} disabled={false} />);
+		await userEvent.click(screen.getByRole('option', { name: 'All services' }));
+		await userEvent.click(screen.getByRole('option', { name: 'checkout' }));
+		rerender(<Fetching items={SERVICES.slice(1)} disabled />);
+
+		expect(calls.mock.calls).toEqual(expected);
+	});
 });
 
 describe('Combobox onAfterChange with createOnBlur, single', () => {

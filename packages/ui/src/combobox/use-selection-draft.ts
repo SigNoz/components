@@ -13,6 +13,11 @@ type SelectionDraft = {
 	 */
 	start: string[];
 	/**
+	 * `start` as the parent passed it, with an `''` no row holds. A server can leave the row of an `''`
+	 * out during the change, and `value` then shows less than it did while it is still the same.
+	 */
+	heldStart: string[];
+	/**
 	 * The selection the parent last passed.
 	 */
 	written: string[];
@@ -43,6 +48,7 @@ function followDraft(draft: SelectionDraft | null, written: string[]): Selection
 	if (draft === null) {
 		return {
 			start: written,
+			heldStart: written,
 			written,
 			picks: null,
 			hasPicked: false,
@@ -50,7 +56,7 @@ function followDraft(draft: SelectionDraft | null, written: string[]): Selection
 		};
 	}
 
-	const { start, hasPicked, unanswered } = draft;
+	const { start, heldStart, hasPicked, unanswered } = draft;
 
 	// A parent that refused the pick passes the same values as one that has not answered yet, and a
 	// new array says nothing: many parents build one on every render.
@@ -69,6 +75,7 @@ function followDraft(draft: SelectionDraft | null, written: string[]): Selection
 
 	return {
 		start: hasPicked ? start : written,
+		heldStart: hasPicked ? heldStart : written,
 		written,
 		picks: null,
 		hasPicked,
@@ -139,19 +146,21 @@ export function useSelectionDraft({
 
 	const selectedValues = draft?.picks ?? written;
 	const start = draft?.start ?? written;
+	const heldStart = draft?.heldStart ?? written;
 	const isUnreported = draft?.hasPicked === true;
 	// A close can add typed text and report it before the next render.
-	const changeRef = useRef({ start, latest: selectedValues, isUnreported });
+	const changeRef = useRef({ start, heldStart, latest: selectedValues, isUnreported });
 
 	useIsomorphicLayoutEffect(() => {
 		const previous = changeRef.current;
 
-		changeRef.current = { start, latest: selectedValues, isUnreported };
+		changeRef.current = { start, heldStart, latest: selectedValues, isUnreported };
 
 		// `value` kept the pick, as with `disabled={isFetching}`, so the parent has to hear of it.
 		if (
 			isInert &&
 			previous.isUnreported &&
+			!hasSameValues(previous.heldStart, written) &&
 			!hasSameValues(previous.start, toShownValues(written))
 		) {
 			onAfterChange?.(toShownValues(written));
