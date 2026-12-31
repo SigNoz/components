@@ -125,7 +125,8 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 		const { onKeyDownCapture, escapeRef, yieldEscape } = useOpenAnchor(
 			open === undefined ? handleState.anchor : anchor,
 			popupElement,
-			isOpen && hasContent,
+			// Not what a `ForceOpenProvider` shows: closed for its owner, it does not close on a key.
+			(open ?? isOpen) && hasContent,
 		);
 
 		const closeRequest = usePopoverCloseRequest({

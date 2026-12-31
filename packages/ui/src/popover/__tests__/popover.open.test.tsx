@@ -147,6 +147,35 @@ function Search({
 	);
 }
 
+/**
+ * A closed popover next to a field that never opens it.
+ */
+function PlainField({
+	onClose,
+}: {
+	onClose: (reason: PopoverCloseReasonType) => void;
+}): JSX.Element {
+	const field = useRef<HTMLInputElement>(null);
+
+	return (
+		<>
+			<input ref={field} aria-label="Time range" />
+			<Popover
+				aria-label="Time ranges"
+				open={false}
+				anchor={field}
+				side="bottom"
+				align="start"
+				initialFocus={false}
+				finalFocus={false}
+				onClose={onClose}
+			>
+				<p>Last hour</p>
+			</Popover>
+		</>
+	);
+}
+
 function popup(): HTMLElement | null {
 	return screen.queryByRole('dialog', { name: 'Time ranges' });
 }
@@ -776,5 +805,25 @@ describe('Popover with open', () => {
 
 		await waitFor(() => expect(finalFocus).toHaveBeenCalledTimes(2));
 		expect(finalFocus).toHaveBeenLastCalledWith('mouse');
+	});
+
+	it('leaves Escape to the Dialog while a ForceOpenProvider holds a closed one open', async () => {
+		const onClose = vi.fn();
+		const onCloseDialog = vi.fn();
+		render(
+			<ForceOpenProvider>
+				<Dialog open title="Panel" onClose={onCloseDialog}>
+					<PlainField onClose={onClose} />
+				</Dialog>
+			</ForceOpenProvider>,
+		);
+		await waitForOpen();
+		await waitFor(() => expect(document.body).not.toHaveFocus());
+		act(() => screen.getByRole('textbox', { name: 'Time range' }).focus());
+
+		await browserUser.keyboard('{Escape}');
+
+		expect(onCloseDialog).toHaveBeenCalledExactlyOnceWith('escape-key');
+		expect(onClose).not.toHaveBeenCalled();
 	});
 });
