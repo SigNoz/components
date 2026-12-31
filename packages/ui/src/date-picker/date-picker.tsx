@@ -525,7 +525,8 @@ export function createDatePicker<TDate>(
  *
  * The date picker does no time zone math: the adapter does. The selected zone decides what shows:
  * the text in the trigger, the selected day, the time row, today, and the days the limits
- * disable. Changing the zone keeps the wall clock of the draft.
+ * disable. Changing the zone keeps the wall clock of the draft, except that the time of
+ * `defaultTime="now"` follows the zone until the user edits it.
  *
  * ### Disabled and read-only
  *

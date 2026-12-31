@@ -414,7 +414,8 @@ type DatePickerWithTimezoneProps = {
 	 * `supportsTimezone`.
 	 *
 	 * @note Changing the zone keeps the wall clock of the draft: `09:00` stays `09:00`, and `Apply`
-	 * commits 09:00 in the new zone.
+	 * commits 09:00 in the new zone. The time of `defaultTime="now"` follows the zone until the user
+	 * edits it.
 	 */
 	showTimezone: DatePickerTimezoneType;
 };
