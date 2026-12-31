@@ -121,6 +121,24 @@ export function resolveItem(
 }
 
 /**
+ * What a member renders: its menu's trigger, its link, or a plain button. A blocked link member is
+ * a button.
+ *
+ * @access private
+ */
+export function getMemberKind({
+	menu,
+	render,
+	disabled,
+}: ButtonGroupResolvedItem): 'menu' | 'link' | 'button' {
+	if (menu !== undefined) {
+		return 'menu';
+	}
+
+	return render !== undefined && !disabled ? 'link' : 'button';
+}
+
+/**
  * @access private
  */
 export function getPosition(index: number, count: number): ButtonGroupPositionType {

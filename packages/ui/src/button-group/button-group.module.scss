@@ -86,9 +86,13 @@
 		// out of the accessibility tree.
 		&[data-collapsed='true'] {
 			position: var(--button-group-item-collapsed-position, absolute);
+			// The disabled rule of an outlined `Button` outranks this one, and reads its position here.
+			--button-variant-outlined-disabled-position: var(--button-group-item-collapsed-position, absolute);
 			inset-block-start: var(--button-group-item-collapsed-inset-block-start, 0);
 			inset-inline-start: var(--button-group-item-collapsed-inset-inline-start, 0);
-			inline-size: var(--button-group-item-collapsed-inline-size, max-content);
+			// The width `Button` reads while the member is visible. Measured at any other width, the
+			// member would collapse and come back on every measure.
+			inline-size: var(--button-group-item-collapsed-inline-size, var(--button-width, var(--button-internal-width, max-content)));
 			visibility: var(--button-group-item-collapsed-visibility, hidden);
 			pointer-events: var(--button-group-item-collapsed-pointer-events, none);
 		}

@@ -8,7 +8,7 @@
  * | `--button-group-display` | `inline-flex` |
  * | `--button-group-flex-direction` | `column` |
  * | `--button-group-gap-margin` | `var(--spacing-2)` |
- * | `--button-group-item-collapsed-inline-size` | `max-content` |
+ * | `--button-group-item-collapsed-inline-size` | `var(--button-width, var(--button-internal-width...` |
  * | `--button-group-item-collapsed-inset-block-start` | `0` |
  * | `--button-group-item-collapsed-inset-inline-start` | `0` |
  * | `--button-group-item-collapsed-pointer-events` | `none` |

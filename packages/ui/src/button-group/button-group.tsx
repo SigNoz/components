@@ -27,7 +27,7 @@ import type {
 	ValidateButtonGroupProps,
 } from './types.js';
 import { useButtonGroupOverflow } from './use-button-group-overflow.js';
-import { getJoin, getMemberJoins, getPosition, resolveItem } from './utils.js';
+import { getJoin, getMemberJoins, getMemberKind, getPosition, resolveItem } from './utils.js';
 
 const ButtonGroupImpl = forwardRef<HTMLDivElement, ButtonGroupProps>(function ButtonGroup(
 	{
@@ -71,14 +71,13 @@ const ButtonGroupImpl = forwardRef<HTMLDivElement, ButtonGroupProps>(function Bu
 	};
 	const resolved = items.map((item) => resolveItem(item, group));
 	const slots = { prefix: hasRenderableContent(prefix), suffix: hasRenderableContent(suffix) };
-	// The slots are in the key so the group observes one as soon as it appears.
+	// The slots are in the key so the group observes one as soon as it appears, and the kind of each
+	// member because a new kind is a new element.
 	const itemsKey = [
 		variant,
 		slots.prefix,
 		slots.suffix,
-		...resolved.map(
-			(entry) => `${entry.item.value}${BUTTON_GROUP_ITEMS_KEY_SEPARATOR}${entry.look.variant}`,
-		),
+		...resolved.flatMap((entry) => [entry.item.value, entry.look.variant, getMemberKind(entry)]),
 	].join(BUTTON_GROUP_ITEMS_KEY_SEPARATOR);
 
 	const { visibleCount, fullWidth, rootRef } = useButtonGroupOverflow(items.length, itemsKey);
