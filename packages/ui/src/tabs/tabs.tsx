@@ -49,18 +49,20 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 
 	// A copy of the state Base UI keeps for an uncontrolled bar. It is never passed back as `value`,
 	// so Base UI still moves the selection off a tab that turns disabled or leaves the bar.
-	const [ownKey, setOwnKey] = useState(initialKey);
+	const [ownKey, setOwnKey] = useState<string | undefined>(initialKey);
 	const activeKey = value ?? ownKey;
 
 	const panelFocusProps = usePanelFocusReturn(activeKey, listRef);
 
 	const onValueChange = (next: unknown): void => {
-		if (typeof next !== 'string') {
-			return;
-		}
+		// Base UI reports `null` once every tab is disabled or gone.
+		const nextKey = typeof next === 'string' ? next : undefined;
 
-		setOwnKey(next);
-		onChange?.(next);
+		setOwnKey(nextKey);
+
+		if (nextKey !== undefined) {
+			onChange?.(nextKey);
+		}
 	};
 
 	const isPrimary = variant === TabsVariant.Primary;

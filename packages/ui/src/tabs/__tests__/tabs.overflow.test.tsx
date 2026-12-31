@@ -320,6 +320,40 @@ describe('Tabs overflow', () => {
 		expect(tab.left).toBeGreaterThanOrEqual(port.left - 1);
 	});
 
+	it('scrolls the same tab into view again after every tab was disabled', async () => {
+		const bar = (disabled: boolean): ReactElement => (
+			<Tabs
+				variant="primary"
+				orientation="horizontal"
+				alignment="start"
+				items={MANY_ITEMS.map((item) => ({ ...item, disabled }))}
+			/>
+		);
+		const { rerender } = renderInFrame(bar(false), { size: 320 });
+
+		await waitFor(() => {
+			expect(scrollButton('end')).not.toBeNull();
+		});
+
+		rerender(bar(true));
+		await waitFor(() => {
+			expect(screen.queryByRole('tab', { selected: true })).toBeNull();
+		});
+
+		rerender(bar(false));
+		viewport().scrollTo({ left: 60, behavior: 'instant' });
+
+		// A DOM click, because `userEvent.click` calls `focus()` and that scrolls the tab by itself.
+		const first = screen.getByRole('tab', { name: 'Tab number 0' });
+		act(() => first.click());
+
+		await waitFor(() => {
+			expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+				viewport().getBoundingClientRect().left - 1,
+			);
+		});
+	});
+
 	it('keeps the focused tab in view while the arrow keys walk the strip', async () => {
 		const user = userEvent.setup();
 		renderInFrame(
