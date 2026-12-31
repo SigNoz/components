@@ -843,6 +843,26 @@ describe('Combobox chips, a parent that changes the value while one is active', 
 		await press('{ArrowLeft}{Backspace}');
 		expect(onChange.mock.calls).toEqual([[['cart']]]);
 	});
+
+	it('clears again after Escape once it dropped the selection, and leaves Escape alone', async () => {
+		const onChange = vi.fn();
+		const onKeyDown = vi.fn();
+		const field = (values: string[]): ReactElement => (
+			<div role="presentation" onKeyDown={(event) => onKeyDown(event.key)}>
+				<Changing values={values} onChange={onChange} />
+			</div>
+		);
+		const { rerender } = render(field(['cart', 'billing']));
+		await press('{Control>}a{/Control}');
+		rerender(field(['cart', 'billing', 'search']));
+		await press('{Backspace>3/}');
+		expect(onChange).not.toHaveBeenCalled();
+
+		await press('{Escape}');
+		expect(onKeyDown).toHaveBeenLastCalledWith('Escape');
+		await press('{Backspace}');
+		expect(onChange.mock.calls).toEqual([[[]]]);
+	});
 });
 
 describe('Combobox chips, disabled, read-only and single', () => {

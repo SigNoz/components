@@ -465,11 +465,15 @@ export function useChipSelection({
 			return true;
 		}
 
-		if (key === 'Escape' && isEngaged) {
-			event.preventDefault();
-			event.stopPropagation();
+		if (key === 'Escape') {
 			clear();
-			return true;
+
+			if (isEngaged) {
+				event.preventDefault();
+				event.stopPropagation();
+			}
+
+			return isEngaged;
 		}
 
 		if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'Enter' || key === ' ') {
