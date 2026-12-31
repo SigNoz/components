@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { required } from '../../__tests__/test-utils.js';
 import { Combobox } from '../index.js';
 import type { ComboboxAllItemType, ComboboxItemType, ComboboxProps } from '../types.js';
+import { openCombobox } from './combobox.test-utils.js';
 
 const ALL: ComboboxAllItemType = { value: '__all__', label: 'All services', displayValue: 'All' };
 const SERVICES: ComboboxItemType[] = [
@@ -147,6 +148,51 @@ describe('Combobox chip of a row that holds an empty string', () => {
 
 		expect(onChange).toHaveBeenCalledExactlyOnceWith(['checkout']);
 		expect(announcement()).toBe('No service removed');
+	});
+
+	it('is left out of a copy and a cut, which cannot bring it back', () => {
+		// Text selected on the page is copied in place of the values.
+		document.getSelection()?.removeAllRanges();
+		render(<Services initial={['checkout', '', 'cart']} />);
+		focusTrigger();
+
+		expect(clipboardText('copy')).toBe('checkout, cart');
+		expect(announcement()).toBe('2 values copied');
+
+		fireEvent.keyDown(trigger(), { key: 'a', ctrlKey: true });
+
+		expect(clipboardText('cut')).toBe('checkout, cart');
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(['']);
+		expect(announcement()).toBe('2 values removed');
+	});
+
+	it('comes back whole from a cut and a paste next to other values', async () => {
+		render(<Services initial={['checkout', '']} allowCreate createSeparators={[',']} />);
+		focusTrigger();
+		fireEvent.keyDown(trigger(), { key: 'a', ctrlKey: true });
+		const text = clipboardText('cut');
+		await openCombobox('Service');
+		await userEvent.paste(`${text},`);
+
+		expect(onChange).toHaveBeenLastCalledWith(['', 'checkout']);
+	});
+
+	it.each(['copy', 'cut'] as const)('leaves a %s of it alone to the browser', (type) => {
+		render(<Services initial={['']} />);
+		focusTrigger();
+		fireEvent.keyDown(trigger(), { key: 'a', ctrlKey: true });
+		const event = new ClipboardEvent(type, {
+			clipboardData: new DataTransfer(),
+			bubbles: true,
+			cancelable: true,
+		});
+		act(() => {
+			trigger().dispatchEvent(event);
+		});
+
+		expect(event.defaultPrevented).toBe(false);
+		expect(onChange).not.toHaveBeenCalled();
+		expect(announcement()).toBe('1 selected');
 	});
 
 	it('does not become active when the value changes under a selection', async () => {

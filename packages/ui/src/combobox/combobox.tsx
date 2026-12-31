@@ -1093,8 +1093,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `createSeparators={[',']}` and `allowCreate` gives the same values, with the limits of any typed
  * text. Line breaks become spaces, and outer spaces are trimmed. A value that matches a row in
  * another case becomes the value of that row, and custom values that differ only in case become one.
- * The value of a `disabled` row and the `insertValue` of a `hint` are not added. One value alone
- * waits in the search row for `Enter`. Safari copies only on `https`.
+ * The value of a `disabled` row and the `insertValue` of a `hint` are not added. An `''` has no text,
+ * so it is neither copied nor cut. One value alone waits in the search row for `Enter`. Safari copies
+ * only on `https`.
  *
  * ### Disabled, read-only, invalid and loading
  *
