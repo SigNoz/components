@@ -347,6 +347,28 @@ describe('Combobox allowOnly, dropped rows', () => {
 		expect(onChange).toHaveBeenLastCalledWith(['vue', 'zig']);
 	});
 
+	it('finds the "all" row by its name with only dropped rows in the list', async () => {
+		render(<Only initial={['zig', 'elm']} items={[]} allowCreate allItem={ALL} />);
+		await openCombobox();
+		await altPress('zig');
+		await altPress('zig');
+		await userEvent.click(option('All frameworks'));
+		expect(onChange).toHaveBeenLastCalledWith([]);
+
+		await userEvent.keyboard('all fr');
+
+		expect(option('All frameworks')).toBeInTheDocument();
+	});
+
+	it('does not find the "all" row in an empty list', async () => {
+		render(<Only items={[]} allowCreate allItem={ALL} />);
+		await openCombobox();
+
+		await userEvent.keyboard('all fr');
+
+		expect(screen.queryByRole('option', { name: 'All frameworks' })).toBeNull();
+	});
+
 	it('forgets them on a reopen while the popup is still closing', async () => {
 		const style = document.createElement('style');
 		style.textContent =

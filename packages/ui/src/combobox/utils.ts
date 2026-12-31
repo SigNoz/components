@@ -709,7 +709,7 @@ export function buildComboboxEntries({
 	}
 
 	// An empty answer of a server says nothing about the rows it did not send.
-	const hasRows = !filter || isAllOn || inItems.size > 0 || pickedValues.length > 0;
+	const hasRows = !filter || isAllOn || inItems.size > 0 || unlistedValues.length > 0;
 	// A server filters `items`, not this row, so the match does not depend on `filter`.
 	const isMatch = allNames.some((name) => normalizeSearchText(name).includes(normalizedQuery));
 
