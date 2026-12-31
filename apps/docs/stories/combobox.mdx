@@ -241,8 +241,9 @@ the popup and the query, and gives the focus back to the search row. The line hi
 
 When no row loaded at all, `searchInputProps.loading` is enough during the retry: the popup shows
 `loadingContent`, or a spinner, until the request settles. Set it in the same update that clears
-`loadError`, or the popup shows `noContent` in between. Any other search with no rows keeps
-`noContent`.
+`loadError`, or the popup shows `noContent` in between. A selected value that is not in `items` and
+the create row are rows too: they stay during the retry, and only the search row shows a spinner.
+Any other search with no rows keeps `noContent`.
 
 `loading` on the combobox itself replaces the rows with `loadingContent`, or a spinner, and puts a
 spinner in the trigger. `Enter` does nothing until the rows are back.

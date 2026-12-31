@@ -168,7 +168,7 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 	loadingContent: {
 		control: 'text',
 		description:
-			'What to show in place of the rows while `loading`, and while `searchInputProps.loading` after a `loadError` with no rows. Defaults to a spinner.',
+			'What to show in place of the rows while `loading`, and while `searchInputProps.loading` after a `loadError` with no rows, not even a custom or create one. Defaults to a spinner.',
 		table: { category: 'State', type: { summary: 'ReactNode' } },
 	},
 	disabled: {

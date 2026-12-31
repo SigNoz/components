@@ -698,8 +698,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `loadError` pins an error line under the rows that did load, announced as an alert. Its retry
  * button comes after the search row in the `Tab` order, and pressing it gives the focus back to the
  * search row, as does the button going away while it has it. While a list that failed with no rows
- * is fetched again, `loadingContent` shows in place of `noContent`. The trigger shows nothing: a
- * list that failed to load is not an invalid value.
+ * is fetched again, `loadingContent` shows in place of `noContent`. A selected value the list does
+ * not have and the create row are rows too, and they stay in its place. The trigger shows nothing:
+ * a list that failed to load is not an invalid value.
  *
  * `incompleteContent` is a line after the last row, and the description of the search row. It
  * scrolls into view when a key highlights the last row.

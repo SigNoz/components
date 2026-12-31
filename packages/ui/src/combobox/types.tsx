@@ -607,7 +607,8 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		/**
 		 * What to show in place of the rows while `loading` is true. Defaults to a spinner row.
 		 *
-		 * @note Also shown while `searchInputProps.loading` is true after a `loadError` with no rows.
+		 * @note Also shown while `searchInputProps.loading` is true after a `loadError` with no rows,
+		 * unless a selected value `items` does not have or the create row is in the list.
 		 */
 		loadingContent?: ReactNode;
 		/**

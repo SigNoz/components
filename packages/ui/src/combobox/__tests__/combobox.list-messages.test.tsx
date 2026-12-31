@@ -4,7 +4,7 @@ import { type ReactElement, type ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Combobox } from '../combobox.js';
 import { ComboboxField } from '../presets/combobox-field.js';
-import type { ComboboxItemType, ComboboxLoadErrorType } from '../types.js';
+import type { ComboboxItemType, ComboboxLoadErrorType, ComboboxProps } from '../types.js';
 import { openCombobox, searchInput } from './combobox.test-utils.js';
 
 const SERVICES: ComboboxItemType[] = [
@@ -450,6 +450,32 @@ describe('Combobox list messages while loading', () => {
 			expect(screen.getAllByRole('option')).toHaveLength(3);
 		},
 	);
+
+	it.each<[string, Partial<ComboboxProps>, string]>([
+		['a selected value it does not have', { value: 'legacy' }, 'cb-custom-legacy'],
+		['a create row', { allowCreate: true }, 'cb-create'],
+	])('keeps %s in place of the loading row on a retry', async (_, props, rowTestId) => {
+		const retried = (loadError?: ComboboxLoadErrorType): ReactElement => (
+			<Combobox
+				{...(props as object)}
+				aria-label="Service"
+				placeholder="Select a service..."
+				searchInputProps={{ placeholder: 'Search', loading: loadError === undefined }}
+				testId="cb"
+				items={[]}
+				loadError={loadError}
+			/>
+		);
+		const { rerender } = render(retried({ message: MESSAGE }));
+		await openCombobox('Service');
+		await userEvent.type(searchInput(), 'leg');
+
+		rerender(retried());
+
+		expect(screen.getByTestId(rowTestId)).toBeInTheDocument();
+		expect(listMessages()).toEqual([]);
+		expect(searchInput().parentElement?.querySelector('[data-slot="spinner"]')).not.toBeNull();
+	});
 
 	it('warns about empty items once the list settles, not during a retry', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
