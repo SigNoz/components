@@ -141,7 +141,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 		}
 
-		const { selectedValues, commit, finishChange } = useSelectionDraft({
+		const { selectedValues, awaitedValues, commit, finishChange } = useSelectionDraft({
 			...selection,
 			onAfterChange:
 				onAfterChange &&
@@ -170,7 +170,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
 		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
-		const options = useKnownOptions(itemOptions, selectedValues, !filter);
+		const options = useKnownOptions(itemOptions, selectedValues, awaitedValues, !filter);
 		// A selected value whose row is `removeDisabled` stays selected: the chips, the clear button,
 		// `Delete` and the popup all leave it in place.
 		const locked = lockedValues(selectedValues, options);

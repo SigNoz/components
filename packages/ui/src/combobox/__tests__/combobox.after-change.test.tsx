@@ -863,6 +863,68 @@ describe('Combobox onAfterChange', () => {
 		});
 	});
 
+	describe('with rows a server filters', () => {
+		const PEOPLE: ComboboxItemType[] = [
+			{ type: 'item', value: 'u_7', label: 'Jane' },
+			{ type: 'item', value: 'u_42', label: 'John', removeDisabled: true },
+		];
+
+		function people(props: {
+			value: string[];
+			items: ComboboxItemType[];
+			onAfterChange?: (next: string[]) => void;
+		}): ReactElement {
+			return (
+				<Combobox
+					multiple
+					aria-label="Framework"
+					placeholder="Anyone"
+					testId="tags"
+					searchInputProps={{ placeholder: 'Search', filter: false }}
+					onAfterChange={() => undefined}
+					{...props}
+				/>
+			);
+		}
+
+		it('keeps the label and the lock of a pick whose row is gone when `value` takes it', async () => {
+			const onAfterChange = vi.fn();
+			const { rerender } = render(people({ value: [], items: PEOPLE, onAfterChange }));
+
+			await openCombobox();
+			await pick('John');
+			await userEvent.keyboard('{Escape}');
+			await waitForClosed();
+			expect(onAfterChange.mock.calls).toEqual([[['u_42']]]);
+
+			const items = PEOPLE.slice(0, 1);
+			rerender(people({ value: [], items }));
+			expect(screen.queryByTestId('tags-chip-u_42')).toBeNull();
+
+			rerender(people({ value: ['u_7'], items }));
+			rerender(people({ value: ['u_42'], items }));
+
+			expect(screen.getByTestId('tags-chip-u_42')).toHaveTextContent('John');
+			expect(screen.queryByTestId('tags-chip-u_42-remove')).toBeNull();
+		});
+
+		it('forgets the row once `value` took the pick and dropped it', async () => {
+			const { rerender } = render(people({ value: [], items: PEOPLE }));
+
+			await openCombobox();
+			await pick('John');
+			await userEvent.keyboard('{Escape}');
+			await waitForClosed();
+
+			const items = PEOPLE.slice(0, 1);
+			rerender(people({ value: ['u_42'], items }));
+			rerender(people({ value: [], items }));
+			rerender(people({ value: ['u_42'], items }));
+
+			expect(screen.getByTestId('tags-chip-u_42')).toHaveTextContent('u_42');
+		});
+	});
+
 	it('works through ComboboxField', async () => {
 		const onAfterChange = vi.fn();
 		render(

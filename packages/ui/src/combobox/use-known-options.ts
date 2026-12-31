@@ -13,15 +13,20 @@ const NO_ROWS: ReadonlyMap<string, ComboboxOptionItemType> = new Map();
  * lose its `removeDisabled` lock until the query clears. While the list filters itself, `items` is
  * the whole list, and a row it drops is gone.
  *
+ * `keptValues` are remembered like selected ones: `value` may still take them.
+ *
  * @access private
  */
 export function useKnownOptions(
 	options: ReadonlyMap<string, ComboboxOptionItemType>,
 	selectedValues: readonly string[],
+	keptValues: readonly string[],
 	remember: boolean,
 ): ReadonlyMap<string, ComboboxOptionItemType> {
 	const [remembered, setRemembered] = useState(NO_ROWS);
-	const rows = remember ? selectedRows(selectedValues, options, remembered) : NO_ROWS;
+	const rows = remember
+		? selectedRows([...selectedValues, ...keptValues], options, remembered)
+		: NO_ROWS;
 
 	// Adjusted while rendering, so no frame shows a selected value without the row it had.
 	if (

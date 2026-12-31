@@ -26,6 +26,8 @@ type SelectionDraft = {
 	unanswered: string[][];
 };
 
+const NO_VALUES: string[] = [];
+
 function hasSameValues(left: readonly string[], right: readonly string[]): boolean {
 	if (left === right) {
 		return true;
@@ -100,6 +102,11 @@ export function useSelectionDraft({
 	formResetRef: RefObject<Element | null>;
 }): {
 	selectedValues: string[];
+	/**
+	 * The last selection reported, until the parent passes it back or another one is reported. A
+	 * parent that saves it first shows the old `value` meanwhile.
+	 */
+	awaitedValues: string[];
 	commit: (next: string[]) => void;
 	/**
 	 * Reports a selection that differs from the one the popup opened with. Call it as the popup
@@ -113,6 +120,12 @@ export function useSelectionDraft({
 	// Adjusted while rendering, so no frame shows picks the parent has replaced.
 	if (draft !== storedDraft) {
 		setDraft(draft);
+	}
+
+	const [awaitedValues, setAwaitedValues] = useState(NO_VALUES);
+
+	if (awaitedValues.length > 0 && hasSameValues(awaitedValues, written)) {
+		setAwaitedValues(NO_VALUES);
 	}
 
 	const selectedValues = draft?.picks ?? written;
@@ -134,6 +147,11 @@ export function useSelectionDraft({
 
 	useFormReset(onAfterChange === undefined ? undefined : formResetRef, () => setDraft(null));
 
+	function report(values: string[]): void {
+		setAwaitedValues(values);
+		onAfterChange?.(values);
+	}
+
 	function commit(next: string[]): void {
 		if (onAfterChange !== undefined && open) {
 			changeRef.current.latest = next;
@@ -152,8 +170,8 @@ export function useSelectionDraft({
 
 		commitValues(next);
 
-		if (!open && !hasSameValues(selectedValues, next)) {
-			onAfterChange?.(next);
+		if (onAfterChange !== undefined && !open && !hasSameValues(selectedValues, next)) {
+			report(next);
 		}
 	}
 
@@ -167,8 +185,8 @@ export function useSelectionDraft({
 		}
 
 		changeRef.current.start = latest;
-		onAfterChange(latest);
+		report(latest);
 	}
 
-	return { selectedValues, commit, finishChange };
+	return { selectedValues, awaitedValues, commit, finishChange };
 }
