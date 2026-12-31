@@ -190,6 +190,24 @@ describe('variant and color', () => {
 	});
 });
 
+describe('loadingTooltip', () => {
+	test('accepts undefined while there is no reason, without disabledTooltip', () => {
+		assertType(
+			<Button
+				size="md"
+				variant="ghost"
+				color="secondary"
+				icon
+				aria-label="Save"
+				loading={false as boolean}
+				loadingTooltip={undefined as string | undefined}
+			>
+				<svg />
+			</Button>,
+		);
+	});
+});
+
 describe('disabled and disabledTooltip', () => {
 	test('accepts the pair', () => {
 		assertType(

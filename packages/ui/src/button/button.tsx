@@ -272,10 +272,10 @@ const PublicButton = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
  * Inside a wrapping `<Tooltip>` the button adds its entries to that popup instead of opening a
  * second one.
  *
- * The element never remounts when a tooltip appears, as long as `loadingTooltip` and
- * `disabledTooltip` are passed on every render, as `undefined` while there is no reason. Only an
- * icon button and one with `textOverflow="hidden"` need that. The tooltip root and popup mount only
- * while there is something to show.
+ * An icon button and one with `textOverflow="hidden"` remount when a reason appears, unless the
+ * tooltip prop you use, `loadingTooltip` or `disabledTooltip`, is passed on every render, as
+ * `undefined` while there is no reason. Any other button never remounts. The tooltip root and
+ * popup mount only while there is something to show.
  *
  * ### Width
  *

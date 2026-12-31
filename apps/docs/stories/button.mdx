@@ -189,8 +189,9 @@ on it, and clicking a button that goes native-disabled mid-interaction throws th
 button therefore never uses the native attribute: it carries `aria-disabled` instead, which keeps
 clicks and keyboard activation blocked but leaves the button hoverable and in the tab order.
 
-Pass `loadingTooltip` and `disabledTooltip` on every render, as `undefined` while there is no reason,
-so the button keeps its focus when one appears.
+An `icon` button, or one with `textOverflow="hidden"`, needs the tooltip prop it uses on every render,
+as `undefined` while there is no reason. It then keeps its focus when a reason appears. Pass only the
+one you use, `loadingTooltip` or `disabledTooltip`. Any other button keeps its focus either way.
 
 ## Stacked tooltips
 
