@@ -205,9 +205,10 @@ reported, and other picks are dropped.
 A multiple combobox shows a chip per value. `maxDisplayedPills` folds the rest into a `+N` chip,
 whose tooltip names up to six of them and counts the rest. On a disabled or read-only combobox,
 which does not open, the focus on the trigger shows them too. A cut chip shows its full label in a
-tooltip. Chips that do not fit wrap, and the trigger grows to hold them. The chevron stays on the
-first row. With `maxDisplayedPills={1}` the trigger stays one line high: the chip shrinks to fit next
-to its `+N` chip.
+tooltip, except while the trigger shows a `disabledTooltip` or a `readOnlyTooltip`. Chips that do not
+fit wrap, and the trigger grows to hold them. The chevron stays on the first row. With
+`maxDisplayedPills={1}` the trigger stays one line high: the chip shrinks to fit next to its `+N`
+chip.
 
 `disabled` stops a row being added, and `removeDisabled` + `removeDisabledTooltip` stop it being
 removed once selected. A row that cannot be removed has a chip with no remove button that shows

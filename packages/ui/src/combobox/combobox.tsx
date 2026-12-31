@@ -1109,6 +1109,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | `combobox-value`, `combobox-placeholder` | inside a single trigger, one of the two. Inside a multiple one, `combobox-value` while `allItem` is on and `combobox-placeholder` with no values |
  * | `combobox-value-prefix` | inside a single trigger, when the selected row has a `prefix` and there is no `displayValue` prop |
  * | `combobox-chips`, `combobox-chip`, `combobox-chip-remove`, `combobox-chip-overflow` | inside a multiple trigger with values, except while `allItem` is on |
+ * | `combobox-chip-overflow-item` | in the tooltip of the `+N` chip, one per name and one for the count of the rest |
  * | `combobox-icon`, `combobox-spinner` | the trailing glyph of the trigger, the spinner while `loading` |
  * | `combobox-clear` | with `allowClear` and a value, while the combobox is usable |
  * | `combobox-positioner`, `combobox-popup` | while the popup is open |
