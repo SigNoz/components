@@ -153,9 +153,21 @@ const AutocompleteImpl = forwardRef<
 	}
 
 	/**
+	 * For what the user does after a hint pick that shows they are not waiting for it, so the next
+	 * `Enter` is not held back.
+	 */
+	function stopWaitingForHint(): void {
+		if (pendingRef.current !== undefined) {
+			pendingRef.current.isHint = false;
+		}
+	}
+
+	/**
 	 * Closes for the user, so a keystroke that shows late does not open the list again.
 	 */
 	function dismiss(): void {
+		stopWaitingForHint();
+
 		if (pendingRef.current !== undefined) {
 			pendingRef.current.opensList = false;
 		}
@@ -176,6 +188,7 @@ const AutocompleteImpl = forwardRef<
 
 		if (isNewVisit) {
 			isFocusReportedRef.current = true;
+			stopWaitingForHint();
 			onFocus?.(event);
 		}
 	}
@@ -456,7 +469,8 @@ const AutocompleteImpl = forwardRef<
 		const next = syncCaret();
 
 		if (next === null) {
-			// Not `dismiss`: an edit that shows late brings its own caret.
+			// Not `dismiss`: a keystroke that shows late brings its own caret.
+			stopWaitingForHint();
 			close();
 		} else if (open && token !== null && next.start !== token.start) {
 			// Another token, with a text the user already had, so `Enter` must not pick over it.
@@ -482,6 +496,11 @@ const AutocompleteImpl = forwardRef<
 
 		if (reason !== 'none') {
 			reachedRowRef.current = row;
+
+			if (row !== undefined) {
+				stopWaitingForHint();
+			}
+
 			return;
 		}
 

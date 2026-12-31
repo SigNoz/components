@@ -371,4 +371,63 @@ describe('Autocomplete Enter while the parent has yet to show a hint', () => {
 		await userEvent.keyboard('{Enter}');
 		expect(onSubmit).toHaveBeenCalledOnce();
 	});
+
+	describe('after the parent refused the hint', () => {
+		function setupRefused() {
+			const onChange = vi.fn();
+			const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+			render(
+				<form onSubmit={onSubmit}>
+					<Autocomplete
+						aria-label="Metric"
+						value=""
+						items={[
+							{ type: 'hint', value: 'status', label: 'status', insertValue: 'status = ' },
+							{ type: 'item', value: 'ok', label: 'ok' },
+						]}
+						onChange={onChange}
+					/>
+					<button type="submit">Save</button>
+				</form>,
+			);
+
+			return { onChange, onSubmit };
+		}
+
+		it.each(['keyboard', 'pointer'])('picks the row the %s moves to', async (how) => {
+			const { onChange, onSubmit } = setupRefused();
+			await userEvent.click(field());
+			await userEvent.keyboard('{ArrowDown}{Enter}');
+			expect(onChange).toHaveBeenLastCalledWith('status = ');
+
+			if (how === 'keyboard') {
+				await userEvent.keyboard('{ArrowUp}');
+			} else {
+				await userEvent.hover(screen.getByRole('option', { name: 'ok' }));
+			}
+
+			await expect.poll(highlightedRow).toBe('ok');
+			await userEvent.keyboard('{Enter}');
+			expect(onChange).toHaveBeenLastCalledWith('ok');
+			expect(onSubmit).not.toHaveBeenCalled();
+		});
+
+		it('submits on the Enter after Escape closed the list', async () => {
+			const { onSubmit } = setupRefused();
+			await userEvent.click(field());
+			await userEvent.keyboard('{ArrowDown}{Enter}{Escape}{Enter}');
+
+			expect(onSubmit).toHaveBeenCalledOnce();
+		});
+
+		it('submits on Enter once the user left the field and came back', async () => {
+			const { onSubmit } = setupRefused();
+			await userEvent.click(field());
+			await userEvent.keyboard('{ArrowDown}{Enter}{Tab}');
+			await settle();
+			await userEvent.keyboard('{Shift>}{Tab}{/Shift}{Enter}');
+
+			expect(onSubmit).toHaveBeenCalledOnce();
+		});
+	});
 });
