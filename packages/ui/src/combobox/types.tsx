@@ -524,6 +524,9 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * `insertValue` of a hint changes nothing, and neither does any text over a selected row that
 		 * is `removeDisabled` without `multiple`.
 		 *
+		 * @note Without `multiple`, a selected value that `items` does not have takes the case of the
+		 * text: `foo` typed over `Foo` replaces it.
+		 *
 		 * @note Only the current `items` are matched. While `loading`, or before a server has answered
 		 * the query, text is added as typed even when a row for it was on its way.
 		 *
