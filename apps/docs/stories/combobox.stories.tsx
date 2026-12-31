@@ -1650,6 +1650,8 @@ export const ComboboxShowcase: Story = {
 			'[data-testid="trigger-single-line-chip-checkout-worker"]',
 		);
 
+		await expect(overflow).toBeInTheDocument();
+		await expect(firstChip).toBeInTheDocument();
 		await expect(overflow?.getBoundingClientRect().top).toBe(
 			firstChip?.getBoundingClientRect().top,
 		);
