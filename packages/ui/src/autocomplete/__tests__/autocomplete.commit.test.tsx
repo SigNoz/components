@@ -426,6 +426,52 @@ describe('Autocomplete onAfterChange', () => {
 		expect(onAfterChange).not.toHaveBeenCalled();
 	});
 
+	it('commits when the control that takes the focus unmounts the field', async () => {
+		const onAfterChange = vi.fn();
+
+		function InlineEditor() {
+			const [isEditing, setIsEditing] = useState(true);
+
+			return (
+				<>
+					{isEditing && (
+						<Autocomplete aria-label="Metric" items={METRICS} onAfterChange={onAfterChange} />
+					)}
+					<button type="button" onFocus={() => setIsEditing(false)}>
+						Next
+					</button>
+				</>
+			);
+		}
+
+		render(<InlineEditor />);
+
+		await browserUser.click(field());
+		await browserUser.keyboard('http{Tab}');
+
+		expect(screen.queryByRole('combobox')).toBeNull();
+		expect(onAfterChange).toHaveBeenCalledExactlyOnceWith('http');
+	});
+
+	it('commits nothing while the focus moves to a button in the popup', async () => {
+		const onAfterChange = vi.fn();
+		render(
+			<Autocomplete
+				aria-label="Metric"
+				items={[]}
+				noContent={<button type="button">Create a metric</button>}
+				onAfterChange={onAfterChange}
+			/>,
+		);
+
+		await browserUser.click(field());
+		await browserUser.keyboard('new');
+		await browserUser.click(await screen.findByRole('button', { name: 'Create a metric' }));
+		await nextTask();
+
+		expect(onAfterChange).not.toHaveBeenCalled();
+	});
+
 	it('keeps an edit pending while the window loses the focus and gets it back', async () => {
 		const onAfterChange = vi.fn();
 		render(<Autocomplete aria-label="Metric" items={METRICS} onAfterChange={onAfterChange} />);

@@ -106,6 +106,7 @@ const AutocompleteImpl = forwardRef<
 			commit();
 			onBlur?.(event);
 		},
+		commit,
 	);
 
 	// Adjusted while rendering, so turning `disabled` or `readOnly` off does not bring back a list

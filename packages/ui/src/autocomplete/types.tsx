@@ -138,7 +138,8 @@ export type AutocompleteProps = AutocompleteInputProps &
 		 * is the user's text. A late `value` has to be that exact text: one the parent rewrote, such
 		 * as trimmed, reads as set by the parent and is not reported. Rewrite it in `onChange` itself.
 		 *
-		 * @note Leaving the field calls it one task after the blur, once the focus has settled.
+		 * @note Moving to another control calls it on the blur itself. A press on the
+		 * page waits one task for the focus to settle.
 		 */
 		onAfterChange?: (value: string) => void;
 		/**

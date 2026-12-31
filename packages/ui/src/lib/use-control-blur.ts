@@ -2,6 +2,13 @@ import { type FocusEvent, type MutableRefObject, useEffect, useRef } from 'react
 import { containsNode } from './focus-leave.js';
 
 /**
+ * A guard only hands the focus on, maybe right back to the control.
+ */
+function isFocusGuard(target: EventTarget): boolean {
+	return target instanceof Element && target.hasAttribute('data-base-ui-focus-guard');
+}
+
+/**
  * The `onBlur` of a control that is a trigger plus a portalled popup, which fires once when the
  * focus has left the two of them, not each time it crosses from one to the other.
  *
@@ -27,6 +34,10 @@ import { containsNode } from './focus-leave.js';
  * outside both parts. React still bubbles its focus through the component tree, so `handleFocus`
  * on the parts records that the focus landed in the control, and the blur stays quiet.
  *
+ * `onLeave` is for what cannot wait that task, since the control may unmount before it, as when the
+ * focus of the next control closes an inline editor. It runs on the blur itself, and only when the
+ * browser says that the focus goes to an element outside both parts. `onBlur` still follows.
+ *
  * `handleBlur` goes on the element that wraps the trigger and on the popup, `rootRef` on that
  * wrapper, or on the trigger itself for a control with no wrapper, and `popupRef` on the popup.
  * `handleFocus` goes next to `handleBlur`, for a popup that opens popups of its own.
@@ -36,6 +47,7 @@ import { containsNode } from './focus-leave.js';
  */
 export function useControlBlur<Root extends HTMLElement = HTMLDivElement>(
 	onBlur: ((event: FocusEvent<HTMLElement>) => void) | undefined,
+	onLeave?: () => void,
 ): {
 	rootRef: MutableRefObject<Root | null>;
 	popupRef: MutableRefObject<HTMLDivElement | null>;
@@ -75,6 +87,10 @@ export function useControlBlur<Root extends HTMLElement = HTMLDivElement>(
 		if (isInside(event.relatedTarget)) {
 			closedByPressRef.current = false;
 			return;
+		}
+
+		if (event.relatedTarget !== null && !isFocusGuard(event.relatedTarget)) {
+			onLeave?.();
 		}
 
 		const root = rootRef.current ?? event.currentTarget;
