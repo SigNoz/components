@@ -624,4 +624,20 @@ describe('Popover with open', () => {
 
 		await waitForOpen();
 	});
+
+	it('asks for nothing while a ForceOpenProvider holds a closed one open', async () => {
+		const onClose = vi.fn();
+		render(
+			<ForceOpenProvider>
+				<TimeRange onClose={onClose} />
+			</ForceOpenProvider>,
+		);
+		await waitForOpen();
+
+		await browserUser.keyboard('{Escape}');
+		await browserUser.click(screen.getByRole('button', { name: 'Elsewhere' }));
+		await settle();
+
+		expect(onClose).not.toHaveBeenCalled();
+	});
 });

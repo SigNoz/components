@@ -149,6 +149,8 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 						// closed whatever `onClose` decides.
 						eventDetails.cancel();
 						if (
+							// A `ForceOpenProvider` shows a popover that is closed for its owner.
+							open &&
 							!nextOpen &&
 							// `usePopoverFocusOut` reports the focus.
 							(eventDetails.reason === 'escape-key' || eventDetails.reason === 'outside-press') &&
