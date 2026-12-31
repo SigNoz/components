@@ -199,13 +199,19 @@ describe('Combobox checkboxPosition', () => {
 	it('lines every label up, the rows without a checkbox included', async () => {
 		render(<Combobox {...BASE} items={SERVICES} checkboxPosition="start" allowCreate />);
 		await openCombobox('Services');
+		// In the hint and in `checkout`, so both stay next to the create row.
+		await userEvent.keyboard('e');
 
-		const slot = required(screen.getByTestId('cb-hint-team').firstElementChild);
 		const control = required(screen.getByTestId('cb-item-checkout').firstElementChild);
 
 		expect(getComputedStyle(control).inlineSize).toBe('16px');
-		expect(getComputedStyle(slot).inlineSize).toBe('16px');
-		expect(getComputedStyle(slot).flexShrink).toBe(getComputedStyle(control).flexShrink);
+
+		for (const testId of ['cb-hint-team', 'cb-create']) {
+			const slot = required(screen.getByTestId(testId).firstElementChild);
+
+			expect(getComputedStyle(slot).inlineSize).toBe('16px');
+			expect(getComputedStyle(slot).flexShrink).toBe(getComputedStyle(control).flexShrink);
+		}
 	});
 
 	it('renders the same rows when virtualized', async () => {
