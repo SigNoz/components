@@ -201,6 +201,8 @@ type DatePickerBaseProps<TDate> = Omit<AriaAttributes, DatePickerWrittenAria> & 
 	 *
 	 * @note Only with `showTime`.
 	 *
+	 * @note Read when the popup opens. A change while it is open counts from the next open.
+	 *
 	 * @note `'now'` commits the first of the two in the hour that repeats when daylight saving ends.
 	 * With `showTimezone` it is the time in the selected zone, and it follows a zone change until the
 	 * user edits the time. The picked day stays where it is.

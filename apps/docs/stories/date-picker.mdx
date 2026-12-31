@@ -118,7 +118,8 @@ fit, and a tooltip shows the full text only while it is cut off.
 picking a day moves the draft and keeps the popup open, and `Apply` calls `onChange` once with both.
 The row starts at the time of `value`. When the field is empty it starts at `defaultTime`, or at
 `00:00:00` without it. `defaultTime="now"` is the time when the popup opens, and an object such as
-`{ hours: 9, minutes: 0, seconds: 0 }` is a fixed time.
+`{ hours: 9, minutes: 0, seconds: 0 }` is a fixed time. A `defaultTime` that changes while the popup is
+open counts from the next open.
 
 ```tsx
 <DatePicker

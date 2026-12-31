@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDatePicker, DatePicker, DatePickerField } from '../index.js';
 import {
@@ -109,6 +109,43 @@ describe('DatePicker defaultTime', () => {
 			await openDatePicker();
 
 			expect(readTimeRow()).toBe('09:30:15');
+		});
+
+		it('stays as it was when the popup opened, and the next open reads the new one', async () => {
+			const onChange = vi.fn();
+			const picker = (minutes: number): ReactElement => (
+				<DatePicker
+					placeholder="Select date"
+					aria-label="Expiry"
+					showTime
+					defaultTime={{ hours: 11, minutes, seconds: 0 }}
+					onChange={onChange}
+					testId="dp"
+				/>
+			);
+			const { rerender } = render(picker(41));
+			rerender(picker(42));
+			await openDatePicker();
+			await userEvent.click(dayButton(NOV_15));
+
+			rerender(picker(45));
+
+			expect(readTimeRow()).toBe('11:42:00');
+
+			await userEvent.keyboard('{Escape}');
+			await expectClosed();
+			await openWithKeyboard();
+
+			expect(readTimeRow()).toBe('11:45:00');
+
+			await userEvent.click(dayButton(NOV_15));
+			rerender(picker(50));
+			await apply();
+
+			expect(onChange).toHaveBeenCalledTimes(1);
+			expect(onChange).toHaveBeenCalledWith(new Date(2026, 10, 15, 11, 45, 0), {
+				timezone: undefined,
+			});
 		});
 
 		it('is ignored by a field with a value', async () => {

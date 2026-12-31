@@ -112,9 +112,10 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 		const isInert = disabled || readOnly;
 		const forcedOpen = useForceOpen();
 		const [openState, setOpenState] = useState(false);
-		// Read again on each open, so a page left open for hours marks the right day as today and
-		// offers the current time.
-		const [now, setNow] = useState(() => new Date());
+		// Read again on each open, so a page left open for hours marks the right day as today. The
+		// starting time is held with it: a `defaultTime` that changes with a render of the parent does
+		// not move the time under the user.
+		const [opening, setOpening] = useState(() => ({ now: new Date(), defaultTime }));
 		const open = (forcedOpen || openState) && !isInert;
 		// What the popup edits with `showTime` until `Apply`. `null` while nothing was edited, so the
 		// popup shows the committed value.
@@ -149,9 +150,10 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 		const minDay = readDay(minDate);
 		const maxDay = readDay(maxDate);
 		const nowWallClock =
-			readWallClock(adapter, adapter.fromDate(now, undefined), popupTimezone) ?? now;
+			readWallClock(adapter, adapter.fromDate(opening.now, undefined), popupTimezone) ??
+			opening.now;
 		const today = startOfDay(nowWallClock);
-		const time = draft.time ?? readDefaultTime(defaultTime, nowWallClock);
+		const time = draft.time ?? readDefaultTime(opening.defaultTime, nowWallClock);
 
 		const isUnavailable = (day: Date): boolean => {
 			if (minDay !== undefined && compareDays(day, minDay) < 0) {
@@ -166,6 +168,11 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 		};
 
 		const startDay = clampDay(draft.day ?? today, minDay, maxDay);
+
+		function openPopup(): void {
+			setOpening({ now: readNow(), defaultTime });
+			setOpenState(true);
+		}
 
 		function close(): void {
 			// Back on the trigger before the popup unmounts. Otherwise the focused day is removed with
@@ -195,8 +202,7 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 			trackOpenChange(nextOpen, eventDetails.reason);
 
 			if (nextOpen) {
-				setNow(readNow());
-				setOpenState(true);
+				openPopup();
 			} else {
 				close();
 			}
@@ -249,8 +255,7 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 
 			if (event.key === 'ArrowDown' && !open) {
 				event.preventDefault();
-				setNow(readNow());
-				setOpenState(true);
+				openPopup();
 				return;
 			}
 
