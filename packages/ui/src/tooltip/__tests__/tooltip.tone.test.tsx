@@ -299,4 +299,37 @@ describe('TooltipTone', () => {
 		expect(tooltip.querySelector('[data-slot="tooltip-divider"]')).toBeNull();
 		expect(colours(tooltip)).toEqual(NEUTRAL);
 	});
+
+	it.each([
+		{
+			label: 'a TooltipTone',
+			title: (
+				<TooltipTone tone="danger">
+					Ask an <strong>admin</strong>
+				</TooltipTone>
+			),
+		},
+		{
+			label: 'a fragment',
+			title: (
+				<>
+					Ask an <strong>admin</strong>
+				</>
+			),
+		},
+	])('keeps a sentence of text and elements in $label on one line of a stack', ({ title }) => {
+		render(
+			<Tooltip title="Removes every rule">
+				<Tooltip title={title}>
+					<button type="button">Hover</button>
+				</Tooltip>
+			</Tooltip>,
+			{ wrapper: ForceOpenProvider },
+		);
+
+		const emphasis = screen.getByText('admin');
+		const text = document.createRange();
+		text.selectNodeContents(emphasis.previousSibling as Node);
+		expect(emphasis.getBoundingClientRect().top).toBeCloseTo(text.getBoundingClientRect().top, 0);
+	});
 });
