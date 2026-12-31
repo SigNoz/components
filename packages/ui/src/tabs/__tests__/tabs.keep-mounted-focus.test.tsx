@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -85,6 +85,71 @@ describe('Tabs keepMounted focus', () => {
 		);
 
 		screen.getByRole('button', { name: 'Next' }).focus();
+		await user.keyboard('{Enter}');
+		await settleFocus();
+
+		expect(screen.getByRole('tab', { name: 'Second' })).toHaveFocus();
+	});
+
+	it('leaves the focus alone when the focused button was removed before the tab changed', async () => {
+		function Notice(): ReactElement {
+			const [open, setOpen] = useState(true);
+
+			return (
+				<>
+					{open && (
+						<button type="button" onClick={() => setOpen(false)}>
+							Dismiss
+						</button>
+					)}
+					<input aria-label="Name" />
+				</>
+			);
+		}
+
+		const user = userEvent.setup();
+		render(<Wizard first={() => <Notice />} />);
+
+		screen.getByRole('button', { name: 'Dismiss' }).focus();
+		await user.keyboard('{Enter}');
+		await waitFor(() => expect(document.body).toHaveFocus());
+
+		// A DOM click, because `userEvent.click` focuses the tab.
+		act(() => screen.getByRole('tab', { name: 'Second' }).click());
+		await settleFocus();
+
+		expect(document.body).toHaveFocus();
+	});
+
+	it('still moves focus after another part of the panel was removed', async () => {
+		const user = userEvent.setup();
+
+		function Hint(): ReactElement | null {
+			const [open, setOpen] = useState(true);
+
+			return open ? (
+				<button type="button" onClick={() => setOpen(false)}>
+					Hide hint
+				</button>
+			) : null;
+		}
+
+		render(
+			<Wizard
+				first={(goNext) => (
+					<>
+						<Hint />
+						<NextButton onClick={goNext} />
+					</>
+				)}
+			/>,
+		);
+
+		screen.getByRole('button', { name: 'Next' }).focus();
+		act(() => screen.getByRole('button', { name: 'Hide hint' }).click());
+		await waitFor(() =>
+			expect(screen.queryByRole('button', { name: 'Hide hint' })).not.toBeInTheDocument(),
+		);
 		await user.keyboard('{Enter}');
 		await settleFocus();
 
