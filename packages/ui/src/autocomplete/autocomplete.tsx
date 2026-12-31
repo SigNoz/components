@@ -191,7 +191,12 @@ const AutocompleteImpl = forwardRef<
 		commit,
 	);
 
-	const { handleInputTab, handlePopupKeyDown } = usePopupTabOrder({ inputRef, popupRef });
+	const { handleInputTab, handlePopupKeyDown } = usePopupTabOrder({
+		inputRef,
+		popupRef,
+		// The focused button is what `Enter` acts on now, so no row may look picked next to it.
+		onEnterPopup: dropHighlight,
+	});
 
 	// Adjusted while rendering, so turning `disabled` or `readOnly` off does not bring back a list
 	// that was open when it turned on.
@@ -235,6 +240,15 @@ const AutocompleteImpl = forwardRef<
 			inputRef.current?.focus();
 		}
 	}, [open]);
+
+	/**
+	 * Until the next keystroke, or `autoHighlight` would mark the first row instead.
+	 */
+	function dropHighlight(): void {
+		reachedRowRef.current = undefined;
+		setIsTyping(false);
+		setIsDroppingHighlight(true);
+	}
 
 	function changeText(next: string): void {
 		edit(next, () => {
@@ -447,9 +461,7 @@ const AutocompleteImpl = forwardRef<
 			close();
 		} else if (open && token !== null && next.start !== token.start) {
 			// Another token, with a text the user already had, so `Enter` must not pick over it.
-			reachedRowRef.current = undefined;
-			setIsTyping(false);
-			setIsDroppingHighlight(true);
+			dropHighlight();
 		}
 	}
 

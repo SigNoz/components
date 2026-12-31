@@ -23,9 +23,14 @@ function isTabbable(element: HTMLElement): boolean {
 export function usePopupTabOrder({
 	inputRef,
 	popupRef,
+	onEnterPopup,
 }: {
 	inputRef: MutableRefObject<HTMLInputElement | null>;
 	popupRef: MutableRefObject<HTMLDivElement | null>;
+	/**
+	 * Runs when `Tab` took the focus from the input into the popup.
+	 */
+	onEnterPopup: () => void;
 }): {
 	/**
 	 * For a `Tab` in the input while the popup is open.
@@ -62,6 +67,7 @@ export function usePopupTabOrder({
 		}
 
 		event.preventDefault();
+		onEnterPopup();
 	}
 
 	function handlePopupKeyDown(event: KeyboardEvent<HTMLElement>): void {

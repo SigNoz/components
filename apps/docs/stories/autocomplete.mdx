@@ -320,8 +320,9 @@ rules. On a plain `Autocomplete`, `required` is the native one and blocks the su
 - `Enter` with Ctrl, Cmd, Shift or Alt never picks, so a run-query shortcut gets the typed text.
 - `Escape` closes the list. Inside a `Dialog`, the next one closes the dialog.
 - `Tab` closes the list, commits the text and moves on. When the popup has a retry button or a footer
-  action, it goes there first, with nothing committed on the way. `Shift+Tab` comes back. The field
-  and its popup count as one for `onFocus` and `onBlur`. A button inside a row is not reached.
+  action, it goes there first, with nothing committed on the way and no row left highlighted.
+  `Shift+Tab` comes back. The field and its popup count as one for `onFocus` and `onBlur`. A button
+  inside a row is not reached.
 - `Home` and `End` move the caret.
 
 Focus alone does not open the list, so tabbing through a form covers nothing.

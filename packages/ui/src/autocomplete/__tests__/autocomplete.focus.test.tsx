@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { Dialog } from '../../dialog/index.js';
 import { Autocomplete, type AutocompleteItemType, type AutocompleteProps } from '../index.js';
-import { expectClosed, field, METRICS } from './autocomplete.test-utils.js';
+import { expectClosed, field, highlightedRow, METRICS } from './autocomplete.test-utils.js';
 
 // Real keys throughout: where `Tab` goes from the edge of the page is up to the browser.
 
@@ -236,6 +236,25 @@ describe('Autocomplete focus', () => {
 		expect(field()).toHaveFocus();
 		await userEvent.keyboard('{Tab}{Tab}');
 		expect(button('After')).toHaveFocus();
+	});
+
+	it('leaves one row marked at a time when Tab goes to the footer action', async () => {
+		const onClick = vi.fn();
+		render(<Metric autoHighlight footerAction={{ label: 'All', onClick }} />);
+		await userEvent.click(field());
+		await userEvent.keyboard('http{ArrowDown}');
+		expect(highlightedRow()).toBe('http.server.requests');
+
+		await userEvent.keyboard('{Tab}');
+		expect(button('All')).toHaveFocus();
+		expect(highlightedRow()).toBeNull();
+		for (const row of screen.getAllByRole('option')) {
+			expect(row).toHaveAttribute('aria-selected', 'false');
+		}
+
+		await userEvent.keyboard('{Enter}');
+		expect(onClick).toHaveBeenCalledOnce();
+		expect(field()).toHaveValue('http');
 	});
 
 	it('reports the next focus after the field was disabled with the focus in it', async () => {
