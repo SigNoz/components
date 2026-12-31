@@ -76,6 +76,9 @@ type PaginationSharedProps = AriaAttributes & {
 	 *
 	 * @note A new page size calls it once with `1` and the new size, after `onPageSizeChange`. A
 	 * consumer that stores or reports the two together needs only this callback.
+	 *
+	 * @note After the user picks a page size, an out-of-range page is not corrected until `pageSize`
+	 * has the new size, the user picks a page, or 10 seconds pass.
 	 */
 	onPageChange?: (page: number, pageSize: number) => void;
 	/**
