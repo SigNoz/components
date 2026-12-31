@@ -1116,6 +1116,20 @@ describe('Combobox onAfterChange', () => {
 
 			expect(screen.getByTestId('tags-chip-u_42')).toHaveTextContent('u_42');
 		});
+
+		it('keeps the label of a value unticked in the popup while `value` still holds it', async () => {
+			const onAfterChange = vi.fn();
+			const { rerender } = render(people({ value: ['u_7'], items: PEOPLE, onAfterChange }));
+
+			await openCombobox();
+			await pick('Jane');
+			rerender(people({ value: ['u_7'], items: PEOPLE.slice(1), onAfterChange }));
+			await userEvent.keyboard('{Escape}');
+			await waitForClosed();
+
+			expect(onAfterChange.mock.calls).toEqual([[[]]]);
+			expect(screen.getByTestId('tags-chip-u_7')).toHaveTextContent('Jane');
+		});
 	});
 
 	it('works through ComboboxField', async () => {

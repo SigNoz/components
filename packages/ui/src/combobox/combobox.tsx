@@ -170,7 +170,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
 		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
-		const options = useKnownOptions(itemOptions, selectedValues, awaitedValues, !filter);
+		// The closed field shows `value` again when it did not take the picks, so its rows stay known too.
+		const options = useKnownOptions(
+			itemOptions,
+			selectedValues,
+			[...selection.selectedValues, ...awaitedValues],
+			!filter,
+		);
 		// A selected value whose row is `removeDisabled` stays selected: the chips, the clear button,
 		// `Delete` and the popup all leave it in place.
 		const locked = lockedValues(selectedValues, options);
