@@ -438,7 +438,7 @@ describe('Popover and Escape in the element it hangs from', () => {
 		render(<LinksWithDialog />);
 		await browserUser.click(screen.getByRole('button', { name: 'Open' }));
 		await browserUser.click(await screen.findByRole('button', { name: 'Add' }));
-		await screen.findByRole('dialog', { name: 'Add link' });
+		await waitFor(() => expect(screen.getByRole('dialog', { name: 'Add link' })).toBeVisible());
 		await openSuggestions();
 
 		await browserUser.keyboard('{Escape}');
