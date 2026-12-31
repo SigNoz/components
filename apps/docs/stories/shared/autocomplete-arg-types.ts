@@ -32,8 +32,8 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 	value: {
 		control: false,
 		description:
-			'The text in the field, listed or not. `undefined` on the first render leaves the field uncontrolled.',
-		table: { category: 'Behavior', type: { summary: 'string' } },
+			'The text in the field, listed or not. `undefined` on the first render leaves the field uncontrolled. `null` is an empty field, only with `nullable`.',
+		table: { category: 'Behavior', type: { summary: 'string | null' } },
 	},
 	defaultValue: {
 		control: 'text',
@@ -79,7 +79,7 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 	required: {
 		control: 'boolean',
 		description:
-			'The owning form cannot be submitted while the field is empty. Inside a `Field`, its `required` supplies the default.',
+			'The native check: the browser does not submit the owning form while the field is empty. The `required` of a surrounding `Field` sets only `aria-required`, so for the native check set it here too.',
 		table: {
 			category: 'Behavior',
 			type: { summary: 'boolean' },
@@ -88,14 +88,15 @@ export const autocompleteArgTypes: Meta<typeof Autocomplete>['argTypes'] = {
 	},
 	onChange: {
 		control: false,
-		description: 'Called with the whole text on every change: a keystroke, a paste, a picked row.',
-		table: { category: 'Events', type: { summary: '(value: string) => void' } },
+		description:
+			"Called with the whole text on every change: a keystroke, a paste, a picked row. An empty field is `''`, or `null` with `nullable`.",
+		table: { category: 'Events', type: { summary: '(value: string | null) => void' } },
 	},
 	onAfterChange: {
 		control: false,
 		description:
-			'Called with the text once the user is done with it: a picked row, `Enter`, or leaving the field. Only when the user changed it since the last call. A `value` that follows `onChange` late has to be the exact text it got.',
-		table: { category: 'Events', type: { summary: '(value: string) => void' } },
+			"Called with the text once the user is done with it: a picked row, `Enter`, or leaving the field. Only when the user changed it since the last call. A `value` that follows `onChange` late has to be the exact text it got. An empty field is `''`, or `null` with `nullable`.",
+		table: { category: 'Events', type: { summary: '(value: string | null) => void' } },
 	},
 	onKeyDown: {
 		control: false,
