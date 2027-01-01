@@ -4,15 +4,15 @@ import { useIsLabelTruncated } from '../../lib/useIsLabelTruncated.js';
 import { hasRenderableContent, partTestId } from '../../lib/utils.js';
 import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
 import styles from '../autocomplete.module.scss';
-import { AUTOCOMPLETE_EMPTY_LABEL } from '../constants.js';
-import type { AutocompleteOptionItemType } from '../types.js';
+import { AUTOCOMPLETE_EMPTY_LABEL, AutocompleteItemKind } from '../constants.js';
+import type { AutocompleteGroupChildType } from '../types.js';
 import { registerAgain } from '../utils.js';
 
 /**
  * @access private
  */
 export type AutocompleteRowProps = {
-	item: AutocompleteOptionItemType;
+	item: AutocompleteGroupChildType;
 	isDroppingHighlight: boolean;
 	autocompleteTestId: string | undefined;
 };
@@ -25,8 +25,11 @@ export function AutocompleteRow({
 	isDroppingHighlight,
 	autocompleteTestId,
 }: AutocompleteRowProps): ReactNode {
-	const { value, prefix, suffix } = item;
-	const testId = item.testId ?? partTestId(autocompleteTestId, `item-${value}`);
+	const { value, prefix } = item;
+	const isHint = item.type === AutocompleteItemKind.Hint;
+	const suffix = isHint ? undefined : item.suffix;
+	const testId =
+		item.testId ?? partTestId(autocompleteTestId, `${isHint ? 'hint' : 'item'}-${value}`);
 	const isLabelEmpty = !hasRenderableContent(item.label);
 	const label = isLabelEmpty ? AUTOCOMPLETE_EMPTY_LABEL : item.label;
 	const [isLabelTruncated, labelRef] = useIsLabelTruncated(true);
@@ -53,6 +56,7 @@ export function AutocompleteRow({
 			aria-labelledby={labelId}
 			aria-describedby={suffix === undefined ? undefined : suffixId}
 			data-slot="autocomplete-item"
+			data-kind={isHint ? 'hint' : undefined}
 			className={styles['autocomplete__item']}
 			{...(testId === undefined ? {} : { 'data-testid': testId })}
 		>

@@ -12,6 +12,14 @@
  * | `--autocomplete-empty-letter-spacing` | `var(--paragraph-base-400-letter-spacing)` |
  * | `--autocomplete-empty-line-height` | `var(--paragraph-base-400-line-height)` |
  * | `--autocomplete-empty-text-transform` | `var(--paragraph-base-400-text-transform)` |
+ * | `--autocomplete-footer-border-color` | `var(--l2-border)` |
+ * | `--autocomplete-footer-border-style` | `solid` |
+ * | `--autocomplete-footer-border-width` | `1px` |
+ * | `--autocomplete-footer-display` | `flex` |
+ * | `--autocomplete-footer-flex-direction` | `column` |
+ * | `--autocomplete-footer-flex-shrink` | `0` |
+ * | `--autocomplete-footer-margin-block-start` | `0` |
+ * | `--autocomplete-footer-padding-block-start` | `0` |
  * | `--autocomplete-group-display` | `flex` |
  * | `--autocomplete-group-flex-direction` | `column` |
  * | `--autocomplete-group-label-align-items` | `center` |
@@ -70,6 +78,31 @@
  * | `--autocomplete-list-display` | `flex` |
  * | `--autocomplete-list-flex-direction` | `column` |
  * | `--autocomplete-list-focus-visible-outline` | `none` |
+ * | `--autocomplete-load-error-align-items` | `flex-start` |
+ * | `--autocomplete-load-error-border-color` | `var(--autocomplete-internal-footer-border)` |
+ * | `--autocomplete-load-error-border-style` | `solid` |
+ * | `--autocomplete-load-error-border-width` | `1px` |
+ * | `--autocomplete-load-error-color` | `var(--field-danger-message)` |
+ * | `--autocomplete-load-error-display` | `flex` |
+ * | `--autocomplete-load-error-flex-shrink` | `0` |
+ * | `--autocomplete-load-error-font-family` | `var(--paragraph-small-400-font-family)` |
+ * | `--autocomplete-load-error-font-size` | `var(--paragraph-small-400-font-size)` |
+ * | `--autocomplete-load-error-font-weight` | `var(--paragraph-small-400-font-weight)` |
+ * | `--autocomplete-load-error-gap` | `var(--spacing-4)` |
+ * | `--autocomplete-load-error-icon-color` | `var(--field-danger-message)` |
+ * | `--autocomplete-load-error-icon-display` | `inline-flex` |
+ * | `--autocomplete-load-error-icon-flex-shrink` | `0` |
+ * | `--autocomplete-load-error-icon-offset` | `var(--spacing-1)` |
+ * | `--autocomplete-load-error-icon-size` | `14px` |
+ * | `--autocomplete-load-error-letter-spacing` | `var(--paragraph-small-400-letter-spacing)` |
+ * | `--autocomplete-load-error-line-height` | `var(--paragraph-small-400-line-height)` |
+ * | `--autocomplete-load-error-list-empty-border-width` | `0` |
+ * | `--autocomplete-load-error-message-flex-grow` | `1` |
+ * | `--autocomplete-load-error-message-min-inline-size` | `0` |
+ * | `--autocomplete-load-error-message-overflow-wrap` | `anywhere` |
+ * | `--autocomplete-load-error-padding` | `var(--spacing-4) var(--spacing-6)` |
+ * | `--autocomplete-load-error-retry-block-size` | `var(--paragraph-small-400-line-height)` |
+ * | `--autocomplete-load-error-text-transform` | `var(--paragraph-small-400-text-transform)` |
  * | `--autocomplete-loading-align-items` | `center` |
  * | `--autocomplete-loading-color` | `var(--l1-foreground)` |
  * | `--autocomplete-loading-display` | `flex` |
@@ -128,9 +161,13 @@ export { AUTOCOMPLETE_EMPTY_LABEL, AutocompleteItemKind } from './constants.js';
 export { AutocompleteField } from './presets/autocomplete-field.js';
 export type {
 	AutocompleteFieldProps,
+	AutocompleteFooterActionType,
+	AutocompleteGroupChildType,
 	AutocompleteGroupItemType,
+	AutocompleteHintItemType,
 	AutocompleteItemKindType,
 	AutocompleteItemType,
+	AutocompleteLoadErrorType,
 	AutocompleteOptionItemType,
 	AutocompleteProps,
 	AutocompleteTokenType,

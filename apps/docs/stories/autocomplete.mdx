@@ -53,6 +53,7 @@ the same name. The `placeholder` is not a label.
 | `type`  | What it is                                                                         |
 | ------- | ---------------------------------------------------------------------------------- |
 | `item`  | A suggestion. `value` is the text the field takes, `label` is what the user reads. |
+| `hint`  | The start of a value. Writes its `insertValue` and keeps the list open.            |
 | `group` | A heading and the rows under it. It disappears when none of its rows match.        |
 
 A row takes a `prefix` for an icon and a `suffix` for a detail, such as the type of the value. A
@@ -151,7 +152,30 @@ choose.
 
 With no row to list the popup stays closed, since text that matches nothing is still valid. Unlike
 on `Combobox`, `noContent` has no default text. Set it when there is something to say, such as how
-to name a new value. `status="danger"` says that the text itself is wrong.
+to name a new value. A request that failed goes in `loadError`. `status="danger"` says that the text
+itself is wrong.
+
+## When the rows fail to load
+
+`loadError` keeps the rows that did load and offers a retry. The text is not affected: the user can
+still type and commit any value while the error shows.
+
+```tsx
+<Autocomplete
+	aria-label="Metric name"
+	items={metrics}
+	filter={false}
+	loading={isFetching}
+	loadError={error ? { message: 'Could not load the metrics.', onRetry: refetch } : undefined}
+	value={name}
+	onChange={setName}
+/>
+```
+
+The error is a line pinned under the list, and a screen reader hears it once. Pressing "Retry" keeps
+the popup and the text, and gives the focus back to the field. The line hides while `loading` is
+true, so a second failure is announced again. Leave `onRetry` out for an error that trying again
+cannot fix. With no rows it takes the place of `noContent`.
 
 ## Completing a part of the text
 
@@ -198,6 +222,54 @@ not a pick, so validate the length on your side.
 
 `getToken` runs while rendering: keep it pure and cheap, and never let it throw. Offsets that are not a
 range of the text, such as the `-1` of `lastIndexOf`, count as `null`.
+
+## Building a value in steps
+
+A `hint` row writes the start of a value and keeps the list open for the rest. The caret goes to the
+end of the text, and the list shows the rows for it.
+
+```tsx
+<Autocomplete
+	aria-label="Filter"
+	autoHighlight
+	items={[
+		{ type: 'hint', value: 'status', label: 'http.status', insertValue: 'http.status = ' },
+		{ type: 'item', value: 'http.status = 200', label: '200' },
+		{ type: 'item', value: 'http.status = 500', label: '500' },
+	]}
+	value={text}
+	onChange={setText}
+	onAfterChange={addFilter}
+/>
+```
+
+A hint does not commit. `onAfterChange` waits for an `item`, `Enter`, or for the user to leave the
+field, so it can get an unfinished text such as `http.status = `. Check it there.
+
+The built-in filter hides the hints once the text starts with the `insertValue` of one of them, case
+and accent insensitive. With more than two steps, compute `items` from the text and set
+`filter={false}`. When no row follows, the list closes until there is one. With `getToken`, a hint
+replaces the token only.
+
+For chips, draw them next to a field with `variant="unstyled"` and `noFocusRing`, set the text back
+to `''` in `onAfterChange`, and remove the last chip on `Backspace` in an empty field.
+
+## Footer action
+
+`footerAction` pins a row under the list for an action that is not a value, such as listing every
+field. It stays put while the rows scroll, `Tab` from the field reaches it, and the popup closes
+after its `onClick`.
+
+```tsx
+<Autocomplete
+	aria-label="Metric name"
+	items={metrics}
+	footerAction={{ label: 'Browse all metrics', prefix: <Search />, onClick: openMetrics }}
+/>
+```
+
+It also shows under the loading row, `noContent` and `loadError`. It does not open the popup on its
+own: with nothing else to show, the popup stays closed.
 
 ## Picking with Enter
 
@@ -247,7 +319,10 @@ rules. On a plain `Autocomplete`, `required` is the native one and blocks the su
   the list, commits the text and lets the form submit.
 - `Enter` with Ctrl, Cmd, Shift or Alt never picks, so a run-query shortcut gets the typed text.
 - `Escape` closes the list. Inside a `Dialog`, the next one closes the dialog.
-- `Tab` closes the list, commits the text and moves on.
+- `Tab` closes the list, commits the text and moves on. When the popup has a retry button or a footer
+  action, it goes there first, with nothing committed on the way and no row left highlighted.
+  `Shift+Tab` comes back. The field and its popup count as one for `onFocus` and `onBlur`. A button
+  inside a row is not reached.
 - `Home` and `End` move the caret.
 
 Focus alone does not open the list, so tabbing through a form covers nothing.
@@ -280,21 +355,25 @@ import { ForceOpenProvider } from '@signozhq/ui/testing';
 
 `testId` becomes `data-testid` on the frame, and it names everything under it:
 
-| Element           | `data-testid`                    |
-| ----------------- | -------------------------------- |
-| the `<input>`     | `` `${testId}-field` ``          |
-| field prefix      | `` `${testId}-prefix` ``         |
-| field suffix      | `` `${testId}-suffix` ``         |
-| field status icon | `` `${testId}-status` ``         |
-| row               | `` `${testId}-item-${value}` ``  |
-| row prefix        | `` `${rowTestId}-prefix` ``      |
-| row suffix        | `` `${rowTestId}-suffix` ``      |
-| group             | `` `${testId}-group-${value}` `` |
-| loading row       | `` `${testId}-loading` ``        |
-| `noContent` row   | `` `${testId}-empty` ``          |
+| Element           | `data-testid`                      |
+| ----------------- | ---------------------------------- |
+| the `<input>`     | `` `${testId}-field` ``            |
+| field prefix      | `` `${testId}-prefix` ``           |
+| field suffix      | `` `${testId}-suffix` ``           |
+| field status icon | `` `${testId}-status` ``           |
+| row               | `` `${testId}-item-${value}` ``    |
+| hint row          | `` `${testId}-hint-${value}` ``    |
+| row prefix        | `` `${rowTestId}-prefix` ``        |
+| row suffix        | `` `${rowTestId}-suffix` ``        |
+| group             | `` `${testId}-group-${value}` ``   |
+| loading row       | `` `${testId}-loading` ``          |
+| `noContent` row   | `` `${testId}-empty` ``            |
+| `loadError` line  | `` `${testId}-load-error` ``       |
+| retry button      | `` `${testId}-load-error-retry` `` |
+| footer action     | `` `${testId}-footer-action` ``    |
 
-`rowTestId` is the row's own `testId` or the generated one. A row or a group with its own `testId`
-keeps it. The popup parts render only while it is open.
+`rowTestId` is the row's own `testId` or the generated one. A row, a group or a footer action with
+its own `testId` keeps it. The popup parts render only while it is open.
 
 `AutocompleteField` adds its own parts under the same name, and its root gets none:
 

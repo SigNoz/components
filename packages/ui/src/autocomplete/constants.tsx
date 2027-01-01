@@ -3,6 +3,7 @@
  */
 export const AutocompleteItemKind = {
 	Item: 'item',
+	Hint: 'hint',
 	Group: 'group',
 } as const;
 
@@ -17,6 +18,11 @@ export const AUTOCOMPLETE_EMPTY_LABEL = '<No label>';
  * @access private
  */
 export const AUTOCOMPLETE_LOADING_LABEL = 'Loading suggestions';
+
+/**
+ * @access private
+ */
+export const AUTOCOMPLETE_RETRY_LABEL = 'Retry';
 
 /**
  * The gap between the field and the popup, in pixels.

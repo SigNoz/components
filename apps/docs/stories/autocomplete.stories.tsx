@@ -1,10 +1,12 @@
 import { ChartLine, Search } from '@signozhq/icons';
 import {
 	Autocomplete,
+	type AutocompleteHintItemType,
 	type AutocompleteItemType,
 	type AutocompleteOptionItemType,
 	type AutocompleteProps,
 	type AutocompleteTokenType,
+	Badge,
 	Dialog,
 	Typography,
 } from '@signozhq/ui';
@@ -92,6 +94,26 @@ const TYPED_METRICS = [
 	metric('checkout.orders', { prefix: <ChartLine />, suffix: <MetricType>Sum</MetricType> }),
 	metric('payments.retries', { prefix: <ChartLine />, suffix: <MetricType>Gauge</MetricType> }),
 ];
+
+const FIELD_HINTS: AutocompleteHintItemType[] = [
+	{ type: 'hint', value: 'service', label: 'service.name', insertValue: 'service.name = ' },
+	{
+		type: 'hint',
+		value: 'status',
+		label: 'http.status',
+		insertValue: 'http.status = ',
+		prefix: <Search />,
+	},
+];
+
+const FILTER_ROWS: AutocompleteItemType[] = [
+	...FIELD_HINTS,
+	metric('http.status = 200', { label: '200' }),
+	metric('http.status = 500', { label: '500' }),
+];
+
+const BROWSE_ACTION = { label: 'Browse all metrics', prefix: <Search />, onClick: fn() };
+const LOAD_ERROR = { message: 'Could not load the metrics.', onRetry: fn() };
 
 /**
  * The playground the Controls table drives.
@@ -318,6 +340,71 @@ const TOKEN_CELLS: Cell[] = [
 	},
 ];
 
+const STEP_CELLS: Cell[] = [
+	{
+		id: 'step-hints',
+		title: 'Hints',
+		note: 'Each writes the start of a value and keeps the list open.',
+		props: { items: [{ type: 'group', value: 'fields', label: 'Fields', items: FIELD_HINTS }] },
+	},
+	{
+		id: 'step-values',
+		title: 'After a hint',
+		note: 'The rows that follow, with the first one highlighted.',
+		props: { items: FILTER_ROWS, autoHighlight: true },
+		typed: 'http.status = ',
+	},
+	{
+		id: 'footer-rows',
+		title: 'footerAction',
+		note: 'Pinned under the rows.',
+		props: { items: METRICS, footerAction: BROWSE_ACTION },
+	},
+	{
+		id: 'footer-focus',
+		title: 'footerAction, focus-visible',
+		note: 'Tab from the field reaches it.',
+		props: { items: METRICS, footerAction: { ...BROWSE_ACTION, testId: 'footer-focused' } },
+	},
+	{
+		id: 'footer-loading',
+		title: 'footerAction while loading',
+		note: 'It stays under the spinner row.',
+		props: { items: METRICS, loading: true, footerAction: BROWSE_ACTION },
+	},
+	{
+		id: 'footer-empty',
+		title: 'footerAction with noContent',
+		note: 'It stays under the message.',
+		props: { items: [], noContent: 'No metrics yet', footerAction: BROWSE_ACTION },
+	},
+];
+
+const ERROR_CELLS: Cell[] = [
+	{
+		id: 'load-error',
+		title: 'loadError with rows',
+		note: 'The rows that loaded stay.',
+		props: { items: HTTP_METRICS, loadError: LOAD_ERROR },
+	},
+	{
+		id: 'load-error-empty',
+		title: 'loadError with no rows',
+		note: 'In the place of noContent.',
+		props: { items: [], noContent: 'No metrics yet', loadError: LOAD_ERROR },
+	},
+	{
+		id: 'load-error-footer',
+		title: 'loadError with footerAction',
+		note: 'No onRetry, so no button. The action stays last.',
+		props: {
+			items: HTTP_METRICS,
+			loadError: { message: 'You cannot list the metrics of this workspace.' },
+			footerAction: BROWSE_ACTION,
+		},
+	},
+];
+
 /**
  * Every state of the field, and every popup held open at once in one snapshot, with the text some
  * of them need typed in. `InADialog` holds the one state that needs a modal.
@@ -325,7 +412,12 @@ const TOKEN_CELLS: Cell[] = [
 export const AutocompleteShowcase: Story = {
 	parameters: {
 		chromatic: { disableSnapshot: false, modes: allModes },
-		pseudo: { hover: '[data-pseudo="hover"]' },
+		pseudo: {
+			hover: '[data-pseudo="hover"]',
+			focusVisible: '[data-testid="footer-focused"]',
+			// The popups are portalled out of the story root.
+			rootSelector: 'body',
+		},
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -333,7 +425,7 @@ export const AutocompleteShowcase: Story = {
 		await waitFor(() =>
 			expect(document.querySelectorAll('[data-slot="autocomplete-popup"]')).toHaveLength(
 				// The no match and the no token cells show none.
-				POPUP_CELLS.length + TOKEN_CELLS.length - 2,
+				POPUP_CELLS.length + TOKEN_CELLS.length + STEP_CELLS.length + ERROR_CELLS.length - 2,
 			),
 		);
 		await waitForEffects();
@@ -358,6 +450,9 @@ export const AutocompleteShowcase: Story = {
 		await expect(screen.getByTestId('token-filtered-item-$service')).toBeInTheDocument();
 		await expect(screen.queryByTestId('token-filtered-item-$region')).toBeNull();
 		await expect(canvas.getByTestId('token-none-field')).toHaveAttribute('aria-expanded', 'false');
+		await expect(screen.getByTestId('step-hints-hint-status')).toBeInTheDocument();
+		await expect(screen.queryByTestId('step-values-hint-status')).toBeNull();
+		await expect(screen.queryByTestId('load-error-empty-empty')).toBeNull();
 	},
 	render: () => <AutocompleteShowcaseView />,
 };
@@ -487,6 +582,24 @@ function AutocompleteShowcaseView(): ReactElement {
 						</div>
 					</ForceOpenProvider>
 				</ShowcaseSection>
+				<ShowcaseSection title="Steps and footer action">
+					<ForceOpenProvider>
+						<div key={windowHeight} className={styles.popupGrid}>
+							{STEP_CELLS.map((cell) => (
+								<CellView key={cell.id} {...cell} />
+							))}
+						</div>
+					</ForceOpenProvider>
+				</ShowcaseSection>
+				<ShowcaseSection title="Rows that failed to load">
+					<ForceOpenProvider>
+						<div key={windowHeight} className={styles.popupGrid}>
+							{ERROR_CELLS.map((cell) => (
+								<CellView key={cell.id} {...cell} />
+							))}
+						</div>
+					</ForceOpenProvider>
+				</ShowcaseSection>
 			</div>
 		</div>
 	);
@@ -560,6 +673,132 @@ function ServerFilteredField(): ReactElement {
 				>
 					Committed: {committed}
 				</Typography>
+			</div>
+		</div>
+	);
+}
+
+/**
+ * A filter built in three steps with the keyboard. The rows come from the text, and the chips and the
+ * frame belong to the story.
+ */
+export const StepByStep: Story = {
+	parameters: {
+		// Behaviour only: the rows and the footer are in `AutocompleteShowcase`.
+		chromatic: { disableSnapshot: true },
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getByRole('combobox', { name: 'Filter' });
+
+		await waitForEffects();
+		await userEvent.click(field);
+		await userEvent.keyboard('{ArrowDown}{Enter}');
+		await expect(field).toHaveValue('service.name ');
+		await userEvent.keyboard('{Enter}');
+		await expect(field).toHaveValue('service.name = ');
+		await userEvent.keyboard('pay{Enter}');
+		await expect(canvas.getByText('service.name = payments')).toBeInTheDocument();
+		await expect(field).toHaveValue('');
+		await expect(field).toHaveFocus();
+
+		await userEvent.keyboard('http.status = 500{Enter}');
+		await expect(canvas.getByText('http.status = 500')).toBeInTheDocument();
+		await userEvent.keyboard('{Backspace}');
+		await expect(canvas.queryByText('http.status = 500')).toBeNull();
+		await expect(canvas.getByText('service.name = payments')).toBeInTheDocument();
+	},
+	render: () => <FilterBuilder />,
+};
+
+const FILTER_VALUES: Record<string, string[]> = {
+	'service.name': ['checkout', 'payments', 'search'],
+	'http.status': ['200', '500'],
+};
+
+/**
+ * What may follow the text: a key, then an operator, then a value.
+ */
+function filterStep(text: string): AutocompleteItemType[] {
+	const key = Object.keys(FILTER_VALUES).find((name) => text.startsWith(`${name} `));
+
+	if (key === undefined) {
+		const items = Object.keys(FILTER_VALUES)
+			.filter((name) => name.startsWith(text))
+			.map((name) => ({
+				type: 'hint' as const,
+				value: name,
+				label: name,
+				insertValue: `${name} `,
+			}));
+
+		return [{ type: 'group', value: 'key', label: 'Fields', items }];
+	}
+
+	const operator = ['=', '!='].find((name) => text.startsWith(`${key} ${name} `));
+
+	if (operator === undefined) {
+		const items = ['=', '!='].map((name) => ({
+			type: 'hint' as const,
+			value: name,
+			label: name,
+			insertValue: `${key} ${name} `,
+		}));
+
+		return [{ type: 'group', value: 'operator', label: `Operators for ${key}`, items }];
+	}
+
+	const start = `${key} ${operator} `;
+	const items = (FILTER_VALUES[key] ?? [])
+		.filter((name) => name.startsWith(text.slice(start.length)))
+		.map((name) => metric(start + name, { label: name }));
+
+	return [{ type: 'group', value: 'value', label: `Values of ${key}`, items }];
+}
+
+function FilterBuilder(): ReactElement {
+	const [text, setText] = useState('');
+	const [filters, setFilters] = useState<string[]>([]);
+
+	return (
+		<div className={styles.playground}>
+			<div className={styles.filterFrame}>
+				{filters.map((filter) => (
+					<Badge
+						key={filter}
+						variant="outlined"
+						color="secondary"
+						textTransform="none"
+						maxWidth="none"
+					>
+						{filter}
+					</Badge>
+				))}
+				<Autocomplete
+					aria-label="Filter"
+					placeholder="Filter by..."
+					variant="unstyled"
+					noFocusRing
+					autoHighlight
+					filter={false}
+					items={filterStep(text)}
+					footerAction={{ label: 'Show all fields', onClick: () => setText('') }}
+					value={text}
+					onChange={setText}
+					onAfterChange={(next) => {
+						if (/^\S+ !?= \S+$/.test(next)) {
+							setFilters([...filters, next]);
+							setText('');
+						}
+					}}
+					onKeyDown={(event) => {
+						if (event.key === 'Backspace' && text === '') {
+							setFilters(filters.slice(0, -1));
+						}
+					}}
+					width="11rem"
+					testId="filter"
+				/>
 			</div>
 		</div>
 	);

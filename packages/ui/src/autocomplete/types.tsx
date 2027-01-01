@@ -40,6 +40,53 @@ export type AutocompleteOptionItemType = {
 	testId?: string;
 };
 
+/**
+ * A row that writes `insertValue` into the field and leaves the list open, so the user keeps going
+ * from there (`status = ` then `active`). It does not commit: `onAfterChange` waits for an `item`,
+ * `Enter` or leaving the field.
+ *
+ * @note Shown only while the text does not start with the `insertValue` of any hint, compared case
+ * and accent insensitive and ignoring leading spaces. With `filter={false}` the rows render as given.
+ */
+export type AutocompleteHintItemType = {
+	type: typeof AutocompleteItemKind.Hint;
+	/**
+	 * What the user reads on the row. Also its accessible name.
+	 *
+	 * @note A node that renders nothing falls back to the text `<No label>`.
+	 */
+	label: ReactNode;
+	/**
+	 * This row's identity.
+	 *
+	 * @note Unique across `items`, groups included. The built-in filter matches it too.
+	 */
+	value: string;
+	/**
+	 * The text the field takes when the hint is picked. The built-in filter also matches it.
+	 */
+	insertValue: string;
+	/**
+	 * Extra text the built-in filter matches against, on top of the label and the `value`.
+	 */
+	searchMetadata?: string;
+	/**
+	 * Element rendered at the start of the row. An icon, sized to `--autocomplete-item-icon-size`.
+	 */
+	prefix?: ReactElement;
+	/**
+	 * Forwarded to the row as `data-testid`. Defaults to
+	 * `` `${autocompleteTestId}-hint-${value}` ``.
+	 */
+	testId?: string;
+};
+
+/**
+ * What a group may hold. A group is a heading, not a nesting level, so a group in a group is not
+ * allowed.
+ */
+export type AutocompleteGroupChildType = AutocompleteOptionItemType | AutocompleteHintItemType;
+
 export type AutocompleteGroupItemType = {
 	type: typeof AutocompleteItemKind.Group;
 	/**
@@ -53,7 +100,7 @@ export type AutocompleteGroupItemType = {
 	/**
 	 * The rows under the heading. A group whose rows are all filtered out disappears.
 	 */
-	items: AutocompleteOptionItemType[];
+	items: AutocompleteGroupChildType[];
 	/**
 	 * Forwarded to the group as `data-testid`. Defaults to
 	 * `` `${autocompleteTestId}-group-${value}` ``.
@@ -61,7 +108,45 @@ export type AutocompleteGroupItemType = {
 	testId?: string;
 };
 
-export type AutocompleteItemType = AutocompleteOptionItemType | AutocompleteGroupItemType;
+export type AutocompleteItemType = AutocompleteGroupChildType | AutocompleteGroupItemType;
+
+/**
+ * The row pinned under the list, for an action that is not a value.
+ */
+export type AutocompleteFooterActionType = {
+	/**
+	 * What the user reads on the row. Also its accessible name.
+	 */
+	label: ReactNode;
+	/**
+	 * Element rendered at the start of the row. An icon, sized to `--autocomplete-item-icon-size`.
+	 */
+	prefix?: ReactElement;
+	/**
+	 * Called when the row is pressed. The popup closes right after.
+	 */
+	onClick: () => void;
+	/**
+	 * Forwarded to the row as `data-testid`. Defaults to
+	 * `` `${autocompleteTestId}-footer-action` ``.
+	 */
+	testId?: string;
+};
+
+/**
+ * Says the rows could not be loaded, in a line pinned under the list. Rows that did load stay.
+ */
+export type AutocompleteLoadErrorType = {
+	/**
+	 * What went wrong, in one sentence.
+	 */
+	message: ReactNode;
+	/**
+	 * Called when the user presses the retry button. The popup stays open. Leave it out for an error
+	 * that trying again cannot fix, and no button shows.
+	 */
+	onRetry?: () => void;
+};
 
 /**
  * The part of the text a picked row replaces, as offsets. `start === end` inserts.
@@ -108,7 +193,6 @@ type AutocompleteInputProps = Pick<
 	| 'enterKeyHint'
 	| 'tabIndex'
 	| 'title'
-	| 'onFocus'
 	| 'onPaste'
 	| 'onKeyUp'
 	| 'onClick'
@@ -189,7 +273,7 @@ type AutocompleteBaseProps = AutocompleteInputProps &
 	Omit<AriaAttributes, AutocompleteOwnedAriaKeys> & {
 		/**
 		 * The suggestions, in the order they are rendered. An empty list opens nothing, unless
-		 * `noContent` or `loading` has something to show.
+		 * `noContent`, `loadError` or `loading` has something to show.
 		 */
 		items: AutocompleteItemType[];
 		/**
@@ -233,12 +317,29 @@ type AutocompleteBaseProps = AutocompleteInputProps &
 		 */
 		loadingContent?: ReactNode;
 		/**
-		 * What the popup shows with no row to list, such as how to name a new value.
+		 * What the popup shows with no row to list, such as how to name a new value. For a request that
+		 * failed, use `loadError`.
 		 *
 		 * @note Unlike on `Combobox`, there is no default text: without it the popup stays closed,
 		 * since text that matches nothing is still valid.
 		 */
 		noContent?: ReactNode;
+		/**
+		 * Says the rows could not be loaded, in a line pinned under the list, with a retry button
+		 * when it has an `onRetry`. Rows that did load stay.
+		 *
+		 * @note Hidden while `loading` is true, so a retry clears it at once.
+		 *
+		 * @note With no rows it takes the place of `noContent`.
+		 */
+		loadError?: AutocompleteLoadErrorType;
+		/**
+		 * A row pinned under the list for an action that is not a value, such as listing every field.
+		 *
+		 * @note It does not open the popup on its own: with nothing else to show the popup stays
+		 * closed.
+		 */
+		footerAction?: AutocompleteFooterActionType;
 		/**
 		 * How wide the popup may get. A number is `px`.
 		 *
@@ -263,6 +364,10 @@ type AutocompleteBaseProps = AutocompleteInputProps &
 		 * @note A prevented `Enter` still closes the list.
 		 */
 		onKeyDown?: InputProps['onKeyDown'];
+		/**
+		 * Called when the focus reaches the field, and not again when it comes back from the popup.
+		 */
+		onFocus?: InputProps['onFocus'];
 		/**
 		 * Called when the focus leaves the field and its popup, which count as one.
 		 */
