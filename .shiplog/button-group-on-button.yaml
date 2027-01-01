@@ -1,0 +1,26 @@
+change_type: breaking
+component: button-group
+note: "`ButtonGroup` members are now real `Button`s, so a group takes any variant and color, and an item takes any other `Button` prop."
+subtext: |
+  An item can pick its own `variant` and `color`, such as a solid danger "Delete" inside an outlined group.
+  An item can open a menu instead of running a handler, for a split button. The group also takes a `prefix` and a `suffix`, which never collapse.
+  An item with `type="submit"` or `type="reset"` submits or resets its form, from the overflow menu too.
+prs: []
+breaking_steps: |
+  An icon item names itself with `aria-label` instead of `ariaLabel`.
+  Before: `{ icon: <ChevronRight />, ariaLabel: 'Next' }`
+  After: `{ icon: <ChevronRight />, 'aria-label': 'Next' }`
+
+  Members now read the `--button-*` CSS properties, and the `--button-group-*` ones that styled a member are gone, except `--button-group-text-decoration`. Set the new ones on the group or above it.
+  The name stays the same after the prefix, such as `--button-group-height` to `--button-height`, for `height`, `padding`, `gap`, `icon-size`, `font-*`, `text-spacing`, `text-transform`, `cursor`, `transition`, `focus-ring`, `focus-visible-*`, `disabled-opacity`, `disabled-cursor`, `loading-*` and `secondary-outlined-*`.
+  These have a new name:
+  - `--button-group-radius`: `--button-border-radius`
+  - `--button-group-border-width` and `--button-group-border-style`: `--button-variant-outlined-border`, a whole border such as `1px solid red`
+  - `--button-group-line-height`: `--button-size-line-height`
+  - `--button-group-icon-only-size` and `--button-group-icon-only-padding`: `--button-icon-size` and `--button-padding`
+  - `--button-group-disabled-stripe-*`: `--button-variant-outlined-disabled-stripe-*`
+  - `--button-group-tooltip-max-width`: `--button-label-tooltip-max-width`
+
+  `--button-group-overlap` has no replacement. Two outlined members now share one border.
+
+  The parts of a member have the `data-slot` of a `Button`. `button-group-item-prefix-wrapper`, `button-group-item-prefix-slot`, `button-group-item-prefix-loading` and `button-group-item-suffix-slot` lose the `group-item-` part, such as `button-prefix-slot`. The label is `button-label`.

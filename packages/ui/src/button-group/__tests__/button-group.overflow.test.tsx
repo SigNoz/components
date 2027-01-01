@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactElement, useState } from 'react';
+import { type CSSProperties, type ReactElement, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ButtonGroup } from '../button-group.js';
 import type { ButtonGroupItemType } from '../types.js';
@@ -11,6 +11,7 @@ import {
 	noop,
 	renderInFrame,
 	silenceConsoleError,
+	TOKENS,
 	visibleMembers,
 } from './button-group.test-utils.js';
 
@@ -38,6 +39,13 @@ function contentRight(group: HTMLElement): number {
 	);
 }
 
+/** Long enough for a `ResizeObserver` to deliver, and for the render it causes. */
+async function nextFrames(): Promise<void> {
+	for (let frame = 0; frame < 3; frame++) {
+		await new Promise(requestAnimationFrame);
+	}
+}
+
 function expectRowToFit(group: HTMLElement): void {
 	const right = Math.max(
 		...screen.getAllByRole('button').map((b) => b.getBoundingClientRect().right),
@@ -46,21 +54,22 @@ function expectRowToFit(group: HTMLElement): void {
 }
 
 describe('countVisibleMembers', () => {
-	// Three 85px members sharing borders, a 32px ellipsis pulling back by 1px.
+	// Three 85px members sharing borders, a 32px ellipsis pulling back by 1px after each.
 	const ends = [85, 169, 253];
+	const pullBack = [-1, -1, -1];
 
 	it('keeps every member when the full row fits', () => {
-		expect(countVisibleMembers(ends, 32, -1, 253)).toBe(3);
+		expect(countVisibleMembers(ends, 32, pullBack, 253)).toBe(3);
 	});
 
 	it('drops members from the end until the row plus the ellipsis fits', () => {
-		expect(countVisibleMembers(ends, 32, -1, 252)).toBe(2);
-		expect(countVisibleMembers(ends, 32, -1, 199)).toBe(1);
+		expect(countVisibleMembers(ends, 32, pullBack, 252)).toBe(2);
+		expect(countVisibleMembers(ends, 32, pullBack, 199)).toBe(1);
 	});
 
 	it('keeps the ellipsis alone when not even one member fits beside it', () => {
-		expect(countVisibleMembers(ends, 32, -1, 115)).toBe(0);
-		expect(countVisibleMembers(ends, 32, -1, 10)).toBe(0);
+		expect(countVisibleMembers(ends, 32, pullBack, 115)).toBe(0);
+		expect(countVisibleMembers(ends, 32, pullBack, 10)).toBe(0);
 	});
 });
 
@@ -159,6 +168,116 @@ describe('ButtonGroup overflow measurement', () => {
 		const group = screen.getByTestId('group');
 		await waitFor(() => expectRowToFit(group));
 		expect(screen.getByTestId('group-overflow')).toBeInTheDocument();
+	});
+
+	it('keeps the ellipsis and the suffix inside a disabled outlined group', async () => {
+		renderInFrame(
+			<ButtonGroup
+				{...BASE}
+				disabled
+				disabledTooltip="Locked"
+				items={MANY_ITEMS}
+				suffix={<span>UTC</span>}
+				testId="group"
+			/>,
+			{ size: 300 },
+		);
+
+		const group = screen.getByTestId('group');
+		await screen.findByTestId('group-overflow');
+
+		await waitFor(() => expectRowToFit(group));
+		expect(screen.getByTestId('group-suffix').getBoundingClientRect().right).toBeLessThanOrEqual(
+			contentRight(group) + 0.5,
+		);
+		const collapsed = screen.getByText('', { selector: '[data-label="Option 5"]' });
+		expect(getComputedStyle(collapsed.closest('button') as HTMLElement).position).toBe('absolute');
+	});
+
+	it.each<[string, Partial<ButtonGroupItemType>, CSSProperties]>([
+		['its width', { width: 240 }, {}],
+		['--button-width', {}, { '--button-width': '120px' } as CSSProperties],
+	])('settles on one count for a member sized by %s', async (_name, props, style) => {
+		renderInFrame(
+			<ButtonGroup
+				{...BASE}
+				items={
+					[
+						...MANY_ITEMS.slice(0, 2),
+						{ value: 'wide', label: 'Wide', onClick: noop, ...props },
+					] as ButtonGroupItemType[]
+				}
+				testId="group"
+			/>,
+			{ size: 300, style },
+		);
+
+		await screen.findByTestId('group-overflow');
+		const counts = new Set<number>();
+
+		for (let frame = 0; frame < 15; frame++) {
+			await new Promise(requestAnimationFrame);
+			counts.add(visibleMembers().length);
+		}
+
+		expect(counts.size).toBe(1);
+		expect(counts).not.toContain(3);
+	});
+
+	it('follows the size of a member that turned from an action into a menu', async () => {
+		const ui = (last: ButtonGroupItemType): ReactElement => (
+			<ButtonGroup
+				{...BASE}
+				width="100%"
+				items={[...MANY_ITEMS.slice(0, 2), last]}
+				testId="group"
+			/>
+		);
+		const menuItem = (label: string): ButtonGroupItemType => ({
+			value: 'last',
+			label,
+			menu: { items: [{ type: 'item', value: 'row', label: 'Row', onClick: noop }] },
+		});
+		const { rerender } = renderInFrame(ui({ value: 'last', label: 'Go', onClick: noop }), {
+			size: 240,
+			style: TOKENS,
+		});
+		await nextFrames();
+		expect(visibleMembers()).toHaveLength(3);
+
+		rerender(ui(menuItem('Go')));
+		await nextFrames();
+		expect(visibleMembers()).toHaveLength(3);
+
+		rerender(ui(menuItem('Everything else')));
+
+		await screen.findByTestId('group-overflow');
+		await waitFor(() => expectRowToFit(screen.getByTestId('group')));
+	});
+
+	it('follows the size of a link member that was loading for a while', async () => {
+		const ui = (label: string, loading: boolean): ReactElement => (
+			<ButtonGroup
+				{...BASE}
+				width="100%"
+				items={[
+					...MANY_ITEMS.slice(0, 2),
+					{ value: 'docs', label, render: <a href="#docs" />, loading, loadingTooltip: undefined },
+				]}
+				testId="group"
+			/>
+		);
+		const { rerender } = renderInFrame(ui('Go', false), { size: 240, style: TOKENS });
+
+		for (const loading of [true, false]) {
+			rerender(ui('Go', loading));
+			await nextFrames();
+		}
+		expect(screen.queryByTestId('group-overflow')).not.toBeInTheDocument();
+
+		rerender(ui('Everything else', false));
+
+		expect(await screen.findByTestId('group-overflow')).toBeInTheDocument();
 	});
 
 	it('keeps the row inside the group padding', async () => {
