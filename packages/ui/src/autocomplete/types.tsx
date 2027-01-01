@@ -1,0 +1,214 @@
+import type { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
+import type { AriaAttributes, FocusEvent, ReactElement, ReactNode } from 'react';
+import type { InputProps, ValidateInputProps } from '../input/types.js';
+import type { AutocompleteItemKind } from './constants.js';
+
+type OriginalPortalProps = BaseAutocomplete.Portal.Props;
+
+export type AutocompleteItemKindType =
+	(typeof AutocompleteItemKind)[keyof typeof AutocompleteItemKind];
+
+export type AutocompleteOptionItemType = {
+	type: typeof AutocompleteItemKind.Item;
+	/**
+	 * What the user reads on the row. Also its accessible name.
+	 *
+	 * @note A node that renders nothing falls back to the text `<No label>`.
+	 */
+	label: ReactNode;
+	/**
+	 * The text the field takes when the row is picked. Also the row's identity.
+	 *
+	 * @note Unique across `items`, groups included. The built-in filter matches it too.
+	 */
+	value: string;
+	/**
+	 * Element rendered at the start of the row. An icon, sized to `--autocomplete-item-icon-size`.
+	 */
+	prefix?: ReactElement;
+	/**
+	 * Element rendered at the end of the row, such as the type of the value.
+	 *
+	 * @note A screen reader hears it as the row's description, after its name.
+	 */
+	suffix?: ReactElement;
+	/**
+	 * Forwarded to the row as `data-testid`. Defaults to
+	 * `` `${autocompleteTestId}-item-${value}` ``.
+	 */
+	testId?: string;
+};
+
+export type AutocompleteGroupItemType = {
+	type: typeof AutocompleteItemKind.Group;
+	/**
+	 * The section heading. Not a row: the arrow keys skip it.
+	 */
+	label: ReactNode;
+	/**
+	 * This group's identity. Keys the list and names the group's `data-testid`.
+	 */
+	value: string;
+	/**
+	 * The rows under the heading. A group whose rows are all filtered out disappears.
+	 */
+	items: AutocompleteOptionItemType[];
+	/**
+	 * Forwarded to the group as `data-testid`. Defaults to
+	 * `` `${autocompleteTestId}-group-${value}` ``.
+	 */
+	testId?: string;
+};
+
+export type AutocompleteItemType = AutocompleteOptionItemType | AutocompleteGroupItemType;
+
+/**
+ * The ARIA of the combobox pattern, which the component sets from its own state.
+ *
+ * @access private
+ */
+export type AutocompleteOwnedAriaKeys =
+	| 'aria-activedescendant'
+	| 'aria-autocomplete'
+	| 'aria-controls'
+	| 'aria-expanded'
+	| 'aria-haspopup';
+
+type AutocompleteInputProps = Pick<
+	InputProps,
+	| 'size'
+	| 'variant'
+	| 'status'
+	| 'prefix'
+	| 'suffix'
+	| 'noFocusRing'
+	| 'width'
+	| 'maxWidth'
+	| 'testId'
+	| 'disabled'
+	| 'disabledTooltip'
+	| 'readOnly'
+	| 'readOnlyTooltip'
+	| 'id'
+	| 'name'
+	| 'form'
+	| 'placeholder'
+	| 'required'
+	| 'autoFocus'
+	| 'maxLength'
+	| 'minLength'
+	| 'spellCheck'
+	| 'inputMode'
+	| 'enterKeyHint'
+	| 'tabIndex'
+	| 'title'
+	| 'onFocus'
+	| 'onPaste'
+	| 'onKeyUp'
+	| 'onClick'
+>;
+
+export type AutocompleteProps = AutocompleteInputProps &
+	Omit<AriaAttributes, AutocompleteOwnedAriaKeys> & {
+		/**
+		 * The suggestions, in the order they are rendered. An empty list opens nothing, unless
+		 * `noContent` or `loading` has something to show.
+		 */
+		items: AutocompleteItemType[];
+		/**
+		 * The text in the field. Any text is valid, listed or not.
+		 *
+		 * @note `undefined` on the first render leaves the field uncontrolled, starting at
+		 * `defaultValue`.
+		 */
+		value?: string;
+		/**
+		 * The text on the first render, for a field that keeps its own state.
+		 */
+		defaultValue?: string;
+		/**
+		 * Called with the whole text on every change: a keystroke, a paste, a picked row.
+		 */
+		onChange?: (value: string) => void;
+		/**
+		 * Called with the text once the user is done with it: a picked row, `Enter`, or leaving the
+		 * field. Only when the user changed it since the last call.
+		 *
+		 * @note When `value` follows `onChange` late, as from a transition, it is called once `value`
+		 * is the user's text. A late `value` has to be that exact text: one the parent rewrote, such
+		 * as trimmed, reads as set by the parent and is not reported. Rewrite it in `onChange` itself.
+		 *
+		 * @note Moving to another control calls it on the blur itself. A press on the
+		 * page waits one task for the focus to settle.
+		 */
+		onAfterChange?: (value: string) => void;
+		/**
+		 * When false, `items` render as given. For rows a server already filtered.
+		 *
+		 * @default true
+		 */
+		filter?: boolean;
+		/**
+		 * When true, the first row is highlighted while the user types, so `Enter` picks it. Without
+		 * it `Enter` keeps the typed text until the user moves to a row.
+		 *
+		 * @default false
+		 */
+		autoHighlight?: boolean;
+		/**
+		 * When true, replaces the rows with `loadingContent` or a spinner row. The field still takes
+		 * text.
+		 *
+		 * @default false
+		 */
+		loading?: boolean;
+		/**
+		 * What to show in place of the rows while `loading` is true. Defaults to a spinner row.
+		 */
+		loadingContent?: ReactNode;
+		/**
+		 * What the popup shows with no row to list, such as how to name a new value.
+		 *
+		 * @note Unlike on `Combobox`, there is no default text: without it the popup stays closed,
+		 * since text that matches nothing is still valid.
+		 */
+		noContent?: ReactNode;
+		/**
+		 * How wide the popup may get. A number is `px`.
+		 *
+		 * @note The popup is never narrower than the field, so a field wider than this wins.
+		 *
+		 * @default '15.75rem'
+		 */
+		contentMaxWidth?: number | string;
+		/**
+		 * The element the popup is portalled into.
+		 *
+		 * @note Inside a `Dialog` or `Drawer` the default is an element in its panel. Anywhere else the
+		 * popup goes to the body and stacks just above the layer the field sits in.
+		 *
+		 * @default document.body
+		 */
+		container?: OriginalPortalProps['container'];
+		/**
+		 * Runs before the field's own keys. `event.preventDefault()` skips them, so the caller can take
+		 * a key.
+		 *
+		 * @note A prevented `Enter` still closes the list.
+		 */
+		onKeyDown?: InputProps['onKeyDown'];
+		/**
+		 * Called when the focus leaves the field and its popup, which count as one.
+		 */
+		onBlur?: (event: FocusEvent<HTMLElement>) => void;
+		/**
+		 * Any `data-*` prop is accepted and forwarded to the rendered frame.
+		 */
+		[key: `data-${string}`]: unknown;
+	};
+
+/**
+ * Extra constraints layered on top of {@link AutocompleteProps} at the call site: the pairing rules
+ * of `Input`.
+ */
+export type ValidateAutocompleteProps<T> = ValidateInputProps<T>;

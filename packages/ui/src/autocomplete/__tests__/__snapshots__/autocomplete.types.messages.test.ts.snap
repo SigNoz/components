@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Autocomplete type error messages > prints a message that names the constraint that failed 1`] = `
+{
+  "rejected props > rejects a field with nothing to suggest > \`items\` is what the field suggests, it cannot be left out": "TS2741: Property 'items' is missing in type '{ "aria-label": string; }' but required in type '{ [key: \`data-\${string}\`]: unknown; items: AutocompleteItemType[]; value?: string | undefined; defaultValue?: string | undefined; onChange?: ((value: string) => void) | undefined; ... 9 more ...; onBlur?: ((event: FocusEvent<...>) => void) | undefined; }'.",
+  "rejected props > rejects a null value > an empty field holds the empty string": "TS2322: Type 'null' is not assignable to type 'string | undefined'.",
+  "rejected props > rejects a reason with nothing locked > \`disabledTooltip\` only shows while \`disabled\`": "TS2741: Property ''\`disabledTooltip\` only renders while \`disabled\` is set, add \`disabled\` or drop the tooltip'' is missing in type '{ items: AutocompleteItemType[]; disabledTooltip: string; }' but required in type 'ADisabledReasonNeedsADisabledInput'.",
+  "rejected props > rejects className > \`className\` is not a prop": "TS2322: Type 'string' is not assignable to type 'never'.",
+  "rejected props > rejects data-testid > \`testId\` is the prop": "TS2741: Property ''\`data-testid\` is written as the \`testId\` prop, which survives the tooltip trigger cloning the frame'' is missing in type '{ items: AutocompleteItemType[]; "data-testid": string; }' but required in type 'TheTestIdPropIsCalledTestId'.",
+  "rejected props > rejects disabled without a reason > \`disabled\` needs \`disabledTooltip\`": "TS2741: Property ''\`disabled\` needs \`disabledTooltip\`, a disabled control has to tell the user why it cannot be used'' is missing in type '{ items: AutocompleteItemType[]; disabled: true; }' but required in type 'ADisabledInputMustSayWhy'.",
+  "rejected props > rejects list > the suggestions come from \`items\`, not from a \`<datalist>\`": "TS2322: Type 'string' is not assignable to type 'never'.",
+  "rejected props > rejects onSelect > a pick is reported by \`onChange\` and \`onAfterChange\`": "TS2322: Type '() => undefined' is not assignable to type 'never'.",
+  "rejected props > rejects open > the field owns its open state": "TS2322: Type 'true' is not assignable to type 'never'.",
+  "rejected props > rejects readOnly without a reason > \`readOnly\` needs \`readOnlyTooltip\`": "TS2741: Property ''\`readOnly\` needs \`readOnlyTooltip\`, a locked control has to tell the user why it cannot change'' is missing in type '{ items: AutocompleteItemType[]; readOnly: true; }' but required in type 'AReadOnlyInputMustSayWhy'.",
+  "rejected props > rejects render > the component owns its markup": "TS2322: Type 'Element' is not assignable to type 'never'.",
+  "rejected props > rejects style > \`style\` is not a prop": "TS2322: Type '{ color: string; }' is not assignable to type 'never'.",
+  "rejected props > rejects the ARIA the component computes > \`aria-expanded\` follows the list": "TS2322: Type '{ items: AutocompleteItemType[]; "aria-expanded": true; }' is not assignable to type 'Record<"aria-expanded", never>'.
+    Types of property '"aria-expanded"' are incompatible.
+      Type 'true' is not assignable to type 'never'.",
+  "rejected props > rejects type > the field is always a text field": "TS2322: Type 'string' is not assignable to type 'never'.",
+  "rejected rows > rejects a group in a group > a group holds rows only": "TS2322: Type '"group"' is not assignable to type '"item"'.",
+  "rejected rows > rejects a row without a type > \`type\` tells the kinds apart": "TS2322: Type '{ value: string; label: string; }' is not assignable to type 'AutocompleteItemType'.
+    Type '{ value: string; label: string; }' is missing the following properties from type 'AutocompleteGroupItemType': type, items",
+}
+`;

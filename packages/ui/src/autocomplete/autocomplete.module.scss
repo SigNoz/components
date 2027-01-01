@@ -1,0 +1,280 @@
+.autocomplete__positioner {
+  // Base UI positions but does not stack.
+  z-index: var(--autocomplete-z-index, 50);
+  // A Radix modal sets `pointer-events: none` on the body. A popup portalled into a
+  // `container` outside the panel would have no row that can be clicked.
+  pointer-events: var(--autocomplete-positioner-pointer-events, auto);
+  // Base UI places the positioner with `left`, so its width would otherwise shrink to what is left
+  // of the containing block. Inside a dialog that is a zero-size layer.
+  inline-size: var(--autocomplete-positioner-inline-size, max-content);
+
+  &:focus-visible {
+    outline: var(--autocomplete-positioner-focus-visible-outline, none);
+  }
+}
+
+.autocomplete__popup {
+  --autocomplete-internal-background: var(--autocomplete-popup-background-color, var(--surface-3));
+  --autocomplete-internal-border: var(--autocomplete-popup-border-color, var(--l2-border));
+  --autocomplete-internal-shadow: var(--autocomplete-popup-box-shadow, var(--shadow-dropdown));
+  --autocomplete-internal-item-label: var(--autocomplete-item-color, var(--l2-foreground));
+  --autocomplete-internal-item-label-hover: var(--autocomplete-item-highlighted-color, var(--l1-foreground-hover));
+  --autocomplete-internal-item-background: var(--autocomplete-item-background-color, transparent);
+  --autocomplete-internal-item-background-hover: var(--autocomplete-item-highlighted-background-color, var(--l3-background-60));
+  --autocomplete-internal-item-icon: var(--autocomplete-item-icon-color, var(--l2-foreground));
+  --autocomplete-internal-item-icon-hover: var(--autocomplete-item-highlighted-icon-color, var(--l1-foreground-hover));
+  --autocomplete-internal-group-label: var(--autocomplete-group-label-color, var(--l3-foreground));
+  --autocomplete-internal-loading-label: var(--autocomplete-loading-color, var(--l1-foreground));
+  --autocomplete-internal-empty-label: var(--autocomplete-empty-color, var(--l3-foreground));
+
+  // The `contentMaxWidth` prop arrives as the internal pair, so a token still outranks a call site.
+  --autocomplete-internal-resolved-max-inline-size: var(
+    --autocomplete-popup-max-inline-size,
+    var(--autocomplete-internal-max-inline-size, 15.75rem)
+  );
+
+  display: var(--autocomplete-popup-display, flex);
+  flex-direction: var(--autocomplete-popup-flex-direction, column);
+  box-sizing: var(--autocomplete-popup-box-sizing, border-box);
+
+  // Never narrower than the field (`--anchor-width` comes from Base UI). A min-width wins over a
+  // max-width, so a field wider than the maximum widens the popup to match.
+  min-inline-size: max(
+    min(var(--autocomplete-popup-min-inline-size, 12rem), var(--autocomplete-internal-resolved-max-inline-size)),
+    var(--anchor-width, 0px)
+  );
+  max-inline-size: max(var(--autocomplete-internal-resolved-max-inline-size), var(--anchor-width, 0px));
+  // `--available-height` comes from Base UI and keeps the popup inside the viewport.
+  max-block-size: var(--autocomplete-popup-max-block-size, var(--available-height, none));
+
+  padding-block: var(--autocomplete-popup-padding-block, 0);
+  padding-inline: var(--autocomplete-popup-padding-inline, 0);
+
+  font-variant-numeric: normal;
+  font-feature-settings: 'ss01' 1;
+
+  border-width: var(--autocomplete-popup-border-width, 1px);
+  border-style: var(--autocomplete-popup-border-style, solid);
+  border-color: var(--autocomplete-internal-border);
+  border-radius: var(--autocomplete-popup-border-radius, var(--radius-2));
+  background-color: var(--autocomplete-internal-background);
+  box-shadow: var(--autocomplete-internal-shadow);
+
+  // `--surface-3` is translucent in dark mode. Without the blur the page shows through the popup.
+  backdrop-filter: var(--autocomplete-popup-backdrop-filter, blur(40px));
+
+  // Keeps a row's hover fill inside the radius.
+  overflow: var(--autocomplete-popup-overflow, hidden);
+
+  &:focus-visible {
+    outline: var(--autocomplete-popup-focus-visible-outline, none);
+  }
+}
+
+.autocomplete__viewport {
+  display: var(--autocomplete-viewport-display, flex);
+  flex-direction: var(--autocomplete-viewport-flex-direction, column);
+
+  min-block-size: var(--autocomplete-viewport-min-block-size, 0);
+  max-block-size: var(--autocomplete-max-block-size, 20rem);
+
+  overflow-y: var(--autocomplete-viewport-overflow-y, auto);
+  overflow-x: var(--autocomplete-viewport-overflow-x, hidden);
+  overscroll-behavior: var(--autocomplete-viewport-overscroll-behavior, contain);
+  scrollbar-width: var(--autocomplete-viewport-scrollbar-width, thin);
+  // A row the keyboard reaches scrolls in clear of the fade, not under it.
+  scroll-padding-block: var(
+    --autocomplete-viewport-scroll-padding-block,
+    var(--autocomplete-scroll-fade-size, var(--spacing-10))
+  );
+
+  // A mask reads alpha only: keep the opaque stop `#000`, a translucent token would dim every row.
+  &[data-scroll-start] {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--autocomplete-scroll-fade-size, var(--spacing-10))
+    );
+  }
+
+  &[data-scroll-end] {
+    mask-image: linear-gradient(
+      to top,
+      transparent 0,
+      #000 var(--autocomplete-scroll-fade-size, var(--spacing-10))
+    );
+  }
+
+  &[data-scroll-start][data-scroll-end] {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--autocomplete-scroll-fade-size, var(--spacing-10)),
+      #000 calc(100% - var(--autocomplete-scroll-fade-size, var(--spacing-10))),
+      transparent 100%
+    );
+  }
+}
+
+.autocomplete__list {
+  display: var(--autocomplete-list-display, flex);
+  flex-direction: var(--autocomplete-list-flex-direction, column);
+  gap: var(--autocomplete-item-gap, var(--spacing-2));
+
+  &:focus-visible {
+    outline: var(--autocomplete-list-focus-visible-outline, none);
+  }
+}
+
+.autocomplete__item {
+  display: var(--autocomplete-item-display, flex);
+  align-items: var(--autocomplete-item-align-items, center);
+  gap: var(--autocomplete-item-slot-gap, var(--spacing-4));
+  box-sizing: var(--autocomplete-item-box-sizing, border-box);
+  inline-size: var(--autocomplete-item-inline-size, 100%);
+  min-block-size: var(--autocomplete-item-min-block-size, calc(var(--spacing-16) + var(--spacing-1)));
+  margin: var(--autocomplete-item-margin, 0);
+
+  padding: var(--autocomplete-item-padding, var(--spacing-4) var(--spacing-6));
+
+  border: var(--autocomplete-item-border, none);
+  border-radius: var(--autocomplete-item-border-radius, 0);
+  background-color: var(--autocomplete-internal-item-background);
+  color: var(--autocomplete-internal-item-label);
+
+  font-family: var(--autocomplete-item-font-family, var(--label-base-400-font-family));
+  font-size: var(--autocomplete-item-font-size, var(--label-base-400-font-size));
+  font-weight: var(--autocomplete-item-font-weight, var(--label-base-400-font-weight));
+  line-height: var(--autocomplete-item-line-height, var(--label-base-400-line-height));
+  letter-spacing: var(--autocomplete-item-letter-spacing, var(--label-base-400-letter-spacing));
+  text-transform: var(--autocomplete-item-text-transform, var(--label-base-400-text-transform));
+  font-variant-numeric: normal;
+  font-feature-settings: 'ss01' 1;
+  text-align: var(--autocomplete-item-text-align, start);
+  white-space: var(--autocomplete-item-white-space, nowrap);
+
+  cursor: var(--autocomplete-item-cursor, pointer);
+  user-select: var(--autocomplete-item-user-select, none);
+
+  &[data-highlighted] {
+    background-color: var(--autocomplete-internal-item-background-hover);
+    color: var(--autocomplete-internal-item-label-hover);
+
+    .autocomplete__item-affix {
+      color: var(--autocomplete-internal-item-icon-hover);
+    }
+  }
+
+  &:focus-visible {
+    outline: var(--autocomplete-item-focus-outline, none);
+  }
+}
+
+// Forced colors paints every background alike, so the highlight needs a line.
+@media (forced-colors: active) {
+  .autocomplete__item[data-highlighted] {
+    outline: var(--autocomplete-item-forced-colors-outline, 2px solid Highlight);
+    outline-offset: var(--autocomplete-item-forced-colors-outline-offset, -2px);
+  }
+}
+
+.autocomplete__item-affix {
+  display: var(--autocomplete-item-affix-display, inline-grid);
+  align-items: var(--autocomplete-item-affix-align-items, center);
+  justify-content: var(--autocomplete-item-affix-justify-content, center);
+  flex-shrink: var(--autocomplete-item-affix-flex-shrink, 0);
+
+  color: var(--autocomplete-internal-item-icon);
+
+  & svg:not([class*='size-']) {
+    inline-size: var(--autocomplete-item-icon-size, 14px);
+    block-size: var(--autocomplete-item-icon-size, 14px);
+  }
+}
+
+.autocomplete__item-label {
+  flex-grow: var(--autocomplete-item-label-flex-grow, 1);
+  min-inline-size: var(--autocomplete-item-label-min-inline-size, 0);
+
+  overflow: var(--autocomplete-item-label-overflow, clip visible);
+  white-space: var(--autocomplete-item-label-white-space, nowrap);
+  text-overflow: var(--autocomplete-item-label-text-overflow, ellipsis);
+}
+
+.autocomplete__group {
+  display: var(--autocomplete-group-display, flex);
+  flex-direction: var(--autocomplete-group-flex-direction, column);
+  gap: var(--autocomplete-item-gap, var(--spacing-2));
+}
+
+.autocomplete__group-label {
+  display: var(--autocomplete-group-label-display, flex);
+  align-items: var(--autocomplete-group-label-align-items, center);
+  box-sizing: var(--autocomplete-group-label-box-sizing, border-box);
+  min-block-size: var(
+    --autocomplete-group-label-min-block-size,
+    calc(var(--spacing-12) + var(--spacing-3))
+  );
+  padding-block: var(--autocomplete-group-label-padding-block, var(--spacing-3));
+  padding-inline: var(--autocomplete-group-label-padding-inline, var(--spacing-6));
+
+  color: var(--autocomplete-internal-group-label);
+
+  font-family: var(--autocomplete-group-label-font-family, var(--uppercase-small-600-font-family));
+  font-size: var(--autocomplete-group-label-font-size, var(--uppercase-small-600-font-size));
+  font-weight: var(--autocomplete-group-label-font-weight, var(--uppercase-small-600-font-weight));
+  line-height: var(--autocomplete-group-label-line-height, var(--uppercase-small-600-line-height));
+  letter-spacing: var(
+    --autocomplete-group-label-letter-spacing,
+    var(--uppercase-small-600-letter-spacing)
+  );
+  text-transform: var(
+    --autocomplete-group-label-text-transform,
+    var(--uppercase-small-600-text-transform)
+  );
+}
+
+.autocomplete__loading {
+  display: var(--autocomplete-loading-display, flex);
+  align-items: var(--autocomplete-loading-align-items, center);
+  justify-content: var(--autocomplete-loading-justify-content, center);
+
+  padding: var(--autocomplete-item-padding, var(--spacing-4) var(--spacing-6));
+
+  color: var(--autocomplete-internal-loading-label);
+
+  font-family: var(--autocomplete-loading-font-family, var(--paragraph-base-400-font-family));
+  font-size: var(--autocomplete-loading-font-size, var(--paragraph-base-400-font-size));
+  font-weight: var(--autocomplete-loading-font-weight, var(--paragraph-base-400-font-weight));
+  line-height: var(--autocomplete-loading-line-height, var(--paragraph-base-400-line-height));
+  letter-spacing: var(
+    --autocomplete-loading-letter-spacing,
+    var(--paragraph-base-400-letter-spacing)
+  );
+  text-transform: var(--autocomplete-loading-text-transform, var(--paragraph-base-400-text-transform));
+}
+
+.autocomplete__empty {
+  padding: var(--autocomplete-item-padding, var(--spacing-4) var(--spacing-6));
+
+  color: var(--autocomplete-internal-empty-label);
+
+  font-family: var(--autocomplete-empty-font-family, var(--paragraph-base-400-font-family));
+  font-size: var(--autocomplete-empty-font-size, var(--paragraph-base-400-font-size));
+  font-weight: var(--autocomplete-empty-font-weight, var(--paragraph-base-400-font-weight));
+  line-height: var(--autocomplete-empty-line-height, var(--paragraph-base-400-line-height));
+  letter-spacing: var(--autocomplete-empty-letter-spacing, var(--paragraph-base-400-letter-spacing));
+  text-transform: var(--autocomplete-empty-text-transform, var(--paragraph-base-400-text-transform));
+}
+
+.autocomplete__visually-hidden {
+  position: var(--autocomplete-visually-hidden-position, absolute);
+  inline-size: var(--autocomplete-visually-hidden-inline-size, 1px);
+  block-size: var(--autocomplete-visually-hidden-block-size, 1px);
+  margin: var(--autocomplete-visually-hidden-margin, -1px);
+  padding: var(--autocomplete-visually-hidden-padding, 0);
+  overflow: var(--autocomplete-visually-hidden-overflow, hidden);
+  clip-path: var(--autocomplete-visually-hidden-clip-path, inset(50%));
+  white-space: var(--autocomplete-visually-hidden-white-space, nowrap);
+  border: var(--autocomplete-visually-hidden-border, 0);
+}

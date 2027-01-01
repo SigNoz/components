@@ -67,6 +67,7 @@ The full set:
 ```ts
 import { AlertDialog } from '@signozhq/ui';
 import { AlertStrip } from '@signozhq/ui';
+import { Autocomplete } from '@signozhq/ui';
 import { Avatar } from '@signozhq/ui';
 import { Badge } from '@signozhq/ui';
 import { Breadcrumb } from '@signozhq/ui';
@@ -110,8 +111,8 @@ import { Typography } from '@signozhq/ui';
 ```
 
 `@signozhq/ui/testing` holds helpers for stories and tests, and is not in the barrel.
-`ForceOpenProvider` holds open the popup of every `Select`, `Combobox`, `DatePicker`, `Dropdown`,
-`ColorPicker` and `Tooltip` under it, which none of them takes as a prop:
+`ForceOpenProvider` holds open the popup of every `Select`, `Combobox`, `Autocomplete`,
+`DatePicker`, `Dropdown`, `ColorPicker` and `Tooltip` under it, which none of them takes as a prop:
 
 ```tsx
 import { ForceOpenProvider } from '@signozhq/ui/testing';

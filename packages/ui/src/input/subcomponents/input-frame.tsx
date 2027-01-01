@@ -1,5 +1,5 @@
 import { SolidAlertCircle, SolidAlertTriangle, SolidCheckCircle2 } from '@signozhq/icons';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 import { toCssLength } from '../../lib/css-length.js';
 import { hasRenderableContent, partTestId } from '../../lib/utils.js';
 import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
@@ -17,7 +17,7 @@ const STATUS_ICONS = {
 /**
  * @access private
  */
-export type InputMemberType = 'password' | 'textarea' | 'number';
+export type InputMemberType = 'password' | 'textarea' | 'number' | 'autocomplete';
 
 /**
  * @access private
@@ -163,6 +163,7 @@ export type InputFrameProps = Omit<InputFrameAttributeProps, 'focusVisible'> & {
 	suffix: ReactNode;
 	reason: ReactNode;
 	hasReasonAnchor: boolean;
+	frameRef?: Ref<HTMLDivElement>;
 	children: ReactNode;
 };
 
@@ -177,12 +178,17 @@ export function InputFrame({
 	suffix,
 	reason,
 	hasReasonAnchor,
+	frameRef,
 	children,
 	...attributeProps
 }: InputFrameProps) {
 	const { focusVisible, focusProps } = useInputFocusVisible();
 	const frame = (
-		<div {...getFrameAttributes({ ...attributeProps, focusVisible })} {...focusProps}>
+		<div
+			ref={frameRef}
+			{...getFrameAttributes({ ...attributeProps, focusVisible })}
+			{...focusProps}
+		>
 			<InputFrameSlots
 				prefix={prefix}
 				suffix={suffix}

@@ -1,0 +1,217 @@
+import { Meta, Controls, Primary } from '@storybook/addon-docs/blocks';
+import * as AutocompleteStories from './autocomplete.stories';
+
+<Meta of={AutocompleteStories} />
+
+# Autocomplete
+
+A text field with a list of suggestions under it, rendered through Base UI's `Autocomplete`. The
+field looks and behaves like `Input`, and the list looks like the one of `Combobox`.
+
+Use `Autocomplete` when any text is valid and the list only helps to write it. Use `Combobox` when
+the value is one of the rows.
+
+## How to use
+
+`items` is required. The user picks a row, or keeps a text the list does not have.
+
+```tsx
+import { Autocomplete } from '@signozhq/ui';
+import { useState } from 'react';
+
+export default function MetricNameField({ onSave }) {
+	const [name, setName] = useState('');
+
+	return (
+		<Autocomplete
+			aria-label="Metric name"
+			placeholder="Type a metric name..."
+			items={[
+				{ type: 'item', value: 'http.server.duration', label: 'http.server.duration' },
+				{ type: 'item', value: 'http.server.requests', label: 'http.server.requests' },
+				{ type: 'item', value: 'checkout.orders', label: 'checkout.orders' },
+			]}
+			value={name}
+			onChange={setName}
+			onAfterChange={onSave}
+		/>
+	);
+}
+```
+
+<Primary />
+
+## Naming the field
+
+Name it with `aria-label`, with `aria-labelledby` pointing at a visible label, or with a
+`<label htmlFor>` pointing at its `id`. Inside a `Field`, the field's label names it. The list takes
+the same name. The `placeholder` is not a label.
+
+## The rows
+
+| `type`  | What it is                                                                         |
+| ------- | ---------------------------------------------------------------------------------- |
+| `item`  | A suggestion. `value` is the text the field takes, `label` is what the user reads. |
+| `group` | A heading and the rows under it. It disappears when none of its rows match.        |
+
+A row takes a `prefix` for an icon and a `suffix` for a detail, such as the type of the value. A
+screen reader hears the suffix after the name of the row. `value` is unique across the list, groups
+included.
+
+```tsx
+<Autocomplete
+	aria-label="Metric name"
+	items={[
+		{
+			type: 'group',
+			value: 'checkout',
+			label: 'Checkout',
+			items: [
+				{
+					type: 'item',
+					value: 'checkout.orders',
+					label: 'checkout.orders',
+					prefix: <ChartLine />,
+					suffix: <span>Sum</span>,
+				},
+			],
+		},
+	]}
+/>
+```
+
+A label that renders nothing shows `<No label>`.
+
+## The text, and when it is done
+
+`onChange` gets the whole text on every change. `onAfterChange` gets it once the user is done: on a
+picked row, on `Enter`, or when they leave the field. It runs only when the user changed the text
+since the last call, so it is the place to save or to run a query. When `value` follows `onChange`
+late, as from a transition, the call waits for it.
+
+A parent that rewrites the text, to trim it or change its case, has to do it in `onChange` itself. A
+rewritten text that shows later reads as one the parent set on its own, so `onAfterChange` does not
+report it:
+
+```tsx
+// Reported, with the text the field shows.
+onChange={(next) => setName(next.toLowerCase())}
+
+// Not reported.
+onChange={(next) => startTransition(() => setName(next.toLowerCase()))}
+```
+
+`value` is a `string`. Leave it out and use `defaultValue` for a field that keeps its own state.
+
+`Escape` closes the list and keeps the text. To bring the old text back on the next `Escape`, check
+that the list is already closed:
+
+```tsx
+<Autocomplete
+	aria-label="Metric name"
+	items={items}
+	value={name}
+	onChange={setName}
+	onAfterChange={save}
+	onKeyDown={(event) => {
+		const isListClosed = event.currentTarget.getAttribute('aria-expanded') === 'false';
+
+		if (event.key === 'Escape' && isListClosed) {
+			setName(savedName);
+		}
+	}}
+/>
+```
+
+## Filtering
+
+The built-in filter matches the typed text against the label, when it renders to text, and the
+`value`. The match is a substring, case and accent insensitive.
+
+With `filter={false}` the rows render as given, for rows a server already filtered. Fetch from the
+text, and cover the request with `loading`. The field takes text all along.
+
+```tsx
+<Autocomplete
+	aria-label="Metric name"
+	items={metrics}
+	filter={false}
+	loading={isFetching}
+	value={name}
+	onChange={setName}
+/>
+```
+
+The highlight is dropped when the new rows put another one in the place of the row the user reached,
+so `Enter` never picks a row they did not choose.
+
+With no row to list the popup stays closed, since text that matches nothing is still valid. Unlike
+on `Combobox`, `noContent` has no default text. Set it when there is something to say, such as how
+to name a new value. `status="danger"` says that the text itself is wrong.
+
+## Picking with Enter
+
+No row is highlighted while the user types, so `Enter` keeps what they wrote. With `autoHighlight`
+the first match is highlighted and `Enter` picks it, for a list that nearly always has the answer.
+
+## Keyboard
+
+- `ArrowDown` and `ArrowUp` open the list, then move through it and back to the field.
+- `Enter` picks the highlighted row and does not submit the form. With no highlighted row it closes
+  the list, commits the text and lets the form submit.
+- `Enter` with Ctrl, Cmd, Shift or Alt never picks, so a run-query shortcut gets the typed text.
+- `Escape` closes the list. Inside a `Dialog`, the next one closes the dialog.
+- `Tab` closes the list, commits the text and moves on.
+- `Home` and `End` move the caret.
+
+Focus alone does not open the list, so tabbing through a form covers nothing.
+
+`onKeyDown` runs first, and `event.preventDefault()` skips the keys above. A prevented `Enter` still
+closes the list.
+
+## Disabled and read-only
+
+Both keep the list closed, and both need a reason: `disabledTooltip` or `readOnlyTooltip`. A
+read-only field keeps its tab stop and its text can be copied. As on `Input`, `readOnly` outranks
+`disabled`.
+
+## Holding the popup open in a story or a test
+
+`ForceOpenProvider`, from `@signozhq/ui/testing`, keeps the popup of every Autocomplete under it on
+screen while it has something to show. A disabled or read-only field stays closed. There is no
+`open` prop.
+
+```tsx
+import { ForceOpenProvider } from '@signozhq/ui/testing';
+
+<ForceOpenProvider>
+	<Autocomplete aria-label="Metric name" items={items} />
+</ForceOpenProvider>;
+```
+
+## Asserting on it
+
+`testId` becomes `data-testid` on the frame, and it names everything under it:
+
+| Element           | `data-testid`                    |
+| ----------------- | -------------------------------- |
+| the `<input>`     | `` `${testId}-field` ``          |
+| field prefix      | `` `${testId}-prefix` ``         |
+| field suffix      | `` `${testId}-suffix` ``         |
+| field status icon | `` `${testId}-status` ``         |
+| row               | `` `${testId}-item-${value}` ``  |
+| row prefix        | `` `${rowTestId}-prefix` ``      |
+| row suffix        | `` `${rowTestId}-suffix` ``      |
+| group             | `` `${testId}-group-${value}` `` |
+| loading row       | `` `${testId}-loading` ``        |
+| `noContent` row   | `` `${testId}-empty` ``          |
+
+`rowTestId` is the row's own `testId` or the generated one. A row or a group with its own `testId`
+keeps it. The popup parts render only while it is open.
+
+Otherwise use the roles (`combobox`, `listbox`, `option`) and the `data-slot` attributes, never the
+hashed class names.
+
+## Autocomplete props
+
+<Controls of={AutocompleteStories.Default} />

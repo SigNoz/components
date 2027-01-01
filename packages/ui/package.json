@@ -47,6 +47,16 @@
 				"require": "./dist/alert-strip/index.cjs"
 			}
 		},
+		"./autocomplete": {
+			"import": {
+				"types": "./dist/autocomplete/index.d.ts",
+				"import": "./dist/autocomplete/index.mjs"
+			},
+			"require": {
+				"types": "./dist/autocomplete/index.d.cts",
+				"require": "./dist/autocomplete/index.cjs"
+			}
+		},
 		"./avatar": {
 			"import": {
 				"types": "./dist/avatar/index.d.ts",

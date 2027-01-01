@@ -7,6 +7,7 @@ export const entries: Record<string, string> = {
 	index: 'src/index.ts',
 	'alert-dialog/index': 'src/alert-dialog/index.ts',
 	'alert-strip/index': 'src/alert-strip/index.ts',
+	'autocomplete/index': 'src/autocomplete/index.ts',
 	'avatar/index': 'src/avatar/index.ts',
 	'badge/index': 'src/badge/index.ts',
 	'breadcrumb/index': 'src/breadcrumb/index.ts',

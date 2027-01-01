@@ -1,0 +1,497 @@
+import { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
+import {
+	type KeyboardEvent,
+	type ReactElement,
+	type RefAttributes,
+	forwardRef,
+	useRef,
+	useState,
+} from 'react';
+import { flushSync } from 'react-dom';
+import { InputBase } from '../input/subcomponents/input-base.js';
+import { useForceOpen } from '../lib/force-open.js';
+import { mergeRefs } from '../lib/merge-refs.js';
+import { useControlBlur } from '../lib/use-control-blur.js';
+import { useControlledValue } from '../lib/use-controlled-value.js';
+import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
+import { useLabelFor } from '../lib/use-label-for.js';
+import { hasRenderableContent, type RejectedProps } from '../lib/utils.js';
+import { AutocompletePopup } from './subcomponents/autocomplete-popup.js';
+import type {
+	AutocompleteOwnedAriaKeys,
+	AutocompleteProps,
+	ValidateAutocompleteProps,
+} from './types.js';
+import { useCommittedText } from './use-committed-text.js';
+import { autocompleteRowValues, caretAfterRewrite, filterAutocompleteItems } from './utils.js';
+
+type AutocompleteChangeDetails = BaseAutocomplete.Root.ChangeEventDetails;
+type AutocompleteKeyDownEvent = Parameters<
+	NonNullable<BaseAutocomplete.Input.Props['onKeyDown']>
+>[0];
+
+const AutocompleteImpl = forwardRef<
+	HTMLInputElement,
+	AutocompleteProps & RejectedProps<'className' | 'style' | AutocompleteOwnedAriaKeys>
+>(function Autocomplete(props, ref) {
+	const {
+		items,
+		value,
+		defaultValue,
+		onChange,
+		onAfterChange,
+		filter = true,
+		autoHighlight = false,
+		loading = false,
+		loadingContent,
+		noContent,
+		contentMaxWidth,
+		container,
+		size,
+		variant,
+		status,
+		prefix,
+		suffix,
+		noFocusRing,
+		width,
+		maxWidth,
+		disabled = false,
+		disabledTooltip,
+		readOnly = false,
+		readOnlyTooltip,
+		testId,
+		id,
+		required,
+		onKeyDown,
+		onBlur,
+		'aria-activedescendant': _ariaActiveDescendant,
+		'aria-autocomplete': _ariaAutocomplete,
+		'aria-controls': _ariaControls,
+		'aria-expanded': _ariaExpanded,
+		'aria-haspopup': _ariaHasPopup,
+		className: _className,
+		style: _style,
+		...inputProps
+	} = props;
+
+	const inputRef = useRef<HTMLInputElement>(null);
+	const frameRef = useRef<HTMLDivElement>(null);
+
+	const [text, setText] = useControlledValue<string>({
+		component: 'Autocomplete',
+		value,
+		defaultValue,
+		empty: '',
+		formResetRef: inputRef,
+	});
+	const { edit, commit, commitPick } = useCommittedText(text, onAfterChange);
+
+	const isInert = disabled || readOnly;
+	const forcedOpen = useForceOpen();
+	const [openState, setOpenState] = useState(false);
+	// Whether the user has typed since the list opened. Until then the text is one they already had,
+	// and `autoHighlight` would let `Enter` replace it.
+	const [isTyping, setIsTyping] = useState(false);
+	const [wasInert, setWasInert] = useState(isInert);
+	const [isDroppingHighlight, setIsDroppingHighlight] = useState(false);
+
+	function close(): void {
+		setOpenState(false);
+		setIsTyping(false);
+	}
+
+	const { rootRef, popupRef, handleBlur, trackOpenChange } = useControlBlur<HTMLInputElement>(
+		(event) => {
+			close();
+			commit();
+			onBlur?.(event);
+		},
+		commit,
+	);
+
+	// Adjusted while rendering, so turning `disabled` or `readOnly` off does not bring back a list
+	// that was open when it turned on.
+	if (wasInert !== isInert) {
+		setWasInert(isInert);
+
+		if (isInert) {
+			close();
+		}
+	}
+
+	const visibleItems = loading ? [] : filterAutocompleteItems(items, filter ? text : undefined);
+	const rowValues = autocompleteRowValues(visibleItems);
+	const hasContent = loading || rowValues.length > 0 || hasRenderableContent(noContent);
+	// `openState` outlives an empty list, so rows that arrive after the click or the keystroke show
+	// on their own.
+	const open = (forcedOpen || openState) && hasContent && !isInert;
+	const isRowHighlightedRef = useRef(false);
+	// The row the user moved to, not the first one `autoHighlight` marks.
+	const reachedRowRef = useRef<string | undefined>(undefined);
+	const highlightsFirstRow = autoHighlight && isTyping && text.trim() !== '';
+
+	// Base UI has no way to drop a highlight, and keeps some that `Enter` must not pick. It drops the
+	// one of a list with no rows, so it gets such a list for a render that never paints.
+	useIsomorphicLayoutEffect(() => {
+		if (isDroppingHighlight) {
+			setIsDroppingHighlight(false);
+		}
+	}, [isDroppingHighlight]);
+
+	function changeText(next: string): void {
+		edit(next, () => {
+			setText(next);
+			onChange?.(next);
+		});
+	}
+
+	function pick(next: string): void {
+		// The commit reports the text the parent settled on, so the parent renders first.
+		flushSync(() => changeText(next));
+
+		const input = inputRef.current;
+		input?.setSelectionRange(input.value.length, input.value.length);
+		// Base UI reports no close when the picked text left no rows, and later ones would show again.
+		close();
+		commitPick();
+	}
+
+	function handleValueChange(next: string, eventDetails: AutocompleteChangeDetails): void {
+		// Base UI clears the text and the last pick on `Escape` over a closed list, and stops the event.
+		// The key belongs to the layer around the field. `preventBaseUIHandler` would also skip the
+		// handler of a popover there, and the key would close the dialog behind it.
+		if (eventDetails.reason === 'escape-key') {
+			eventDetails.cancel();
+			eventDetails.allowPropagation();
+			return;
+		}
+
+		if (isInert) {
+			eventDetails.cancel();
+			return;
+		}
+
+		// Picked here rather than in the row's `onClick`: a press that starts on the field and ends on a
+		// row picks it too, with no click.
+		if (eventDetails.reason === 'item-press') {
+			pick(next);
+			return;
+		}
+
+		const input = inputRef.current;
+		const caret = input?.selectionStart ?? next.length;
+		const { inputType, type } = eventDetails.event as InputEvent;
+		// An autofill has no `inputType`, or this one. A composition ends with none too.
+		const isTyped =
+			type === 'compositionend' || (Boolean(inputType) && inputType !== 'insertReplacementText');
+		const isEmptied = next.trim() === '';
+
+		changeText(next);
+		setIsTyping(isTyped);
+
+		// Base UI opens the list on typed text only, not when the keystroke emptied the field.
+		if (isTyped && isEmptied) {
+			setOpenState(true);
+		}
+
+		if (!isTyped || isEmptied) {
+			reachedRowRef.current = undefined;
+			setIsDroppingHighlight(true);
+		} else if (autoHighlight) {
+			// Base UI goes back to the first row on each keystroke.
+			reachedRowRef.current = undefined;
+		}
+
+		// React writes the parent's text back once the event is over, which moves the caret to the end.
+		queueMicrotask(() => {
+			if (input !== null && input.value !== next) {
+				const position = caretAfterRewrite({
+					typed: next,
+					shown: input.value,
+					caret,
+					inputType,
+				});
+
+				input.setSelectionRange(position, position);
+			}
+		});
+	}
+
+	function handleOpenChange(nextOpen: boolean, eventDetails: AutocompleteChangeDetails): void {
+		// Base UI also hears `Escape` on the document, where skipping its own handler does not reach.
+		const isTakenByCaller =
+			eventDetails.reason === 'escape-key' && eventDetails.event.defaultPrevented;
+
+		if (isInert || isTakenByCaller) {
+			eventDetails.cancel();
+			return;
+		}
+
+		trackOpenChange(nextOpen, eventDetails.reason);
+
+		if (nextOpen) {
+			setOpenState(true);
+		} else {
+			close();
+		}
+	}
+
+	function handleItemHighlighted(row: string | undefined, reason: string): void {
+		isRowHighlightedRef.current = row !== undefined;
+
+		if (reason !== 'none') {
+			reachedRowRef.current = row;
+			return;
+		}
+
+		// From here on the rows changed, not the highlight. Base UI keeps its index, so it now marks
+		// whichever row took the place of the one the user reached.
+		if (reachedRowRef.current === undefined) {
+			reachedRowRef.current = highlightsFirstRow ? undefined : row;
+			return;
+		}
+
+		if (row !== reachedRowRef.current) {
+			reachedRowRef.current = undefined;
+			// Until the next keystroke, or `autoHighlight` would mark the first row instead.
+			setIsTyping(false);
+			setIsDroppingHighlight(row !== undefined);
+		}
+	}
+
+	function handleKeyDown(event: AutocompleteKeyDownEvent): void {
+		onKeyDown?.(event as KeyboardEvent<HTMLInputElement>);
+
+		if (event.defaultPrevented) {
+			event.preventBaseUIHandler();
+
+			if (event.key === 'Enter') {
+				close();
+			}
+
+			return;
+		}
+
+		// Safari ends the composition before the `Enter` that ended it, which then only has the code.
+		if (event.nativeEvent.isComposing || event.which === 229) {
+			return;
+		}
+
+		// `Home` and `End` move the caret, with or without `Shift`, never the highlight.
+		if (event.key === 'Home' || event.key === 'End') {
+			event.preventBaseUIHandler();
+			return;
+		}
+
+		if (event.key === 'Escape' && !open) {
+			close();
+			return;
+		}
+
+		if (event.key !== 'Enter' || isInert) {
+			return;
+		}
+
+		const hasModifier = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+
+		if (open && isRowHighlightedRef.current && !hasModifier) {
+			return;
+		}
+
+		close();
+		commit();
+	}
+
+	// State, not a ref: the label is looked up again by the id a `Field` gives the input.
+	const [inputElement, setInputElement] = useState<HTMLInputElement | null>(null);
+	const [labelId, labelRef] = useLabelFor(inputElement?.id);
+	// The name, in the order the accessible name takes it. The list takes the same one.
+	const labelledBy =
+		inputProps['aria-labelledby'] ?? (inputProps['aria-label'] === undefined ? labelId : undefined);
+	const accessibleName =
+		inputProps['aria-label'] ?? (labelledBy === undefined ? inputProps.placeholder : undefined);
+
+	return (
+		<BaseAutocomplete.Root
+			items={isDroppingHighlight ? [] : rowValues}
+			filter={null}
+			value={text}
+			onValueChange={handleValueChange}
+			open={open}
+			onOpenChange={handleOpenChange}
+			openOnInputClick
+			modal={false}
+			// `always` also highlights the first of the rows that arrive after the keystroke.
+			autoHighlight={highlightsFirstRow ? 'always' : false}
+			onItemHighlighted={(row, { reason }) => handleItemHighlighted(row, reason)}
+			// Base UI adds a text input of its own. In the form it would be a second one, and `Enter` submits
+			// a form with no submit button only when it has a single one. No form has an empty id.
+			form=""
+			disabled={disabled && !readOnly}
+			readOnly={readOnly}
+		>
+			<BaseAutocomplete.Input
+				{...inputProps}
+				ref={mergeRefs<HTMLInputElement>(ref, inputRef, rootRef, labelRef, setInputElement)}
+				onKeyDown={handleKeyDown}
+				onBlur={handleBlur}
+				render={
+					<InputBase
+						member="autocomplete"
+						frameRef={frameRef}
+						size={size}
+						variant={variant}
+						status={status}
+						prefix={prefix}
+						suffix={suffix}
+						noFocusRing={noFocusRing}
+						width={width}
+						maxWidth={maxWidth}
+						testId={testId}
+						disabled={disabled}
+						disabledTooltip={disabledTooltip}
+						readOnly={readOnly}
+						readOnlyTooltip={readOnlyTooltip}
+						// Base UI fills these from its own field. Passed here they win, `undefined` included,
+						// so `InputBase` settles them against the `Field` the way `Input` does.
+						id={id}
+						required={required}
+						form={inputProps.form}
+						aria-labelledby={inputProps['aria-labelledby']}
+						aria-describedby={inputProps['aria-describedby']}
+						aria-invalid={inputProps['aria-invalid']}
+						data-popup-open={open || undefined}
+						data-loading={loading || undefined}
+					/>
+				}
+			/>
+			<AutocompletePopup
+				popupRef={popupRef}
+				frameRef={frameRef}
+				onBlur={handleBlur}
+				accessibleName={accessibleName}
+				labelledBy={labelledBy}
+				container={container}
+				contentMaxWidth={contentMaxWidth}
+				items={visibleItems}
+				isDroppingHighlight={isDroppingHighlight}
+				loading={loading}
+				loadingContent={loadingContent}
+				noContent={noContent}
+				testId={testId}
+			/>
+		</BaseAutocomplete.Root>
+	);
+});
+
+/**
+ * Renders a text field with a list of suggestions under it (Base UI `Autocomplete`).
+ *
+ * Any text is valid, and the list only helps to write it. For a value that must be one of the rows,
+ * use `Combobox`.
+ *
+ * The field is an `Input`: `id`, `name`, `aria-*` and the ref land on the `<input>`, `data-*` and
+ * `testId` on the frame around it.
+ *
+ * Visual values are `--autocomplete-*` custom properties, defaults in the `css-tokens` region of
+ * [./index.ts](./index.ts). The field takes the `--input-*` ones.
+ *
+ * ### Accessibility
+ *
+ * The `<input>` is `role="combobox"`, and the rows are `role="option"` in a `role="listbox"`. The
+ * focus never leaves the field: the highlighted row is its `aria-activedescendant`.
+ *
+ * Name the field with `aria-label`, `aria-labelledby`, a `<label htmlFor>` or a surrounding `Field`.
+ * The list takes the same name. The loading row and `noContent` are announced from a live region.
+ *
+ * `aria-expanded` is false while there is nothing to show, even after a click.
+ *
+ * ### Opening
+ *
+ * A click, a keystroke and the up and down arrows open the list. Focus alone does not, so tabbing
+ * through a form covers nothing. Rows that arrive after the click show on their own.
+ *
+ * ### Keyboard
+ *
+ * | key | what it does |
+ * |---|---|
+ * | `ArrowDown`, `ArrowUp` | open the list, then move through it and back to the field |
+ * | `Enter` on a highlighted row | picks it, and does not submit the form |
+ * | `Enter` with no highlighted row | closes the list, commits the text, and submits the form as in an `Input` |
+ * | `Enter` with Ctrl, Cmd, Shift or Alt | closes the list and commits the text, never picks |
+ * | `Escape` | closes the list and keeps the text. Over a closed list it reaches the dialog around the field |
+ * | `Tab` | closes the list and commits the text |
+ * | `Home`, `End` | move the caret |
+ *
+ * ### Rows that change while the list is open
+ *
+ * The highlight is dropped when another row takes the place of the one the user reached, so `Enter`
+ * never picks a row they did not choose. `autoHighlight` marks the first row again on the next
+ * keystroke.
+ *
+ * ### Asserting on it
+ *
+ * `testId` is `data-testid` on the frame, and it names everything else: the `<input>` is
+ * `` `${testId}-field` ``, a row `` `${testId}-item-${value}` ``, a group
+ * `` `${testId}-group-${value}` ``. The single parts are `` `${testId}-prefix` ``, `-suffix`,
+ * `-status`, `-loading` and `-empty`. A row's own `testId` wins. Otherwise use the data attributes,
+ * never the hashed class names.
+ *
+ * | frame attribute | value |
+ * |---|---|
+ * | `data-slot` | `"input"` |
+ * | `data-member` | `"autocomplete"` |
+ * | `data-popup-open` | present while the popup is open |
+ * | `data-loading` | present while `loading` |
+ *
+ * | `data-slot` | rendered |
+ * |---|---|
+ * | `input-field` | always, the `<input>` |
+ * | `input-prefix`, `input-suffix`, `input-status-icon` | with the `prefix`, `suffix` and `status` of the field |
+ * | `autocomplete-positioner`, `autocomplete-popup`, `autocomplete-viewport` | while the popup is open |
+ * | `autocomplete-status` | the live region in the popup |
+ * | `autocomplete-loading`, `autocomplete-empty` | in the live region, while `loading` and for `noContent` |
+ * | `autocomplete-list` | the listbox |
+ * | `autocomplete-item` | one per row, `data-highlighted` on the highlighted one |
+ * | `autocomplete-item-prefix`, `autocomplete-item-label`, `autocomplete-item-suffix` | the parts of a row |
+ * | `autocomplete-group`, `autocomplete-group-label` | one per group |
+ *
+ * @example
+ * ```tsx
+ * <Autocomplete
+ *   aria-label="Metric name"
+ *   placeholder="Type a metric name..."
+ *   items={[
+ *     { type: 'item', value: 'http.server.duration', label: 'http.server.duration' },
+ *     { type: 'item', value: 'checkout.orders', label: 'checkout.orders' },
+ *   ]}
+ *   value={name}
+ *   onChange={setName}
+ *   onAfterChange={saveName}
+ * />
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // Rows a server filters.
+ * <Autocomplete
+ *   aria-label="Metric name"
+ *   items={metrics}
+ *   filter={false}
+ *   loading={isFetching}
+ *   value={name}
+ *   onChange={setName}
+ * />
+ * ```
+ */
+export const Autocomplete = AutocompleteImpl as <T extends AutocompleteProps>(
+	props: T &
+		ValidateAutocompleteProps<T> &
+		// `T` is inferred from the call site, so `T extends AutocompleteProps` alone never runs excess
+		// property checks. Every key outside the props is pinned to `never` instead.
+		Record<
+			Exclude<keyof T, keyof AutocompleteProps | keyof RefAttributes<HTMLInputElement>>,
+			never
+		> &
+		RefAttributes<HTMLInputElement>,
+) => ReactElement;

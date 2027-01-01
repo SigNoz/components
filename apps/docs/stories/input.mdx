@@ -14,6 +14,8 @@ validation states and the `prefix`/`suffix` slots. `Input.Password`, `Input.Text
 The input has no visible label of its own. The label, the description and the validation message
 belong to `Field`, which wraps any one control and owns that layout, see the `Field` page.
 
+For a text field that suggests values while the user types, use `Autocomplete`.
+
 ## How to use
 
 Every native input prop lands on the `<input>`, so react-hook-form's `register()` spreads straight
@@ -147,6 +149,8 @@ Otherwise reach for the role and the data attributes, never the hashed class nam
 The frame has `data-size`, `data-variant`, `data-status` while one is set, `data-disabled` while
 disabled and not read-only, `data-readonly` while read-only, `data-no-focus-ring` with
 `noFocusRing`, `data-focus-visible` while the field has keyboard focus, and `data-member` (`password`, `textarea` or `number`) on the members.
+
+The field of an `Autocomplete` has the same frame, with `data-member="autocomplete"`.
 
 ### `InputField`
 
