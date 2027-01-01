@@ -178,8 +178,8 @@ const durations = [
 ```
 
 `searchInputProps` is required and holds the search row's `placeholder`, `prefix`, `suffix`,
-`loading`, `filter` and `onChange`. The query clears when the popup closes, and a non-empty one is
-reported to `onChange` as `''`.
+`loading`, `filter` and `onChange`. The query clears when the popup closes or `createSeparators`
+splits it, and a non-empty one is reported to `onChange` as `''`.
 
 ## Server-side search
 
@@ -229,6 +229,30 @@ function words the row.
 A selected value that `items` does not have shows as itself in the trigger, and under a `Custom`
 group at the top of the list, where it can be unselected.
 
+With `multiple` and `allowCreate`, two props add values without picking the row. `createSeparators`
+splits typed or pasted text on any of its strings and adds every part, the last one included.
+`createOnBlur` adds the text left in the search row when the user leaves the field, and `Escape`
+discards it.
+
+```tsx
+<Combobox
+	multiple
+	allowCreate
+	createOnBlur
+	createSeparators={[',', ' ']}
+	aria-label="Recipients"
+	placeholder="Add email addresses..."
+	searchInputProps={{ placeholder: 'Type or paste addresses' }}
+	items={[]}
+	noContent="Type an address"
+	value={recipients}
+	onChange={setRecipients}
+/>
+```
+
+Put `' '` among the separators only when the values have no spaces, as with email addresses. A search
+by a label of several words, such as `United States`, ends at the first space and adds `United`.
+
 ## Hints
 
 A `hint` row writes its `insertValue` into the search row and keeps the popup open, so the user
@@ -253,6 +277,10 @@ and accent insensitive, leading spaces ignored.
 `footerAction` pins a row under the list for an action that is not a value, such as creating a
 record somewhere else. It stays put while the rows scroll, `Tab` from the search row reaches it, and
 the popup closes after its `onClick`.
+
+With `createOnBlur`, the text left in the search row becomes a value just before `onClick` runs. An
+`onClick` that changes the value needs a functional state update, such as
+`setTags((tags) => [...tags, 'default'])`, or it drops that text.
 
 ```tsx
 <Combobox
