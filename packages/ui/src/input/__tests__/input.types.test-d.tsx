@@ -162,6 +162,19 @@ describe('Input.TextArea', () => {
 		// @ts-expect-error - the control is a textarea
 		assertType(<Input.TextArea ref={inputRef} />);
 	});
+
+	test('takes maxRows, and no other member does', () => {
+		assertType(<Input.TextArea rows={2} maxRows={8} />);
+		assertType(<Input.TextArea maxRows={undefined} />);
+		// @ts-expect-error - `maxRows` is a number of lines
+		assertType(<Input.TextArea maxRows="8" />);
+		// @ts-expect-error - the input has one line
+		assertType(<Input maxRows={8} />);
+		// @ts-expect-error - the password member has one line
+		assertType(<Input.Password maxRows={8} />);
+		// @ts-expect-error - the number member has one line
+		assertType(<Input.Number maxRows={8} />);
+	});
 });
 
 describe('Input.Number', () => {

@@ -1,0 +1,6 @@
+change_type: feature
+component: input
+note: "`Input.TextArea` takes `maxRows`: the field starts at `rows`, grows with its content up to `maxRows` lines, then scrolls."
+subtext: |
+  The resize handle is off while the field grows by itself. `InputField.TextArea` takes the prop too.
+  It needs a browser with CSS `field-sizing`: Chrome and Edge 123, Safari 26.2 or Firefox 152. An older browser keeps the field at `rows`, with the resize handle.

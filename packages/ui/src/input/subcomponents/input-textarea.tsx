@@ -1,10 +1,12 @@
 import { forwardRef } from 'react';
+import { mergeRefs } from '../../lib/merge-refs.js';
 import { partTestId, type RejectedProps } from '../../lib/utils.js';
 import styles from '../input.module.scss';
 import type { InputTextAreaProps } from '../types.js';
+import { useDropDraggedHeight } from '../use-drop-dragged-height.js';
 import { useFieldControl } from '../use-field-control.js';
 import { useNativeValue } from '../use-native-value.js';
-import { getReasonTooltip, splitAttributes } from '../utils.js';
+import { getAutoGrowStyle, getReasonTooltip, splitAttributes } from '../utils.js';
 import { InputFrame } from './input-frame.js';
 
 /**
@@ -15,11 +17,18 @@ import { InputFrame } from './input-frame.js';
  * one-line field. Everything else is `Input`.
  *
  * `rows` is the native attribute and sets the starting height. The field resizes vertically by
- * hand; `--input-textarea-resize` turns that off.
+ * hand, or grows with its content once `maxRows` is set. `--input-textarea-resize` overrides the
+ * resize handle in both cases.
  *
  * @example
  * ```tsx
  * <Input.TextArea rows={4} placeholder="Describe the incident..." />
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // Starts at 2 lines, grows to 8, then scrolls
+ * <Input.TextArea rows={2} maxRows={8} placeholder="Describe the incident..." />
  * ```
  */
 export const InputTextArea = forwardRef<HTMLTextAreaElement, InputTextAreaProps>(
@@ -44,6 +53,8 @@ export const InputTextArea = forwardRef<HTMLTextAreaElement, InputTextAreaProps>
 			value,
 			defaultValue,
 			nullable: _nullable,
+			rows,
+			maxRows,
 			className: _className,
 			style: _style,
 			...props
@@ -60,6 +71,10 @@ export const InputTextArea = forwardRef<HTMLTextAreaElement, InputTextAreaProps>
 		});
 		const { control, data } = splitAttributes(props);
 		const nativeValue = useNativeValue({ component: 'Input.TextArea', value, defaultValue });
+		const autoGrowStyle = getAutoGrowStyle({ rows, maxRows });
+		const autoGrow = autoGrowStyle !== undefined;
+		const fieldRef = useDropDraggedHeight(autoGrow);
+		const mergedRef = mergeRefs(ref, fieldRef);
 		const isDisabled = disabled && !readOnly;
 		const { reason, hasReasonAnchor } = getReasonTooltip({
 			disabled,
@@ -77,6 +92,7 @@ export const InputTextArea = forwardRef<HTMLTextAreaElement, InputTextAreaProps>
 				disabled={isDisabled}
 				readOnly={readOnly}
 				member="textarea"
+				autoGrow={autoGrow}
 				width={width}
 				maxWidth={maxWidth}
 				testId={testId}
@@ -89,7 +105,8 @@ export const InputTextArea = forwardRef<HTMLTextAreaElement, InputTextAreaProps>
 				<textarea
 					{...control}
 					{...nativeValue}
-					ref={ref}
+					ref={mergedRef}
+					rows={rows}
 					id={field.id}
 					required={field.required}
 					aria-required={field.ariaRequired}
@@ -98,6 +115,7 @@ export const InputTextArea = forwardRef<HTMLTextAreaElement, InputTextAreaProps>
 					aria-describedby={field.ariaDescribedBy}
 					aria-invalid={field.ariaInvalid}
 					className={styles['input__field']}
+					style={autoGrowStyle}
 					data-slot="input-field"
 					data-testid={partTestId(testId, 'field')}
 				/>

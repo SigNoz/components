@@ -116,8 +116,9 @@ Each state travels with its reason: `disabled` with `disabledTooltip`, `readOnly
 `Input.Password` is `Input` with a visibility toggle in the suffix slot: no `type` and no `suffix`
 of its own.
 
-`Input.TextArea` is the multi-line field. It grows with its `rows`, resizes vertically by hand, and
-has no `prefix`/`suffix`.
+`Input.TextArea` is the multi-line field. It starts at `rows` lines, resizes vertically by hand, and
+has no `prefix`/`suffix`. With `maxRows` it grows with its content up to that many lines, then
+scrolls, and the resize handle is off. An older browser keeps the field at `rows`, with the handle.
 
 `Input.Number` holds a number, `null` while empty. `onChange` reports the parsed value, not the
 event, and the field steps with the buttons at its trailing edge, the arrow keys (`Shift` for
@@ -146,7 +147,9 @@ Otherwise reach for the role and the data attributes, never the hashed class nam
 
 The frame has `data-size`, `data-variant`, `data-status` while one is set, `data-disabled` while
 disabled and not read-only, `data-readonly` while read-only, `data-no-focus-ring` with
-`noFocusRing`, `data-focus-visible` while the field has keyboard focus, and `data-member` (`password`, `textarea` or `number`) on the members.
+`noFocusRing`, `data-focus-visible` while the field has keyboard focus, `data-member` (`password`,
+`textarea` or `number`) on the members, and `data-auto-grow` on `Input.TextArea` while `maxRows` is
+set.
 
 ### `InputField`
 

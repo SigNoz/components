@@ -83,6 +83,7 @@ import type {
  * | `data-no-focus-ring` | present with `noFocusRing` |
  * | `data-focus-visible` | present while the field has keyboard focus |
  * | `data-member` | `"password"`, `"textarea"` or `"number"` on the members, absent on `Input` |
+ * | `data-auto-grow` | present on `Input.TextArea` while `maxRows` is set |
  *
  * | `data-slot` | rendered | `data-testid` |
  * |---|---|---|
