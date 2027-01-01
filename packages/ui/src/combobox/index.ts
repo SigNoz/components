@@ -243,6 +243,7 @@
  * | `--combobox-loading-text-transform` | `var(--paragraph-base-400-text-transform)` |
  * | `--combobox-max-block-size` | `var(--combobox-internal-max-block-size, 20rem)` |
  * | `--combobox-max-width` | `var(--combobox-internal-max-width, 100%)` |
+ * | `--combobox-min-inline-size` | `0` |
  * | `--combobox-placeholder-color` | `var(--combobox-trigger-placeholder)` |
  * | `--combobox-popup-backdrop-filter` | `blur(40px)` |
  * | `--combobox-popup-background-color` | `var(--combobox-background)` |
@@ -353,6 +354,9 @@
  * | `--combobox-trigger-transition-duration` | `150ms` |
  * | `--combobox-trigger-transition-property` | `border-color, opacity, outline-color` |
  * | `--combobox-trigger-transition-timing-function` | `ease-out` |
+ * | `--combobox-unstyled-background` | `transparent` |
+ * | `--combobox-unstyled-border-color` | `transparent` |
+ * | `--combobox-unstyled-forced-colors-border-color` | `Canvas` |
  * | `--combobox-value-flex-grow` | `1` |
  * | `--combobox-value-min-inline-size` | `0` |
  * | `--combobox-value-overflow` | `clip visible` |
@@ -413,5 +417,6 @@ export type {
 	ComboboxProps,
 	ComboboxSearchInputProps,
 	ComboboxSeparatorItemType,
+	ComboboxVariantType,
 	ValidateComboboxProps,
 } from './types.js';

@@ -335,6 +335,28 @@ With `createOnBlur`, the text left in the search row becomes a value just before
 />
 ```
 
+## Inside a frame of your own
+
+Use `variant="unstyled"` inside a frame that draws its own border. It drops the border and the
+background and keeps everything else: padding, height, text and the focus ring. An invalid combobox
+still draws its destructive border. The popup is at least as wide as the trigger, and does not follow
+the width of the frame.
+
+```tsx
+<div className={styles.frame}>
+	<span id="service-name">service</span>
+	<Combobox
+		variant="unstyled"
+		aria-labelledby="service-name"
+		placeholder="Select a service..."
+		searchInputProps={{ placeholder: 'Search services' }}
+		items={services}
+	/>
+</div>
+```
+
+The trigger is 32px tall, so give the frame no height of its own: with a border it is 34px.
+
 ## Invalid
 
 `aria-invalid` reaches the trigger like any other `aria-*` prop and turns its border the destructive

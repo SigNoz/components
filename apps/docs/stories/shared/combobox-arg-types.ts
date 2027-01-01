@@ -203,6 +203,17 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 			'Why the combobox cannot be changed, in a tooltip on the trigger while `readOnly` is true and `disabled` is not.',
 		table: { category: 'State', type: { summary: 'ReactNode' } },
 	},
+	variant: {
+		control: 'inline-radio',
+		options: ['default', 'unstyled'],
+		description:
+			'`default` draws the bordered field. `unstyled` drops the border and the background and keeps everything else, including the focus ring, for a combobox inside a frame that draws them.',
+		table: {
+			category: 'Appearance',
+			type: { summary: "'default' | 'unstyled'" },
+			defaultValue: { summary: 'default' },
+		},
+	},
 	width: {
 		control: 'text',
 		description: 'The width of the combobox. A number is read as pixels.',

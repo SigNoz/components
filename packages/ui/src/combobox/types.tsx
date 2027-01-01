@@ -14,6 +14,8 @@ type OriginalPortalProps = BaseCombobox.Portal.Props;
 
 export type ComboboxItemKindType = (typeof ComboboxItemKind)[keyof typeof ComboboxItemKind];
 
+export type ComboboxVariantType = 'default' | 'unstyled';
+
 /**
  * `disabled` and `disabledTooltip` travel together on a row.
  */
@@ -520,6 +522,14 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 */
 		placeholder: string;
 		/**
+		 * `default` draws the bordered field. `unstyled` drops the border and the background and keeps
+		 * everything else: padding, height, text and the focus ring. For a combobox inside a frame that
+		 * draws them.
+		 *
+		 * @default 'default'
+		 */
+		variant?: ComboboxVariantType;
+		/**
 		 * When true, a clear button replaces the chevron while the pointer is over a combobox that
 		 * has a value. `Delete` and `Backspace` on the trigger clear it too.
 		 *
@@ -754,6 +764,9 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		/**
 		 * The width of the combobox. Written as the `--combobox-internal-width` custom property, so
 		 * it composes with the tokens. Numbers are written as `px`.
+		 *
+		 * @note In a flex row with no room the combobox shrinks below it, down to
+		 * `--combobox-min-inline-size`.
 		 *
 		 * @default '100%'
 		 */

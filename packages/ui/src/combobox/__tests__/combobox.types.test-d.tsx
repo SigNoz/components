@@ -189,6 +189,40 @@ describe('root props', () => {
 	});
 });
 
+describe('variant', () => {
+	test('accepts both variants, single and multiple', () => {
+		assertType(
+			<Combobox
+				variant="unstyled"
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+		assertType(
+			<Combobox
+				multiple
+				variant="default"
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('rejects a variant that does not exist', () => {
+		assertType(
+			<Combobox
+				// @ts-expect-error - the variants are `default` and `unstyled`
+				variant="borderless"
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+});
+
 describe('value', () => {
 	test('takes a string, and reports a string or undefined', () => {
 		assertType(
