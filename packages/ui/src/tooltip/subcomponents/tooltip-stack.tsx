@@ -37,7 +37,9 @@ export function TooltipStack({ items }: TooltipStackProps): ReactNode {
 							className={styles['tooltip__divider']}
 						/>
 					)}
-					{item.content}
+					{/* A block per entry: directly in the flex column, each text run and element of a
+					    sentence would become a row. */}
+					<div>{item.content}</div>
 				</Fragment>
 			))}
 		</div>

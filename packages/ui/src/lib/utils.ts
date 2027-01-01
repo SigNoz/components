@@ -1,5 +1,5 @@
 import { type ClassValue, clsx } from 'clsx';
-import { Fragment, isValidElement, type ReactNode } from 'react';
+import { Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 export function cn(...inputs: ClassValue[]) {
 	return clsx(inputs);
@@ -12,14 +12,23 @@ export function cn(...inputs: ClassValue[]) {
  *
  * Any other element counts as content, since what a component renders is only known once it has
  * rendered. A component that returns `null` still counts.
+ *
+ * `wrappers` names the components that show nothing but their children, which are looked into the
+ * way a fragment is.
  */
-export function hasRenderableContent(content: ReactNode): boolean {
+export function hasRenderableContent(
+	content: ReactNode,
+	wrappers: readonly ReactElement['type'][] = [],
+): boolean {
 	if (Array.isArray(content)) {
-		return content.some(hasRenderableContent);
+		return content.some((node) => hasRenderableContent(node, wrappers));
 	}
 
-	if (isValidElement<{ children?: ReactNode }>(content) && content.type === Fragment) {
-		return hasRenderableContent(content.props.children);
+	if (
+		isValidElement<{ children?: ReactNode }>(content) &&
+		(content.type === Fragment || wrappers.includes(content.type))
+	) {
+		return hasRenderableContent(content.props.children, wrappers);
 	}
 
 	// `true` is a valid node that renders nothing, the same as `false`.

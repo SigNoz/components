@@ -57,6 +57,26 @@ export interface TooltipProps {
 	 * Any `data-*` attribute is forwarded to the tooltip content, the only element this
 	 * component renders of its own. A stacked tooltip has no content, so its `data-*` land
 	 * on the trigger it clones.
+	 *
+	 * On the content, `data-slot` and `data-tone` are reserved and a value passed here is dropped.
 	 */
 	[dataAttribute: `data-${string}`]: unknown;
+}
+
+/**
+ * The look a `TooltipTone` gives the popup it sits in. `danger` is for a reason that blocks the
+ * action, such as a missing permission.
+ */
+export type TooltipToneType = 'danger';
+
+export interface TooltipToneProps {
+	/**
+	 * The look of the popup that holds this content. One `TooltipTone` anywhere in the popup sets it
+	 * for the whole popup, every entry of a stacked one included.
+	 */
+	tone: TooltipToneType;
+	/**
+	 * The content to show in the tooltip. It renders as it would without the wrapper.
+	 */
+	children: React.ReactNode;
 }

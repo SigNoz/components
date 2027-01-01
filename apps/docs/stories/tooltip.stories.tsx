@@ -7,6 +7,7 @@ import {
 	ButtonVariant,
 	Tooltip,
 	TooltipProvider,
+	TooltipTone,
 	Typography,
 } from '@signozhq/ui';
 import { ForceOpenProvider } from '@signozhq/ui/testing';
@@ -127,6 +128,64 @@ export const Default: Story = {
 					Hover me
 				</Button>
 			</Tooltip>
+		</div>
+	),
+};
+
+// Declared on the parent `Meta`; `TooltipTone` has none of them.
+const TOOLTIP_ONLY_PROPS = [
+	'title',
+	'side',
+	'align',
+	'sideOffset',
+	'alignOffset',
+	'container',
+	'id',
+	'testId',
+];
+
+/**
+ * `TooltipTone` wraps the content of a tooltip, in a `title` or in any prop that ends up in one, such
+ * as the `disabledTooltip` of a `Button`.
+ */
+export const Tone: StoryObj<typeof TooltipTone> = {
+	args: {
+		tone: 'danger',
+		children: 'You cannot delete this rule',
+	},
+	parameters: {
+		// Playground: every tone and the stack it can sit in are covered by `TooltipShowcase`.
+		chromatic: { disableSnapshot: true },
+		controls: { exclude: TOOLTIP_ONLY_PROPS },
+		// The `Controls` block of the MDX page reads this one, not `controls`.
+		docs: { controls: { exclude: TOOLTIP_ONLY_PROPS } },
+	},
+	argTypes: {
+		tone: {
+			control: 'select',
+			options: ['danger'],
+			description:
+				'The look of the popup that holds this content. One `TooltipTone` anywhere in the popup sets it for the whole popup, every entry of a stacked one included.',
+			table: { category: 'Appearance', type: { summary: "'danger'" } },
+		},
+		children: {
+			control: 'text',
+			description:
+				'The content to show in the tooltip. It renders as it would without the wrapper.',
+			table: { category: 'Content', type: { summary: 'React.ReactNode' } },
+		},
+	},
+	render: (args) => (
+		<div className={`story-center ${styles.playground}`}>
+			<Button
+				variant={ButtonVariant.Solid}
+				color={ButtonColor.Danger}
+				size={ButtonSize.MD}
+				disabled
+				disabledTooltip={<TooltipTone {...args} />}
+			>
+				Delete rule
+			</Button>
 		</div>
 	),
 };
@@ -533,6 +592,58 @@ export const TooltipShowcase: Story = {
 										Empty inner title
 									</Button>
 								</Tooltip>
+							</Tooltip>
+						</div>
+					</div>
+
+					<div className="story-section">
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="bold"
+							color="inherit"
+							as="p"
+							textOverflow="wrap"
+						>
+							Tone
+						</Typography>
+						<Typography
+							variant="paragraph"
+							size="small"
+							weight="regular"
+							color="inherit"
+							as="p"
+							textOverflow="wrap"
+						>
+							Wrapping the content in <code>TooltipTone</code> gives the whole popup its tone, so it
+							works in any prop that ends up in a tooltip, such as the <code>disabledTooltip</code>{' '}
+							of a <code>Button</code>. In a stack, one toned entry tones the whole popup.
+						</Typography>
+						<div className={styles.toneColumn}>
+							<Tooltip
+								title={<TooltipTone tone="danger">Permission denied</TooltipTone>}
+								align="start"
+							>
+								<Button
+									variant={ButtonVariant.Solid}
+									color={ButtonColor.Secondary}
+									size={ButtonSize.MD}
+								>
+									Danger title
+								</Button>
+							</Tooltip>
+							<Tooltip title="Removes the rule, cannot be undone" align="start">
+								<Button
+									variant={ButtonVariant.Solid}
+									color={ButtonColor.Danger}
+									size={ButtonSize.MD}
+									disabled
+									disabledTooltip={
+										<TooltipTone tone="danger">You cannot delete this rule</TooltipTone>
+									}
+								>
+									Danger entry in a stack
+								</Button>
 							</Tooltip>
 						</div>
 					</div>

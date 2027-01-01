@@ -40,9 +40,10 @@ describe('TooltipStack', () => {
 		const stack = document.querySelector('[data-slot="tooltip-stack"]');
 		expect(stack).toHaveTextContent('ABC');
 		expect(stack?.querySelectorAll('[data-slot="tooltip-divider"]')).toHaveLength(2);
-		expect(stack?.children[0]).toBe(screen.getByTestId('a'));
+		expect(stack?.children).toHaveLength(5);
+		expect(stack?.children[0]).toContainElement(screen.getByTestId('a'));
 		expect(stack?.children[1]).toHaveAttribute('data-slot', 'tooltip-divider');
-		expect(stack?.children[2]).toBe(screen.getByTestId('b'));
+		expect(stack?.children[2]).toContainElement(screen.getByTestId('b'));
 	});
 
 	it('skips empty items, so no divider is left dangling', () => {

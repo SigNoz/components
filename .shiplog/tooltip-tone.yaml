@@ -1,0 +1,8 @@
+change_type: feature
+component: tooltip
+note: "`TooltipTone` gives a tooltip the danger look, for a reason such as a denied permission."
+subtext: |
+  Wrap the content of the tooltip in `<TooltipTone tone="danger">`. It works in the `title` of a `Tooltip`, in a `disabledTooltip` and anywhere else a tooltip takes content.
+
+  The popup now sets `data-tone` itself, so a `data-tone` passed to `Tooltip` no longer reaches it. Use another `data-*` name for a hook of your own.
+prs: []
