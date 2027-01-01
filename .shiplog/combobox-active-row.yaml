@@ -1,0 +1,5 @@
+change_type: fix
+component: combobox
+note: A screen reader now announces the highlighted row of a `Combobox` as you move through the list.
+subtext: In forced colors, such as Windows high contrast, the highlighted row now has an outline. Before, nothing marked it.
+prs: []
