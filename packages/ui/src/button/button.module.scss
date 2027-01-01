@@ -24,6 +24,7 @@
 	font-weight: var(--button-font-weight, var(--button-internal-font-weight));
 	line-height: var(--button-size-line-height, var(--button-internal-line-height));
 	letter-spacing: var(--button-text-spacing, var(--button-internal-letter-spacing));
+	text-align: var(--button-text-align, center);
 	text-transform: var(--button-text-transform, var(--button-internal-text-transform));
 	font-feature-settings: 'ss01' 1;
 	border-color: var(--button-base-border-color, transparent);
@@ -140,6 +141,15 @@
 
 	&[data-text-overflow='ellipsis'] .button__label {
 		text-overflow: var(--button-label-text-overflow, ellipsis);
+	}
+
+	// Set on the declaration, not through an inherited `--button-internal-*`, so a centred button
+	// nested in this one stays centred.
+	&[data-align='start'] {
+		// Not `flex-start`, which is the end edge under a `row-reverse` `--button-flex-direction`.
+		justify-content: var(--button-justify-content, start);
+		// Shows on a label of more than one line.
+		text-align: var(--button-text-align, start);
 	}
 
 	// A flex item never shrinks below its content, so the label could not truncate inside a row.

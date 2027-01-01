@@ -6,7 +6,8 @@ import * as ButtonStories from './button.stories';
 # Button
 
 A native `<button>`, rendered through Base UI's `Button`. It has color, variant and size tokens,
-prefix and suffix slots, a loading state, and it forwards every `aria-*` and `data-*` attribute.
+prefix and suffix slots, a loading state, and it forwards every `aria-*` and `data-*` attribute
+except `data-align`, which only the `align` prop sets.
 
 ## How to use
 
@@ -84,6 +85,18 @@ import { ChevronRight, Ellipsis, Plus } from '@signozhq/icons';
 </Button>
 <Button variant="ghost" color="secondary" size="md" icon aria-label="More actions">
 	<Ellipsis />
+</Button>
+```
+
+## Alignment
+
+A button that is wider than its content centres it. `align="start"` puts the prefix, label and suffix
+at the start edge instead, for a button that fills a row or lines up with a list below it. An `icon`
+button always centres its icon, so it does not take the prop.
+
+```tsx
+<Button variant="ghost" color="secondary" size="md" width="100%" align="start" prefix={<Plus />}>
+	New dashboard
 </Button>
 ```
 

@@ -14,9 +14,10 @@
  * the props one per line, a prop-level error moves off the tag line and the comment stops covering
  * it.
  */
-import { createRef } from 'react';
+import { createRef, type ReactElement } from 'react';
 import { assertType, describe, test } from 'vitest';
 import { Button } from '../button.js';
+import type { ButtonProps } from '../types.js';
 
 const icon = <span data-testid="icon" />;
 const noop = (): void => {};
@@ -272,6 +273,34 @@ describe('icon mode', () => {
 		);
 	});
 
+	test('a written align is rejected, the icon is always centred', () => {
+		assertType(
+			// @ts-expect-error - `align` does nothing in icon mode
+			<Button size="md" variant="solid" color="primary" icon aria-label="M" align="start">
+				{icon}
+			</Button>,
+		);
+	});
+
+	test('a wrapper can spread the rest of ButtonProps onto an icon button', () => {
+		const IconWrapper = ({
+			icon: _icon,
+			prefix: _prefix,
+			suffix: _suffix,
+			...rest
+		}: ButtonProps): ReactElement => (
+			<Button {...rest} icon aria-label="More actions">
+				{icon}
+			</Button>
+		);
+
+		assertType(
+			<IconWrapper size="md" variant="solid" color="primary">
+				Label
+			</IconWrapper>,
+		);
+	});
+
 	test('text children are rejected', () => {
 		assertType(
 			// @ts-expect-error - icon mode renders an element, not a label
@@ -413,6 +442,28 @@ describe('remaining props', () => {
 		);
 		assertType(
 			<Button size="md" variant="solid" color="primary" type="submit" form="settings">
+				Label
+			</Button>,
+		);
+	});
+
+	test('accepts every ButtonAlign, next to both affixes', () => {
+		assertType(
+			<Button size="md" variant="solid" color="primary" align="start" prefix={icon} suffix={icon}>
+				Label
+			</Button>,
+		);
+		assertType(
+			<Button size="md" variant="solid" color="primary" align="center">
+				Label
+			</Button>,
+		);
+	});
+
+	test('rejects an align outside the set', () => {
+		assertType(
+			// @ts-expect-error - `end` is not a ButtonAlign
+			<Button size="md" variant="solid" color="primary" align="end">
 				Label
 			</Button>,
 		);

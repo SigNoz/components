@@ -1,6 +1,7 @@
 import { Check, ChevronLeft, ChevronRight, Code, Star, Trash } from '@signozhq/icons';
 import {
 	Button,
+	ButtonAlign,
 	ButtonColor,
 	type ButtonProps,
 	ButtonSize,
@@ -311,6 +312,19 @@ const FORCED_TOOLTIPS = [
 	'overflow-nested-disabled',
 ];
 
+async function expectLabelAtEdge(button: HTMLElement, edge: 'left' | 'right'): Promise<void> {
+	const label = button.querySelector('[data-slot="button-label"]') as HTMLElement;
+	const { paddingInlineStart, borderInlineStartWidth } = getComputedStyle(button);
+	const inset = Math.abs(
+		label.getBoundingClientRect()[edge] - button.getBoundingClientRect()[edge],
+	);
+
+	await expect(inset).toBeCloseTo(
+		Number.parseFloat(paddingInlineStart) + Number.parseFloat(borderInlineStartWidth),
+		0,
+	);
+}
+
 /**
  * Every variant, color, size, composition and state in one snapshot, with the four tooltip
  * combinations held open and every animation frozen.
@@ -362,6 +376,9 @@ export const ButtonShowcase: Story = {
 			expect(getComputedStyle(glow, '::before').opacity).toBe('1');
 			expect(getComputedStyle(quiet, '::before').opacity).toBe('0');
 		});
+
+		await expectLabelAtEdge(canvas.getByTestId('align-start'), 'left');
+		await expectLabelAtEdge(canvas.getByTestId('align-start-rtl'), 'right');
 	},
 	// The dashed border marches on hover, the ghost glow shimmers while loading and the spinner never
 	// stops. Chromatic's own `disableAnimations` settles all three for the snapshot; the toolbar's
@@ -769,6 +786,93 @@ export const ButtonShowcase: Story = {
 							<code>loadingTooltip</code> takes the place of the disabled reason for as long as the
 							button is loading, above the truncated label.
 						</Typography>
+					</div>
+				</div>
+				<div className="story-section">
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="bold"
+						color="inherit"
+						as="p"
+						textOverflow="wrap"
+					>
+						Alignment
+					</Typography>
+					<Typography
+						variant="paragraph"
+						size="small"
+						weight="regular"
+						color="inherit"
+						as="p"
+						textOverflow="wrap"
+					>
+						A button wider than its content centres it. <code>align=&quot;start&quot;</code> puts it
+						at the start edge, the right one under <code>dir=&quot;rtl&quot;</code>.
+					</Typography>
+					<div className={`${styles.alignColumn} ${styles.marginTopMedium}`}>
+						<Button
+							variant={ButtonVariant.Outlined}
+							color={ButtonColor.Secondary}
+							size={ButtonSize.MD}
+							width="100%"
+							prefix={<Star />}
+						>
+							Centered
+						</Button>
+						<Button
+							variant={ButtonVariant.Outlined}
+							color={ButtonColor.Secondary}
+							size={ButtonSize.MD}
+							width="100%"
+							align={ButtonAlign.Start}
+							prefix={<Star />}
+							suffix={<Check />}
+						>
+							Start
+						</Button>
+						<Button
+							variant={ButtonVariant.Outlined}
+							color={ButtonColor.Secondary}
+							size={ButtonSize.MD}
+							width="100%"
+							align={ButtonAlign.Start}
+							testId="align-start"
+						>
+							Start, label only
+						</Button>
+						<Button
+							variant={ButtonVariant.Outlined}
+							color={ButtonColor.Secondary}
+							size={ButtonSize.MD}
+							width="100%"
+							align={ButtonAlign.Start}
+							loading
+						>
+							Start, loading
+						</Button>
+						<Button
+							variant={ButtonVariant.Outlined}
+							color={ButtonColor.Secondary}
+							size={ButtonSize.MD}
+							width="100%"
+							align={ButtonAlign.Start}
+							prefix={<Star />}
+						>
+							{LONG_LABEL}
+						</Button>
+						<div dir="rtl">
+							<Button
+								variant={ButtonVariant.Outlined}
+								color={ButtonColor.Secondary}
+								size={ButtonSize.MD}
+								width="100%"
+								align={ButtonAlign.Start}
+								testId="align-start-rtl"
+							>
+								Start, right to left
+							</Button>
+						</div>
 					</div>
 				</div>
 				<div className="story-section">
