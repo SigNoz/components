@@ -59,6 +59,18 @@ interface TheCheckboxBelongsToTheConsumer {
 	'render the "Do not ask me this again" Checkbox in `children`, and store the choice yourself': never;
 }
 
+interface ABlockedConfirmMustSayWhy {
+	'`confirmDisabled` needs `confirmDisabledTooltip`, a disabled control has to tell the user why it cannot be used': never;
+}
+
+interface ABlockedReasonNeedsABlockedConfirm {
+	'`confirmDisabledTooltip` only renders while `confirmDisabled` is set, add `confirmDisabled` or drop the tooltip': never;
+}
+
+interface OnlyTheConfirmButtonIsBlocked {
+	'only the confirm button of an alert can be blocked: use `confirmDisabled` and `confirmDisabledTooltip`': never;
+}
+
 /**
  * The props {@link ValidateAlertDialogProps} rejects with a rule and that are not props of
  * `AlertDialog`. The signature leaves them out of the keys it pins to `never`: pinned, the compiler
@@ -76,6 +88,8 @@ export type RuledAlertDialogKeys =
 	| 'footerSuffix'
 	| 'loading'
 	| 'confirmLoading'
+	| 'disabled'
+	| 'disabledTooltip'
 	| 'onClose'
 	| 'showCloseButton'
 	| 'disableOutsideClick'
@@ -92,6 +106,9 @@ export type RuledAlertDialogKeys =
  *
  * Resolves to `unknown` (which disappears from an intersection) while the props are valid, and to
  * a rule object when they are not.
+ *
+ * The `confirmDisabled` pair looks at which props the call site writes, not at their values, so
+ * `confirmDisabledTooltip={undefined}` is the way to say there is no reason to give.
  */
 export type ValidateAlertDialogProps<T, Payload = NoHandle> = ValidateSharedDialogProps<
 	T,
@@ -102,6 +119,17 @@ export type ValidateAlertDialogProps<T, Payload = NoHandle> = ValidateSharedDial
 	RuleFor<T, 'width', AnAlertHasOneWidth> &
 	RuleFor<T, 'footer' | 'footerPrefix' | 'footerSuffix', AnAlertHasAFixedFooter> &
 	RuleFor<T, 'loading' | 'confirmLoading', LoadingComesFromOnConfirm> &
+	(T extends { confirmDisabled: boolean | undefined }
+		? T extends { confirmDisabledTooltip: ReactNode }
+			? unknown
+			: ABlockedConfirmMustSayWhy
+		: unknown) &
+	(T extends { confirmDisabledTooltip: ReactNode }
+		? T extends { confirmDisabled: boolean | undefined }
+			? unknown
+			: ABlockedReasonNeedsABlockedConfirm
+		: unknown) &
+	RuleFor<T, 'disabled' | 'disabledTooltip', OnlyTheConfirmButtonIsBlocked> &
 	RuleFor<T, 'onClose', AnAlertIsAnswered> &
 	RuleFor<T, 'showCloseButton' | 'disableOutsideClick', AnAlertHasNoCloseButton> &
 	RuleFor<T, 'subTitle' | 'description', TheBodyIsTheDescription> &
@@ -146,6 +174,25 @@ export type AlertDialogProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'i
 		 * The prefix of the confirm button.
 		 */
 		confirmIcon?: ReactElement;
+		/**
+		 * Blocks the confirm button, such as while a permission is missing or a word is not typed yet.
+		 * The cancel button and `Esc` still answer.
+		 *
+		 * @note Requires `confirmDisabledTooltip`.
+		 *
+		 * @note It has no effect while `onConfirm` is pending: the button shows its loading state.
+		 *
+		 * @default false
+		 */
+		confirmDisabled?: boolean;
+		/**
+		 * Why the confirm button is blocked, shown in a tooltip on hover or focus while
+		 * `confirmDisabled` is true.
+		 *
+		 * @note Only allowed alongside `confirmDisabled`. Pass `undefined` when there is no reason to
+		 * give.
+		 */
+		confirmDisabledTooltip?: ReactNode;
 		/**
 		 * Called when the confirm button is pressed, with the payload of `handle.open(payload)`.
 		 * While the promise it returns is pending, the confirm button shows its loading state, the

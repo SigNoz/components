@@ -23,6 +23,7 @@ import { PopupContainer } from '../lib/popup-container.js';
 import { partTestId, type RejectedProps } from '../lib/utils.js';
 import styles from './alert-dialog.module.scss';
 import type { AlertDialogProps, RuledAlertDialogKeys, ValidateAlertDialogProps } from './types.js';
+import { useValueWhileOpen } from './use-value-while-open.js';
 
 const AlertDialogImpl = forwardRef<HTMLDivElement, AlertDialogProps<unknown> & RejectedProps>(
 	function AlertDialog(
@@ -36,6 +37,8 @@ const AlertDialogImpl = forwardRef<HTMLDivElement, AlertDialogProps<unknown> & R
 			color,
 			confirmText,
 			confirmIcon,
+			confirmDisabled = false,
+			confirmDisabledTooltip,
 			onConfirm,
 			cancelText = 'Cancel',
 			cancelIcon,
@@ -72,14 +75,11 @@ const AlertDialogImpl = forwardRef<HTMLDivElement, AlertDialogProps<unknown> & R
 		}
 
 		// The panel keeps the buttons it had while it plays its exit. A request that ends as the alert
-		// closes would otherwise show an idle confirm button and an enabled cancel button as it fades.
-		const [confirmingWhileOpen, setConfirmingWhileOpen] = useState(confirming);
-
-		if (isOpen && confirmingWhileOpen !== confirming) {
-			setConfirmingWhileOpen(confirming);
-		}
-
-		const busy = isOpen ? confirming : confirmingWhileOpen;
+		// closes would otherwise show an idle confirm button and an enabled cancel button as it fades,
+		// and a typed word cleared on close would block the confirm button on the way out.
+		const busy = useValueWhileOpen(confirming, isOpen);
+		const blocked = useValueWhileOpen(confirmDisabled, isOpen);
+		const blockedReason = useValueWhileOpen(confirmDisabledTooltip, isOpen);
 
 		// Runs when `shown` changes, never on unmount: a request still pending when the alert
 		// unmounts, such as when the dialog it sits in shows its loading state, still closes the
@@ -110,7 +110,8 @@ const AlertDialogImpl = forwardRef<HTMLDivElement, AlertDialogProps<unknown> & R
 			}
 		};
 
-		// A loading Button takes no press, so a second press while `onConfirm` runs never lands here.
+		// A loading or disabled Button takes no press, so a second press while `onConfirm` runs and a
+		// press on a blocked button never land here.
 		const confirm = (): void => {
 			if (!isOpen) {
 				return;
@@ -240,6 +241,8 @@ const AlertDialogImpl = forwardRef<HTMLDivElement, AlertDialogProps<unknown> & R
 												size="md"
 												prefix={confirmIcon}
 												loading={busy}
+												disabled={blocked}
+												disabledTooltip={blockedReason}
 												data-slot="alert-dialog-confirm"
 												testId={partTestId(testId, 'confirm')}
 												onClick={confirm}
@@ -292,6 +295,14 @@ AlertDialogImpl.displayName = 'AlertDialog';
  *
  * Everything else follows `Dialog`: focus trap, focus return, layering and nesting.
  *
+ * ### Blocked
+ *
+ * A confirm button blocked by `confirmDisabled` is `aria-disabled`, never natively disabled. So it
+ * stays a tab stop and its reason is reachable with the keyboard.
+ *
+ * For an alert that asks for a typed word, render the field in `children` and point `initialFocus`
+ * at it. `Enter` in the field does not confirm.
+ *
  * ### Asserting on it
  *
  * `testId` lands on the panel and names every part. Use these, never the hashed class names.
@@ -324,6 +335,38 @@ AlertDialogImpl.displayName = 'AlertDialog';
  *   onCancel={() => setIsOpen(false)}
  * >
  *   Dashboards that link to it will open the default view.
+ * </AlertDialog>
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // Blocked until the name is typed, and again the next time it opens
+ * const close = () => {
+ *   setTyped('');
+ *   setIsOpen(false);
+ * };
+ *
+ * <AlertDialog
+ *   open={isOpen}
+ *   title="Delete the staging workspace?"
+ *   color="danger"
+ *   confirmText="Delete workspace"
+ *   confirmDisabled={typed !== 'staging'}
+ *   confirmDisabledTooltip="Type staging to confirm"
+ *   initialFocus={inputRef}
+ *   onConfirm={async () => {
+ *     await deleteWorkspace();
+ *     close();
+ *   }}
+ *   onCancel={close}
+ * >
+ *   <div>Every project in it is removed. Type staging to confirm.</div>
+ *   <Input
+ *     ref={inputRef}
+ *     aria-label="Workspace name"
+ *     value={typed}
+ *     onChange={(event) => setTyped(event.target.value)}
+ *   />
  * </AlertDialog>
  * ```
  *
