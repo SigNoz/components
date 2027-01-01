@@ -1,6 +1,8 @@
 import { Code, Database, GitBranch, Plus, Terminal } from '@signozhq/icons';
 import {
+	Button,
 	Combobox,
+	type ComboboxAllItemType,
 	type ComboboxItemType,
 	type ComboboxOptionItemType,
 	type ComboboxProps,
@@ -216,6 +218,25 @@ const FRAMED_SERVICES: ComboboxOptionItemType[] = [
 	option('billing', 'billing'),
 ];
 
+const ALL_SERVICES: ComboboxAllItemType = {
+	value: '__all__',
+	label: 'All services',
+	displayValue: 'All',
+};
+
+const FILTER_SERVICES = ['checkout', 'cart', 'billing', 'shipping', 'search', 'inventory'].map(
+	(name) => option(name, name),
+);
+
+const ALL_ITEM_PROPS = {
+	items: FILTER_SERVICES,
+	multiple: true,
+	allItem: ALL_SERVICES,
+	maxDisplayedPills: 2,
+	placeholder: 'Select services...',
+	searchInputProps: { placeholder: 'Search services' },
+} satisfies ComboboxProps;
+
 type TriggerRow = {
 	id: string;
 	label: string;
@@ -348,6 +369,17 @@ const TRIGGER_ROWS: TriggerRow[] = [
 			defaultValue: ['react', 'vue', 'angular', 'svelte'],
 			maxDisplayedPills: 2,
 		},
+	},
+	{
+		id: 'trigger-all-item',
+		label: 'allItem, on',
+		note: (
+			<>
+				While <code>allItem</code> is on, its <code>displayValue</code> takes the place of the
+				chips.
+			</>
+		),
+		props: { ...ALL_ITEM_PROPS, allowClear: true, defaultValue: ['__all__'] },
 	},
 	{
 		id: 'trigger-wrapped',
@@ -717,6 +749,94 @@ const POPUP_CELLS: PopupCell[] = [
 			searchInputProps: { placeholder: 'Search services' },
 		},
 		query: 'c',
+	},
+	{
+		id: 'popup-all-item-off',
+		title: 'allItem, off',
+		note: (
+			<>
+				<code>allItem</code> leads the list with a row that selects everything, as a value of its
+				own.
+			</>
+		),
+		props: { ...ALL_ITEM_PROPS, defaultValue: ['cart'] },
+	},
+	{
+		id: 'popup-all-item-on',
+		title: 'allItem, on',
+		note: (
+			<>
+				Every row is drawn ticked, and <code>value</code> holds only <code>allItem.value</code>.
+			</>
+		),
+		props: { ...ALL_ITEM_PROPS, defaultValue: ['__all__'] },
+	},
+	{
+		id: 'popup-all-item-unticked',
+		title: 'allItem, one row unticked',
+		note: 'Pressing a row while everything is selected leaves every other row selected.',
+		props: {
+			...ALL_ITEM_PROPS,
+			defaultValue: FILTER_SERVICES.map(({ value }) => value).filter((name) => name !== 'billing'),
+		},
+	},
+	{
+		id: 'popup-all-item-server',
+		title: 'allItem, filtered on a server',
+		note: (
+			<>
+				With <code>searchInputProps.filter: false</code> the list may be incomplete, so the rows are
+				drawn unticked and pressing one picks it alone.
+			</>
+		),
+		props: {
+			...ALL_ITEM_PROPS,
+			defaultValue: ['__all__'],
+			searchInputProps: { placeholder: 'Search services', filter: false },
+		},
+	},
+	{
+		id: 'popup-all-item-groups',
+		title: 'allItem, groups',
+		note: 'The row sits above every group, with a separator under it.',
+		props: {
+			...ALL_ITEM_PROPS,
+			items: [
+				{ type: 'group', value: 'web', label: 'Web', items: FILTER_SERVICES.slice(0, 3) },
+				{ type: 'group', value: 'jobs', label: 'Jobs', items: FILTER_SERVICES.slice(3) },
+			],
+			defaultValue: ['__all__'],
+		},
+	},
+	{
+		id: 'popup-all-item-disabled',
+		title: 'allItem, disabled row',
+		note: (
+			<>
+				A <code>disabled</code> row is ticked with the rest and cannot be pressed. It is left out
+				once another row is unticked.
+			</>
+		),
+		props: {
+			...ALL_ITEM_PROPS,
+			items: [
+				...FILTER_SERVICES.slice(0, 3),
+				option('legacy', 'legacy', { disabled: true, disabledTooltip: 'Retired' }),
+			],
+			defaultValue: ['__all__'],
+		},
+	},
+	{
+		id: 'popup-all-item-search',
+		title: 'allItem, searched',
+		note: (
+			<>
+				A query that matches its label or <code>displayValue</code> lists the row after the other
+				matches, so <code>Enter</code> does not select everything by accident.
+			</>
+		),
+		props: { ...ALL_ITEM_PROPS, defaultValue: ['cart'] },
+		query: 'se',
 	},
 	{
 		id: 'popup-search-metadata',
@@ -1259,10 +1379,6 @@ export const Recipients: Story = {
 	render: () => <RecipientsView />,
 };
 
-const FILTER_SERVICES = ['checkout', 'cart', 'billing', 'shipping', 'search', 'inventory'].map(
-	(name) => option(name, name),
-);
-
 function QueryOnCloseView(): ReactElement {
 	const [applied, setApplied] = useState<string[]>([]);
 	const [queriesRun, setQueriesRun] = useState(0);
@@ -1335,6 +1451,70 @@ export const QueryOnClose: Story = {
 		await expect(canvas.getByTestId('queries-run')).toHaveTextContent('Queries run: 2');
 	},
 	render: () => <QueryOnCloseView />,
+};
+
+function SelectEverythingView(): ReactElement {
+	const [services, setServices] = useState<string[]>([]);
+	const [items, setItems] = useState(FILTER_SERVICES);
+
+	return (
+		<div className="story-container">
+			<Combobox
+				{...ALL_ITEM_PROPS}
+				allowClear
+				aria-label="Service"
+				testId="services"
+				items={items}
+				value={services}
+				onChange={setServices}
+			/>
+			<Button
+				variant="outlined"
+				color="secondary"
+				size="md"
+				onClick={() => setItems([...FILTER_SERVICES, option('returns', 'returns')])}
+				testId="add-service"
+			>
+				Add a service
+			</Button>
+		</div>
+	);
+}
+
+/**
+ * `allItem` is a value of its own, so the selection still means everything after a service is added.
+ */
+export const SelectEverything: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: true },
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(document.body);
+		const trigger = canvas.getByTestId('services');
+
+		await userEvent.click(trigger);
+		await waitFor(() => expect(page.getByTestId('services-search')).toHaveFocus());
+		// The rows take no pointer until the popup is placed.
+		await waitFor(() =>
+			expect(page.getByTestId('services-all')).not.toHaveStyle({ pointerEvents: 'none' }),
+		);
+		await userEvent.click(page.getByTestId('services-all'));
+
+		await expect(trigger).toHaveTextContent(/^All$/);
+
+		await userEvent.click(page.getByTestId('services-item-billing'));
+
+		await expect(trigger).toHaveTextContent('checkoutcart+3');
+
+		await userEvent.click(page.getByTestId('services-all'));
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+		await userEvent.click(canvas.getByTestId('add-service'));
+
+		await expect(trigger).toHaveTextContent(/^All$/);
+	},
+	render: () => <SelectEverythingView />,
 };
 
 /**

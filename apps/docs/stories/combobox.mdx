@@ -234,6 +234,58 @@ A selected value with no row in `items` can always be removed, so keep the selec
 />
 ```
 
+## Selecting everything
+
+`allItem` adds a row above the list that selects everything, in a multiple combobox. It is a value of
+its own, so a saved selection keeps meaning everything after the list changes.
+
+```tsx
+const ALL = '__all__';
+
+<Combobox
+	multiple
+	allItem={{ value: ALL, label: 'All services', displayValue: 'All' }}
+	aria-label="Service"
+	placeholder="Select services"
+	searchInputProps={{ placeholder: 'Search services' }}
+	items={serviceItems}
+	value={services}
+	onChange={setServices}
+/>;
+```
+
+While the row is on, `value` is `['__all__']` and the trigger shows its `displayValue`, or its label,
+in place of the chips. Every row is drawn ticked. Pressing one unticks it, and `onChange` reports
+every other row that is not `disabled`. Ticking every row by hand reports each value and leaves the
+row off.
+
+With `searchInputProps.filter: false`, `items` can be a part of the list, so the combobox cannot tell
+what "every other row" is. The rows are drawn unticked then, and pressing one picks it alone. Turn
+`filter` on only when `items` is the complete list, the one without a search. The answer to a search
+is never complete: with `filter` on, a press while the row is on would drop every service that is not
+in that answer.
+
+A `removeDisabled` row stays selected whatever turns the row off.
+
+The row can be searched by its label and its `displayValue`. It is listed after the other matches, so
+`Enter` picks it only when nothing else matches, and a query that does not match hides it. With
+`filter: false`, a query also hides it while `searchInputProps.loading` is true, so `Enter` cannot
+select everything before the answer arrives. Right after the query is erased, `Enter` turns the row
+neither on nor off: the user has to move the highlight to it first. With `allowCreate`, typing its
+label turns it on instead of creating a value. `createOnBlur` adds nothing while it is on.
+
+Store `ALL`, and expand it when the request is made:
+
+```tsx
+const names = services[0] === ALL ? serviceIds : services;
+```
+
+A caller that maps `ALL` to every value in `onChange` instead gets a list of values back, so the row
+stays off and the trigger shows chips.
+
+Pass `allItem` from the first render. Adding or removing it later remounts the trigger, which drops
+its focus.
+
 ## Clearing
 
 `allowClear` shows a clear button over the chevron while the pointer is over a combobox that has a
@@ -581,6 +633,7 @@ import { ForceOpenProvider } from '@signozhq/ui/testing';
 | row suffix         | `` `${rowTestId}-suffix` ``            |
 | hint row           | `` `${testId}-hint-${value}` ``        |
 | group              | `` `${testId}-group-${value}` ``       |
+| "all" row          | `` `${testId}-all` ``                  |
 | custom value row   | `` `${testId}-custom-${value}` ``      |
 | create row         | `` `${testId}-create` ``               |
 | chip               | `` `${testId}-chip-${value}` ``        |
@@ -596,8 +649,8 @@ import { ForceOpenProvider } from '@signozhq/ui/testing';
 | incomplete line    | `` `${testId}-incomplete` ``           |
 | footer action      | `` `${testId}-footer-action` ``        |
 
-`rowTestId` is the row's own `testId` or the generated one. A row, a group or the footer action
-with its own `testId` keeps it. The popup parts render only while it is open.
+`rowTestId` is the row's own `testId` or the generated one. A row, a group, `allItem` or the footer
+action with its own `testId` keeps it. The popup parts render only while it is open.
 
 In a jsdom test, `user.click(row)` needs `@testing-library/user-event` 14.6.1 or later. A row
 cancels `pointerdown` to keep the focus in the search field, and older versions then skip the

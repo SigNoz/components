@@ -92,6 +92,12 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 			defaultValue: { summary: "'end'" },
 		},
 	},
+	allItem: {
+		control: 'object',
+		description:
+			'Adds a row above the list that selects everything, as a value of its own. Holds `value`, `label`, `displayValue` and `testId`. While it is on, `value` holds only `allItem.value`. Multiple only.',
+		table: { category: 'Behavior', type: { summary: 'ComboboxAllItemType' } },
+	},
 	allowClear: {
 		control: 'boolean',
 		description:

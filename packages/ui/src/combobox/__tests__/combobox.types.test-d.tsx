@@ -887,3 +887,54 @@ describe('onAfterChange', () => {
 		);
 	});
 });
+
+describe('allItem', () => {
+	test('is accepted with multiple, nullable or not', () => {
+		assertType(
+			<Combobox
+				multiple
+				allItem={{ value: '__all__', label: <b>All</b>, displayValue: 'All', testId: 'all' }}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				value={['__all__']}
+			/>,
+		);
+		assertType(
+			<Combobox
+				multiple
+				nullable
+				allItem={{ value: '__all__', label: 'All' }}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				value={null}
+			/>,
+		);
+	});
+
+	test('is rejected without multiple', () => {
+		assertType(
+			// @ts-expect-error - a single combobox holds one value, so it has no row for all of them
+			<Combobox
+				allItem={{ value: '__all__', label: 'All' }}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+
+	test('rejects a row with no value', () => {
+		assertType(
+			<Combobox
+				multiple
+				// @ts-expect-error - `value` is what `onChange` reports while the row is on
+				allItem={{ label: 'All' }}
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+			/>,
+		);
+	});
+});

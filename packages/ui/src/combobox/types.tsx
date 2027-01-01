@@ -299,6 +299,33 @@ export type ComboboxLoadErrorType = {
 	onRetry?: () => void;
 };
 
+/**
+ * The row that stands for every value, in `allItem`.
+ */
+export type ComboboxAllItemType = {
+	/**
+	 * What `value` and `onChange` carry while the row is on, alone: `['__all__']`.
+	 *
+	 * @note Unique across `items`. It cannot be created with `allowCreate`, and neither can the text of
+	 * the label or the `displayValue`: typed text that names the row turns it on.
+	 *
+	 * @note An empty string is no value, so the row could never be on. It logs a warning.
+	 */
+	value: string;
+	/**
+	 * What the user reads on the row. Also its accessible name.
+	 */
+	label: ReactNode;
+	/**
+	 * The text the trigger shows while the row is on, in place of the label.
+	 */
+	displayValue?: string;
+	/**
+	 * Forwarded to the row as `data-testid`. Defaults to `` `${comboboxTestId}-all` ``.
+	 */
+	testId?: string;
+};
+
 type ComboboxNullableOn = {
 	/**
 	 * Makes `value` also take `null`: nothing selected, and the combobox is controlled. For a field
@@ -346,6 +373,7 @@ type ComboboxSingleShared = {
 	displayValue?: (item: ComboboxOptionItemType | undefined) => ReactNode;
 	maxDisplayedPills?: never;
 	checkboxPosition?: never;
+	allItem?: never;
 };
 
 interface ComboboxSingleNullableProps extends ComboboxSingleShared, ComboboxNullableOn {
@@ -460,6 +488,29 @@ type ComboboxMultipleShared = {
 	 * @default 'end'
 	 */
 	checkboxPosition?: 'start' | 'end';
+	/**
+	 * Adds a row above the list that selects everything, as a value of its own. Ticking every row by
+	 * hand is not the same: `onChange` then reports each value.
+	 *
+	 * @note While it is on, `value` holds only `allItem.value` and every row is drawn ticked.
+	 * Pressing a row unticks it: `onChange` reports every other row of `items` that is not
+	 * `disabled`.
+	 *
+	 * @note With `searchInputProps.filter: false`, `items` can be a part of the list, so "every other
+	 * row" is unknown. The rows are drawn unticked, and pressing one replaces `allItem.value` with
+	 * it.
+	 *
+	 * @note A `removeDisabled` row stays selected whatever turns this off.
+	 *
+	 * @note A query that matches its label or `displayValue` lists it after the other matches, so
+	 * `Enter` picks it only when nothing else matches. Any other query hides it, and with
+	 * `filter: false` so does every query while `searchInputProps.loading` is true. After the query is
+	 * erased, `Enter` does not turn it on or off until the user moves the highlight.
+	 *
+	 * @note Pass it from the first render. Adding or removing it later remounts the trigger, which
+	 * drops its focus.
+	 */
+	allItem?: ComboboxAllItemType;
 };
 
 interface ComboboxMultipleNullableProps extends ComboboxMultipleShared, ComboboxNullableOn {
@@ -673,6 +724,8 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * @note Requires `allowCreate`.
 		 *
 		 * @note With `multiple` the text is added to the values. Without it the text replaces the value.
+		 *
+		 * @note Adds nothing while `allItem` is on: the text would replace every value.
 		 *
 		 * @note `onChange` runs before `onBlur`, so a form that validates on blur sees the new value.
 		 *

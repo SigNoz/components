@@ -11,6 +11,7 @@ import {
 } from '../../tooltip/tooltip-content-stack-context.js';
 import { COMBOBOX_EMPTY_LABEL } from '../constants.js';
 import styles from '../combobox.module.scss';
+import type { ComboboxAllItemType } from '../types.js';
 import type { ComboboxOptionEntry } from '../utils.js';
 
 /**
@@ -26,6 +27,7 @@ export type ComboboxRowProps = {
 	 */
 	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
+	allItem: ComboboxAllItemType | undefined;
 	/**
 	 * The row's position among the rows the user can pick. Only the virtual list passes it: Base UI
 	 * reads the index off the DOM otherwise.
@@ -52,12 +54,16 @@ function describeRow(
 	entry: ComboboxOptionEntry,
 	comboboxTestId: string | undefined,
 	createLabel: ((query: string) => ReactNode) | undefined,
+	allItem: ComboboxAllItemType | undefined,
 ): RowContent {
 	switch (entry.kind) {
 		case 'item': {
 			// A selected row is locked by what removing it needs, an unselected one by what picking
 			// it needs: its own `disabled`, or room the locked value of a single combobox holds.
+			// Under the "all" row a `disabled` row is ticked without having been picked, and unticking it
+			// would leave a row nobody can tick again.
 			const isPickDisabled = entry.item.disabled === true;
+			const isRemoveDisabled = entry.item.removeDisabled === true;
 
 			return {
 				label: entry.item.label,
@@ -65,16 +71,27 @@ function describeRow(
 				suffix: entry.item.suffix,
 				testId: entry.item.testId ?? partTestId(comboboxTestId, `item-${entry.item.value}`),
 				disabled: entry.selected
-					? entry.item.removeDisabled === true
+					? isRemoveDisabled || (entry.coveredByAll && isPickDisabled)
 					: isPickDisabled || entry.lockedBy !== undefined,
-				disabledTooltip: entry.selected
-					? entry.item.removeDisabledTooltip
-					: isPickDisabled
-						? entry.item.disabledTooltip
-						: entry.lockedBy?.removeDisabledTooltip,
+				disabledTooltip:
+					entry.selected && (isRemoveDisabled || !entry.coveredByAll)
+						? entry.item.removeDisabledTooltip
+						: isPickDisabled
+							? entry.item.disabledTooltip
+							: entry.lockedBy?.removeDisabledTooltip,
 				selectable: true,
 			};
 		}
+		case 'all':
+			return {
+				label: allItem?.label,
+				prefix: undefined,
+				suffix: undefined,
+				testId: allItem?.testId ?? partTestId(comboboxTestId, 'all'),
+				disabled: false,
+				disabledTooltip: undefined,
+				selectable: true,
+			};
 		case 'hint':
 			return {
 				label: entry.item.label,
@@ -120,7 +137,8 @@ function describeRow(
 }
 
 /**
- * One row the user can pick: an `item`, a hint, the create row, a remembered row or a custom value.
+ * One row the user can pick: an `item`, the "all" row, a hint, the create row, a remembered row or
+ * a custom value.
  *
  * @access private
  */
@@ -130,10 +148,11 @@ export function ComboboxRow({
 	multiple,
 	checkboxAtStart,
 	createLabel,
+	allItem,
 	index,
 	setSize,
 }: ComboboxRowProps): ReactNode {
-	const row = describeRow(entry, comboboxTestId, createLabel);
+	const row = describeRow(entry, comboboxTestId, createLabel, allItem);
 	const isLabelEmpty = !hasRenderableContent(row.label);
 	const label = isLabelEmpty ? COMBOBOX_EMPTY_LABEL : row.label;
 	const [isLabelTruncated, labelRef] = useIsLabelTruncated(true);
@@ -200,6 +219,10 @@ export function ComboboxRow({
 			data-kind={entry.kind}
 			aria-disabled={row.disabled || undefined}
 			className={styles['combobox__item']}
+			// Base UI knows only the value of the "all" row. Handed every value it covers, it would
+			// render a hidden input for each.
+			{...(entry.kind === 'item' &&
+				entry.coveredByAll && { 'aria-selected': true, 'data-selected': '' })}
 			// The anchor sits inside the row, never around it: around it, the id of the tooltip trigger
 			// replaces the one Base UI gives the row, and the `aria-activedescendant` of the search input
 			// points at nothing.

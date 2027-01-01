@@ -20,6 +20,7 @@ import { Spinner } from '../../spinner/spinner.js';
 import { COMBOBOX_EMPTY_CONTENT, COMBOBOX_SIDE_OFFSET } from '../constants.js';
 import styles from '../combobox.module.scss';
 import type {
+	ComboboxAllItemType,
 	ComboboxFooterActionType,
 	ComboboxLoadErrorType,
 	ComboboxProps,
@@ -69,12 +70,13 @@ export type ComboboxPopupProps = {
 	multiple: boolean;
 	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
+	allItem: ComboboxAllItemType | undefined;
 	testId: string | undefined;
 };
 
 /**
- * The portalled popup: the search row, the scrolling rows, and the load error and footer action
- * under them.
+ * The portalled popup: the search row, the scrolling rows, and under them the load error and the
+ * footer action.
  *
  * @access private
  */
@@ -107,6 +109,7 @@ export function ComboboxPopup({
 	multiple,
 	checkboxAtStart,
 	createLabel,
+	allItem,
 	testId,
 }: ComboboxPopupProps): ReactNode {
 	const popupContainer = usePopupContainer();
@@ -128,7 +131,11 @@ export function ComboboxPopup({
 	const ignoresHeldEnterRef = useRef(false);
 	const incompleteId = useId();
 	const isSearching = searchInputProps.loading === true;
-	const isListEmpty = entries.length === 0;
+	// The "all" row is not one of the rows, so a list with nothing else in it is still empty, unless
+	// it is what the query found.
+	const [firstEntry] = entries;
+	const isOnlyAllRow = entries.length === 1 && firstEntry?.kind === 'all' && !firstEntry.found;
+	const isListEmpty = entries.length === 0 || isOnlyAllRow;
 	const shownError = loading || isSearching ? undefined : loadError;
 
 	// Whether the last request to settle failed with no rows. The search that follows is a retry of a
@@ -185,7 +192,31 @@ export function ComboboxPopup({
 		}),
 	} as CSSProperties;
 
-	const rowProps = { comboboxTestId: testId, multiple, checkboxAtStart, createLabel };
+	const statusRow = showLoading ? (
+		<div
+			data-slot="combobox-loading"
+			data-testid={partTestId(testId, 'loading')}
+			className={styles['combobox__loading']}
+		>
+			{loadingContent ?? <Spinner size={14} />}
+		</div>
+	) : isListEmpty && shownError === undefined ? (
+		<div
+			data-slot="combobox-empty"
+			data-testid={partTestId(testId, 'empty')}
+			className={styles['combobox__empty']}
+		>
+			{noContent ?? COMBOBOX_EMPTY_CONTENT}
+		</div>
+	) : null;
+
+	const rowProps = {
+		comboboxTestId: testId,
+		multiple,
+		checkboxAtStart,
+		createLabel,
+		allItem,
+	};
 
 	return (
 		<BaseCombobox.Portal container={container === undefined ? popupContainer : container}>
@@ -204,9 +235,9 @@ export function ComboboxPopup({
 					<ComboboxSearch
 						searchInputProps={searchInputProps}
 						onInput={onSearchInput}
+						describedBy={showIncomplete ? incompleteId : undefined}
 						comboboxTestId={testId}
 						inputRef={searchInputRef}
-						describedBy={showIncomplete ? incompleteId : undefined}
 					/>
 					{isSearching && <ComboboxLoadingStatus />}
 					<div
@@ -217,24 +248,7 @@ export function ComboboxPopup({
 						className={styles['combobox__viewport']}
 						onScroll={measure}
 					>
-						{showLoading && (
-							<div
-								data-slot="combobox-loading"
-								data-testid={partTestId(testId, 'loading')}
-								className={styles['combobox__loading']}
-							>
-								{loadingContent ?? <Spinner size={14} />}
-							</div>
-						)}
-						{!showLoading && isListEmpty && shownError === undefined && (
-							<div
-								data-slot="combobox-empty"
-								data-testid={partTestId(testId, 'empty')}
-								className={styles['combobox__empty']}
-							>
-								{noContent ?? COMBOBOX_EMPTY_CONTENT}
-							</div>
-						)}
+						{!isOnlyAllRow && statusRow}
 						<BaseCombobox.List
 							data-slot="combobox-list"
 							aria-busy={isSearching || undefined}
@@ -257,6 +271,7 @@ export function ComboboxPopup({
 								/>
 							)}
 						</BaseCombobox.List>
+						{isOnlyAllRow && statusRow}
 						{showIncomplete && (
 							<div
 								ref={incompleteRef}
@@ -272,7 +287,7 @@ export function ComboboxPopup({
 					{shownError !== undefined && (
 						<ComboboxLoadError
 							error={shownError}
-							isListEmpty={isListEmpty}
+							isListEmpty={entries.length === 0}
 							comboboxTestId={testId}
 							searchInputRef={searchInputRef}
 							onRetry={() => {
