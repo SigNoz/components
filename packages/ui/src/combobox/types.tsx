@@ -552,6 +552,10 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * @note A separator in the `insertValue` of a hint does not split, unless the user edits that
 		 * text.
 		 *
+		 * @note Double quotes keep a separator inside a part: `"GET /cart, v2", checkout` is two values.
+		 * The quotes are dropped. While a quote is open nothing is split. `searchInputProps.onChange`
+		 * still gets the text as typed, quotes included.
+		 *
 		 * @note The browser turns each line break of a paste into a space, so a pasted column splits
 		 * only with `' '` among the separators.
 		 */
