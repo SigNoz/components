@@ -1,0 +1,5 @@
+change_type: feature
+component: combobox
+note: "`Combobox` takes `selectedFirst`, which lists the selected rows at the top when the popup opens."
+subtext: |
+  The order is set on open, so a row ticked later does not move until the next open.

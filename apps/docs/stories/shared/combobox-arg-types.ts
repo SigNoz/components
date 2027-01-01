@@ -108,6 +108,16 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 			defaultValue: { summary: 'false' },
 		},
 	},
+	selectedFirst: {
+		control: 'boolean',
+		description:
+			'Leads the list with the rows that are selected when the popup opens, in a `Selected` group. A row ticked later stays where it is until the next open. Multiple only.',
+		table: {
+			category: 'Behavior',
+			type: { summary: 'boolean' },
+			defaultValue: { summary: 'false' },
+		},
+	},
 	allowClear: {
 		control: 'boolean',
 		description:

@@ -24,7 +24,11 @@ import { useLabelFor } from '../lib/use-label-for.js';
 import { toReportedValue, useSelectionValue } from '../lib/use-selection-value.js';
 import type { RejectedProps } from '../lib/utils.js';
 import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provider.js';
-import { COMBOBOX_CLEAR_LABEL, COMBOBOX_CUSTOM_GROUP_LABEL } from './constants.js';
+import {
+	COMBOBOX_CLEAR_LABEL,
+	COMBOBOX_CUSTOM_GROUP_LABEL,
+	COMBOBOX_SELECTED_GROUP_LABEL,
+} from './constants.js';
 import styles from './combobox.module.scss';
 import { ComboboxPopup } from './subcomponents/combobox-popup.js';
 import { ComboboxTrigger } from './subcomponents/combobox-trigger.js';
@@ -55,7 +59,10 @@ import {
 	unquoteTypedQuery,
 } from './utils.js';
 
+type HeldOrder = { open: boolean; values: readonly string[] | null };
+
 const NO_VALUES: readonly string[] = [];
+const NO_HELD_ORDER: HeldOrder = { open: false, values: null };
 
 type ComboboxChangeDetails = BaseCombobox.Root.ChangeEventDetails;
 
@@ -74,6 +81,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			checkboxPosition = 'end',
 			allItem: allItemProp,
 			allowOnly: allowOnlyProp = false,
+			selectedFirst = false,
 			placeholder,
 			variant = 'default',
 			allowClear = false,
@@ -176,6 +184,17 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			formResetRef: rootRef,
 		});
 
+		// The order `selectedFirst` holds from the open to the end of the exit animation, and `null`
+		// while closed. The closed list is in order already: Base UI looks the first highlight up in
+		// `items` before the popup opens.
+		const [heldOrder, setHeldOrder] = useState<HeldOrder>(NO_HELD_ORDER);
+
+		if (heldOrder.open !== open) {
+			setHeldOrder({ open, values: open ? selectedValues : heldOrder.values });
+		}
+
+		const leadValues = multiple && selectedFirst ? (heldOrder.values ?? selectedValues) : NO_VALUES;
+
 		const [query, setQuery] = useState('');
 		const rowQuery = separators === undefined ? query : unquoteTypedQuery(query);
 		// What the user typed and has not turned into a value yet. A ref: a close and the blur after
@@ -205,10 +224,28 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const options = useKnownOptions(
 			itemOptions,
 			selectedValues,
-			[...keptValues, ...selection.selectedValues, ...awaitedValues],
+			[...keptValues, ...selection.selectedValues, ...awaitedValues, ...leadValues],
 			!filter,
 			isAllOn,
 		);
+		// `selectedFirst` holds the rows of its group in the same way, whatever unselects them.
+		const listedValues = keptValues.concat(
+			leadValues.filter((entry) => entry !== allValue && !itemOptions.has(entry)),
+		);
+		// The ones that join the group later are held too: a created value, or a row picked from an
+		// answer the server has replaced. A row of `items` stays in its own place instead.
+		const joinedValues =
+			open && multiple && selectedFirst
+				? selectedValues.filter(
+						(entry) =>
+							entry !== allValue && !itemOptions.has(entry) && !listedValues.includes(entry),
+					)
+				: NO_VALUES;
+
+		if (joinedValues.length > 0) {
+			setKeptValues([...keptValues, ...joinedValues]);
+		}
+
 		// A selected value whose row is `removeDisabled` stays selected: the chips, the clear button,
 		// `Delete` and the popup all leave it in place.
 		const locked = lockedValues(selectedValues, options);
@@ -224,13 +261,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					query: rowQuery,
 					filter,
 					selectedValues,
-					keptValues,
+					keptValues: listedValues,
 					allowCreate: allowCreate !== false,
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
 					lock: singleLock,
 					allValue,
 					allNames,
 					isAnswerPending,
+					leadValues,
+					selectedGroupLabel: COMBOBOX_SELECTED_GROUP_LABEL,
 				}),
 			[
 				items,
@@ -238,12 +277,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				rowQuery,
 				filter,
 				selectedValues,
-				keptValues,
+				listedValues,
 				allowCreate,
 				singleLock,
 				allValue,
 				allNames,
 				isAnswerPending,
+				leadValues,
 			],
 		);
 		const flatOptions = useMemo(() => flattenComboboxOptions(entries), [entries]);
@@ -252,8 +292,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			[virtualized, flatOptions],
 		);
 
-		// The row an "only" press on a query picked, until the whole list is back and it is highlighted.
-		// Base UI would go to the first selected row, which can be a locked one above it.
+		// The row that takes the highlight once the list that holds it is rendered. After an "only" press
+		// on a query Base UI would go to the first selected row, which can be a locked one above it. On a
+		// reopen during the exit animation a virtual list would keep the index from before the reorder.
 		const [rowToHighlight, setRowToHighlight] = useState<string | null>(null);
 
 		useIsomorphicLayoutEffect(() => {
@@ -338,7 +379,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					texts,
 					items,
 					options,
-					keptValues,
+					listedValues,
 					allValue,
 					allNames,
 				);
@@ -444,8 +485,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			ignoresEnterRef.current = false;
 		}
 
-		// A custom value the user removes takes its row with it, unlike one an "only" press unselects.
+		// A custom value the user removes takes its row with it, unlike one an "only" press unselects or
+		// `selectedFirst` holds.
 		function dropKeptValues(nextValues: readonly string[]): void {
+			if (selectedFirst) {
+				return;
+			}
+
 			setKeptValues(
 				keptValues.filter((entry) => !selectedValues.includes(entry) || nextValues.includes(entry)),
 			);
@@ -627,7 +673,31 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 
 			beforeClose?.();
+			setRowToHighlight(null);
 			setOpenState(false);
+		}
+
+		// Base UI keeps the popup mounted while closed, with its scroll offset. From that offset the next
+		// open would bring the highlighted row in with the least movement, and leave a heading above it
+		// out. Called while the popup is laid out: a hidden element ignores the write.
+		function scrollToStart(): void {
+			const viewport = popupRef.current?.querySelector('[data-slot="combobox-viewport"]');
+
+			if (viewport) {
+				viewport.scrollTop = 0;
+			}
+		}
+
+		// The row an open highlights, in the order the list is about to have.
+		function firstSelectedRow(): string | null {
+			const [first] =
+				selectedFirst && !isAllOn
+					? selectedValues
+					: flatOptions.flatMap(({ value: entry }) =>
+							typeof entry === 'string' && selectedValues.includes(entry) ? [entry] : [],
+						);
+
+			return first ?? null;
 		}
 
 		function handleOpenChange(nextOpen: boolean, eventDetails: ComboboxChangeDetails): void {
@@ -651,8 +721,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			trackOpenChange(nextOpen, eventDetails.reason);
 
 			if (nextOpen) {
+				// The exit animation of the last close may still run.
+				scrollToStart();
 				setKeptValues(NO_VALUES);
-				setRowToHighlight(null);
+				setRowToHighlight(heldOrder.values === null ? null : firstSelectedRow());
 				setOpenState(true);
 			} else {
 				// A single pick closes the popup with the query still in the search row.
@@ -722,6 +794,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						// after a pick, and it does not know about the text a hint wrote since.
 						if (!isOpen) {
 							changeQuery('');
+							scrollToStart();
+							setHeldOrder(NO_HELD_ORDER);
 							setKeptValues(NO_VALUES);
 						}
 					}}
@@ -917,6 +991,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * row, a hint and the create row `Alt` changes nothing. The press clears the query, and the row stays
  * highlighted.
  *
+ * `selectedFirst` leads the list with what was selected when the popup opened, in a `Selected` group
+ * that also takes the values of the `Custom` one. Its rows stay until the popup closes, also the
+ * custom ones the user unticks.
+ *
  * `onAfterChange` runs once when a change ends: as the popup closes over a selection that differs
  * from the one it opened with, or right after `onChange` while the popup is closed. With it, a
  * `value` updated only there is enough: the open combobox shows the picks until it closes. It gets
@@ -1011,8 +1089,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `` `${testId}-item-${value}` ``, a hint `` `${testId}-hint-${value}` ``, a group
  * `` `${testId}-group-${value}` ``, a custom value `` `${testId}-custom-${value}` ``, a chip
  * `` `${testId}-chip-${value}` `` and its button `` `${testId}-chip-${value}-remove` ``. The single
- * parts are `` `${testId}-all` ``, `-create`, `-chip-overflow`, `-clear`, `-search`, `-loading`,
- * `-empty`, `-load-error`, `-load-error-retry`, `-incomplete`, `-shortcut-hint` and
+ * parts are `` `${testId}-all` ``, `-selected-group`, `-create`, `-chip-overflow`, `-clear`, `-search`,
+ * `-loading`, `-empty`, `-load-error`, `-load-error-retry`, `-incomplete`, `-shortcut-hint` and
  * `-footer-action`. A row's own `testId` wins. Otherwise use the data attributes, never the hashed
  * class names.
  *

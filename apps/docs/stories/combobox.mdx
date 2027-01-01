@@ -110,6 +110,12 @@ the plus in it on the create row.
 
 A label that renders nothing shows `<No label>`.
 
+`selectedFirst` lists what is selected at the top each time the popup opens, in a `Selected` group, in
+a multiple combobox. No row moves while the popup is open: a row ticked or unticked, or `allItem`
+turned on, changes the order on the next open. A value `items` does not have is in that group too, not
+under `Custom`, and stays there when it is unticked. The rows are back in their own groups while the
+search row has a query, and when the popup opens with `allItem` on.
+
 ## Values
 
 `value` is a `string`, or a `string[]` with `multiple`. Leave it out and use `defaultValue` for a
@@ -313,7 +319,8 @@ Like any pick, the press clears the query. The row stays highlighted.
 
 A custom value this press unselects stays in the list, unticked, until the popup closes, and so does a
 value the next answer of a server leaves out. The rows keep their place, and pressing it, or typing it
-in any case, brings it back. Unticking it, removing its chip or clearing the field takes its row away.
+in any case, brings it back. Unticking it, removing its chip or clearing the field takes its row away,
+unless `selectedFirst` holds it.
 
 ## Clearing
 
@@ -410,7 +417,8 @@ function words the row.
 ```
 
 A selected value that `items` does not have shows as itself in the trigger, and under a `Custom`
-group at the top of the list, where it can be unselected.
+group at the top of the list, where it can be unselected. With `selectedFirst` it is in the `Selected`
+group instead.
 
 With `allowCreate`, two props create values without picking the row. `createOnBlur` adds the text left
 in the search row when the user leaves the field, and `Escape` discards it. Without `multiple`, the
@@ -663,6 +671,7 @@ import { ForceOpenProvider } from '@signozhq/ui/testing';
 | row suffix         | `` `${rowTestId}-suffix` ``            |
 | hint row           | `` `${testId}-hint-${value}` ``        |
 | group              | `` `${testId}-group-${value}` ``       |
+| `Selected` group   | `` `${testId}-selected-group` ``       |
 | "all" row          | `` `${testId}-all` ``                  |
 | custom value row   | `` `${testId}-custom-${value}` ``      |
 | create row         | `` `${testId}-create` ``               |

@@ -50,7 +50,7 @@ function ComboboxGroup({
 	return (
 		<BaseCombobox.Group
 			data-slot="combobox-group"
-			data-testid={entry.testId ?? partTestId(rowProps.comboboxTestId, `group-${entry.value}`)}
+			data-testid={entry.testId ?? partTestId(rowProps.comboboxTestId, entry.testIdPart)}
 			className={styles['combobox__group']}
 		>
 			<BaseCombobox.GroupLabel
