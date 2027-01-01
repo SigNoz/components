@@ -37,7 +37,7 @@ export async function expectClosed(): Promise<void> {
 /**
  * A field whose rows a server filters, as a function of the rows it sent.
  */
-export function serverField(props: Partial<AutocompleteProps> = {}) {
+export function serverField(props: Partial<Exclude<AutocompleteProps, { nullable: true }>> = {}) {
 	return (names: string[]) => (
 		<Autocomplete
 			aria-label="Metric"

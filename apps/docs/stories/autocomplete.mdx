@@ -1,5 +1,6 @@
 import { Meta, Controls, Primary } from '@storybook/addon-docs/blocks';
 import * as AutocompleteStories from './autocomplete.stories';
+import * as AutocompleteFieldStories from './autocomplete-field.stories';
 
 <Meta of={AutocompleteStories} />
 
@@ -101,7 +102,9 @@ onChange={(next) => setName(next.toLowerCase())}
 onChange={(next) => startTransition(() => setName(next.toLowerCase()))}
 ```
 
-`value` is a `string`. Leave it out and use `defaultValue` for a field that keeps its own state.
+`value` is a `string`, and an empty field is `''`. Leave it out and use `defaultValue` for a field
+that keeps its own state. With `nullable`, `value` also takes `null`, and an empty field is reported
+as `null`, for a schema that allows it.
 
 `Escape` closes the list and keeps the text. To bring the old text back on the next `Escape`, check
 that the list is already closed:
@@ -153,6 +156,42 @@ to name a new value. `status="danger"` says that the text itself is wrong.
 
 No row is highlighted while the user types, so `Enter` keeps what they wrote. With `autoHighlight`
 the first match is highlighted and `Enter` picks it, for a list that nearly always has the answer.
+
+## In a form
+
+`AutocompleteField` renders the autocomplete inside a `Field` from one object. The label, the
+description, the status and `required` go to the field. Every other prop goes to the autocomplete.
+
+The `field` of a react-hook-form `Controller` spreads onto it: `value`, `onChange`, `onBlur`, `name`
+and `ref`. `register` does not fit, since `onChange` gets the text and not an event.
+
+```tsx
+import { AutocompleteField } from '@signozhq/ui';
+import { Controller } from 'react-hook-form';
+
+<Controller
+	control={control}
+	name="team"
+	rules={{ required: 'Pick a team to continue.' }}
+	render={({ field, fieldState }) => (
+		<AutocompleteField
+			label="Team"
+			required
+			description="Who gets paged."
+			items={teams}
+			{...field}
+			error={fieldState.error?.message}
+		/>
+	)}
+/>;
+```
+
+The label names the field and the list, and a click on it focuses the field without opening the
+list. The status tints the frame, and `danger` also sets `aria-invalid`.
+
+`required` on the field sets `aria-required` and the asterisk, and leaves the check to the form's
+rules. On a plain `Autocomplete`, `required` is the native one and blocks the submit of a plain
+`<form>`. A `Form` is `noValidate`, so there it blocks nothing: a rule has to refuse the empty value.
 
 ## Keyboard
 
@@ -209,9 +248,22 @@ import { ForceOpenProvider } from '@signozhq/ui/testing';
 `rowTestId` is the row's own `testId` or the generated one. A row or a group with its own `testId`
 keeps it. The popup parts render only while it is open.
 
+`AutocompleteField` adds its own parts under the same name, and its root gets none:
+
+| Element       | `data-testid`                   |
+| ------------- | ------------------------------- |
+| label         | `` `${testId}-label` ``         |
+| label tooltip | `` `${testId}-label-tooltip` `` |
+| description   | `` `${testId}-description` ``   |
+| message       | `` `${testId}-message` ``       |
+
 Otherwise use the roles (`combobox`, `listbox`, `option`) and the `data-slot` attributes, never the
 hashed class names.
 
 ## Autocomplete props
 
 <Controls of={AutocompleteStories.Default} />
+
+## AutocompleteField props
+
+<Controls of={AutocompleteFieldStories.Default} />

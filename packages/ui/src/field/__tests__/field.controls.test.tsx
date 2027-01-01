@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { Autocomplete } from '../../autocomplete/autocomplete.js';
 import { Checkbox } from '../../checkbox/checkbox.js';
 import { Input } from '../../input/input.js';
 import { Select } from '../../select/select.js';
@@ -90,6 +91,19 @@ describe('Field around a Base UI control', () => {
 
 		expect(trigger).toHaveAttribute('aria-invalid', 'true');
 		expect(trigger).toHaveAccessibleDescription('Required');
+	});
+
+	it('names an Autocomplete with the label and sets aria-invalid for danger', () => {
+		render(
+			<Field label="Framework" description="Pick one" error="Required">
+				<Autocomplete items={FRAMEWORKS} />
+			</Field>,
+		);
+
+		const input = screen.getByRole('combobox', { name: 'Framework' });
+
+		expect(input).toHaveAttribute('aria-invalid', 'true');
+		expect(input).toHaveAccessibleDescription('Required');
 	});
 });
 
@@ -183,6 +197,22 @@ describe('Field label click', () => {
 
 		expect(screen.getByRole('combobox', { name: 'Framework' })).toHaveFocus();
 		expect(screen.queryByRole('listbox')).toBeNull();
+	});
+
+	it('focuses an Autocomplete and does not open the list', async () => {
+		const user = userEvent.setup();
+		render(
+			<Field label="Framework" testId="field">
+				<Autocomplete items={FRAMEWORKS} />
+			</Field>,
+		);
+
+		await user.click(screen.getByTestId('field-label'));
+
+		const input = screen.getByRole('combobox', { name: 'Framework' });
+
+		expect(input).toHaveFocus();
+		expect(input).toHaveAttribute('aria-expanded', 'false');
 	});
 
 	it('still opens the Select from a click on the trigger itself', async () => {

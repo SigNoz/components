@@ -1,6 +1,6 @@
 /**
  * Type-level tests for the `field` object react-hook-form hands to the `render` of a `Controller`,
- * spread on the shorthands that wrap a group or a slider: `<RadioGroupField {...field} />`.
+ * spread on the shorthands that wrap a group, a slider or an autocomplete: `<RadioGroupField {...field} />`.
  *
  * Run by `vitest --typecheck` (see `typecheck` in `vitest.config.ts`) and, because the file lives
  * under `src` and is not excluded by `tsconfig.json`, also by `pnpm type-check`.
@@ -9,6 +9,8 @@
  * has to compile.
  */
 import { assertType, describe, test } from 'vitest';
+import { AutocompleteField } from '../../autocomplete/presets/autocomplete-field.js';
+import type { AutocompleteItemType } from '../../autocomplete/types.js';
 import { RadioCardsField } from '../../radio-cards/presets/radio-cards-field.js';
 import type { RadioCardsItemType } from '../../radio-cards/types.js';
 import { RadioGroupField } from '../../radio-group/presets/radio-group-field.js';
@@ -37,6 +39,14 @@ declare const numberField: ControllerField<number>;
 declare const optionalNumberField: ControllerField<number | undefined>;
 declare const rangeField: ControllerField<[number, number]>;
 declare const optionalRangeField: ControllerField<[number, number] | undefined>;
+// What `register` returns, whose `onChange` reads an event.
+declare const registration: {
+	onChange: (event: { target: any; type?: any }) => Promise<void | boolean>;
+	onBlur: (event: { target: any; type?: any }) => Promise<void | boolean>;
+	ref: (instance: any) => void;
+	name: string;
+};
+declare const autocompleteItems: AutocompleteItemType[];
 declare const maybeError: string | undefined;
 declare const radioItems: RadioGroupItemType[];
 declare const cardItems: RadioCardsItemType[];
@@ -181,6 +191,46 @@ describe('SliderField takes the field a Controller spreads', () => {
 		assertType(<SliderField.Range label="Duration" color="primary" {...optionalRangeField} />);
 		assertType(
 			<SliderField.Range label="Duration" color="primary" error={maybeError} {...rangeField} />,
+		);
+	});
+});
+
+describe('AutocompleteField takes the field a Controller spreads', () => {
+	test('with a string, next to the error', () => {
+		assertType(<AutocompleteField label="Team" items={autocompleteItems} {...stringField} />);
+		assertType(
+			<AutocompleteField label="Team" items={autocompleteItems} {...optionalStringField} />,
+		);
+		assertType(
+			<AutocompleteField
+				label="Team"
+				items={autocompleteItems}
+				{...stringField}
+				error={maybeError}
+			/>,
+		);
+	});
+
+	test('with a string or null, only next to nullable', () => {
+		assertType(
+			<AutocompleteField
+				label="Team"
+				items={autocompleteItems}
+				nullable
+				{...nullableStringField}
+				error={maybeError}
+			/>,
+		);
+		assertType(
+			// @ts-expect-error - `null` needs `nullable`
+			<AutocompleteField label="Team" items={autocompleteItems} {...nullableStringField} />,
+		);
+	});
+
+	test('and not what register returns', () => {
+		assertType(
+			// @ts-expect-error - `onChange` reports the text, `register` reads an event
+			<AutocompleteField label="Team" items={autocompleteItems} {...registration} />,
 		);
 	});
 });

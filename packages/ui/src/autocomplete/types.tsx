@@ -1,5 +1,6 @@
 import type { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
 import type { AriaAttributes, FocusEvent, ReactElement, ReactNode } from 'react';
+import type { FieldLabelAndMessageProps } from '../field/types.js';
 import type { InputProps, ValidateInputProps } from '../input/types.js';
 import type { AutocompleteItemKind } from './constants.js';
 
@@ -108,7 +109,78 @@ type AutocompleteInputProps = Pick<
 	| 'onClick'
 >;
 
-export type AutocompleteProps = AutocompleteInputProps &
+interface AutocompleteNullableProps {
+	/**
+	 * Makes `value` also take `null`: an empty field, and it is controlled. For a field whose schema
+	 * is nullable, such as a zod `.nullable()` one behind a react-hook-form `Controller`.
+	 *
+	 * @note Only `true` is accepted. Without it `null` is a type error.
+	 *
+	 * @note An empty field reports `null`, not `''`.
+	 */
+	nullable: true;
+	/**
+	 * The text in the field. Any text is valid, listed or not. `null` is an empty field.
+	 *
+	 * @note `undefined` on the first render leaves the field uncontrolled, starting at
+	 * `defaultValue`, and `null` makes it controlled and empty.
+	 */
+	value?: string | null;
+	/**
+	 * Called with the whole text on every change: a keystroke, a paste, a picked row. `null` when the
+	 * field is empty.
+	 */
+	onChange?: (value: string | null) => void;
+	/**
+	 * Called with the text once the user is done with it: a picked row, `Enter`, or leaving the
+	 * field. `null` when the field is empty. Only when the user changed it since the last call.
+	 *
+	 * @note When `value` follows `onChange` late, as from a transition, it is called once `value` is
+	 * the user's text. A late `value` has to be that exact text: one the parent rewrote, such as
+	 * trimmed, reads as set by the parent and is not reported. Rewrite it in `onChange` itself.
+	 *
+	 * @note Moving to another control calls it on the blur itself. A press on the page waits one task
+	 * for the focus to settle.
+	 */
+	onAfterChange?: (value: string | null) => void;
+}
+
+interface AutocompletePlainProps {
+	/**
+	 * Makes `value` also take `null`: an empty field, and it is controlled. For a field whose schema
+	 * is nullable, such as a zod `.nullable()` one behind a react-hook-form `Controller`.
+	 *
+	 * @note Only `true` is accepted. Without it `null` is a type error.
+	 *
+	 * @note An empty field reports `null`, not `''`.
+	 */
+	nullable?: never;
+	/**
+	 * The text in the field. Any text is valid, listed or not.
+	 *
+	 * @note `undefined` on the first render leaves the field uncontrolled, starting at
+	 * `defaultValue`.
+	 */
+	value?: string;
+	/**
+	 * Called with the whole text on every change: a keystroke, a paste, a picked row.
+	 */
+	onChange?: (value: string) => void;
+	/**
+	 * Called with the text once the user is done with it: a picked row, `Enter`, or leaving the
+	 * field. Only when the user changed it since the last call.
+	 *
+	 * @note When `value` follows `onChange` late, as from a transition, it is called once `value` is
+	 * the user's text. A late `value` has to be that exact text: one the parent rewrote, such as
+	 * trimmed, reads as set by the parent and is not reported. Rewrite it in `onChange` itself.
+	 *
+	 * @note Moving to another control calls it on the blur itself. A press on the page waits one task
+	 * for the focus to settle.
+	 */
+	onAfterChange?: (value: string) => void;
+}
+
+type AutocompleteBaseProps = AutocompleteInputProps &
 	Omit<AriaAttributes, AutocompleteOwnedAriaKeys> & {
 		/**
 		 * The suggestions, in the order they are rendered. An empty list opens nothing, unless
@@ -116,32 +188,9 @@ export type AutocompleteProps = AutocompleteInputProps &
 		 */
 		items: AutocompleteItemType[];
 		/**
-		 * The text in the field. Any text is valid, listed or not.
-		 *
-		 * @note `undefined` on the first render leaves the field uncontrolled, starting at
-		 * `defaultValue`.
-		 */
-		value?: string;
-		/**
 		 * The text on the first render, for a field that keeps its own state.
 		 */
 		defaultValue?: string;
-		/**
-		 * Called with the whole text on every change: a keystroke, a paste, a picked row.
-		 */
-		onChange?: (value: string) => void;
-		/**
-		 * Called with the text once the user is done with it: a picked row, `Enter`, or leaving the
-		 * field. Only when the user changed it since the last call.
-		 *
-		 * @note When `value` follows `onChange` late, as from a transition, it is called once `value`
-		 * is the user's text. A late `value` has to be that exact text: one the parent rewrote, such
-		 * as trimmed, reads as set by the parent and is not reported. Rewrite it in `onChange` itself.
-		 *
-		 * @note Moving to another control calls it on the blur itself. A press on the
-		 * page waits one task for the focus to settle.
-		 */
-		onAfterChange?: (value: string) => void;
 		/**
 		 * When false, `items` render as given. For rows a server already filtered.
 		 *
@@ -206,6 +255,28 @@ export type AutocompleteProps = AutocompleteInputProps &
 		 */
 		[key: `data-${string}`]: unknown;
 	};
+
+export type AutocompleteProps = AutocompleteBaseProps &
+	(
+		| AutocompleteNullableProps
+		// The plain member stays last. TypeScript reports a props object that matches no member against
+		// the last one, so `value={null}` without `nullable` is told about `null`.
+		| AutocompletePlainProps
+	);
+
+/**
+ * Distributive, so the two shapes of `AutocompleteProps` stay apart: a plain `Omit` over the union
+ * would drop the link between `nullable`, `value`, `onChange` and `onAfterChange`.
+ */
+type WithField<P> = P extends unknown
+	? Omit<P, 'status' | 'required'> & FieldLabelAndMessageProps
+	: never;
+
+/**
+ * The props of `AutocompleteField`: the field's label, description and status, and every prop of
+ * `Autocomplete`.
+ */
+export type AutocompleteFieldProps = WithField<AutocompleteProps>;
 
 /**
  * Extra constraints layered on top of {@link AutocompleteProps} at the call site: the pairing rules

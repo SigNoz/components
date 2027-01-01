@@ -94,7 +94,7 @@ type Cell = {
 	id: string;
 	title: string;
 	note: string;
-	props: Omit<AutocompleteProps, 'testId' | 'value'>;
+	props: Omit<AutocompleteProps, 'testId' | 'value' | 'nullable' | 'onChange' | 'onAfterChange'>;
 	/**
 	 * Typed into the field once the popup is there.
 	 */
