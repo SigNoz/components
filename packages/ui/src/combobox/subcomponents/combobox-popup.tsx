@@ -2,26 +2,34 @@ import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import {
 	type CSSProperties,
 	type FocusEvent,
+	type KeyboardEvent,
 	type MutableRefObject,
 	type ReactNode,
+	useEffect,
+	useId,
 	useMemo,
+	useRef,
+	useState,
 } from 'react';
 import { toCssLength } from '../../lib/css-length.js';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
 import { useScrollEdges } from '../../lib/use-scroll-edges.js';
-import { partTestId } from '../../lib/utils.js';
+import { hasRenderableContent, partTestId } from '../../lib/utils.js';
 import { Spinner } from '../../spinner/spinner.js';
 import { COMBOBOX_EMPTY_CONTENT, COMBOBOX_SIDE_OFFSET } from '../constants.js';
 import styles from '../combobox.module.scss';
 import type {
 	ComboboxFooterActionType,
+	ComboboxLoadErrorType,
 	ComboboxProps,
 	ComboboxSearchInputProps,
 } from '../types.js';
 import { useRenderedItemsReport } from '../use-rendered-items-report.js';
 import { type ComboboxEntry, flattenComboboxRows } from '../utils.js';
 import { ComboboxFooterAction } from './combobox-footer-action.js';
+import { ComboboxLoadError } from './combobox-load-error.js';
+import { ComboboxLoadingStatus } from './combobox-loading-status.js';
 import { ComboboxRows } from './combobox-rows.js';
 import { ComboboxSearch } from './combobox-search.js';
 import { type ComboboxVirtualScroller, ComboboxVirtualRows } from './combobox-virtual-rows.js';
@@ -41,6 +49,7 @@ export type ComboboxPopupProps = {
 	searchInputProps: ComboboxSearchInputProps;
 	onSearchInput: (text: string) => void;
 	entries: readonly ComboboxEntry[];
+	hasItems: boolean;
 	optionCount: number;
 	virtualized: boolean;
 	open: boolean;
@@ -49,6 +58,9 @@ export type ComboboxPopupProps = {
 	loading: boolean;
 	loadingContent: ReactNode;
 	noContent: ReactNode;
+	loadError: ComboboxLoadErrorType | undefined;
+	incompleteContent: ReactNode;
+	incompleteRef: MutableRefObject<HTMLDivElement | null>;
 	footerAction: ComboboxFooterActionType | undefined;
 	/**
 	 * Runs before the footer action's own `onClick`, so that `onClick` can still change the value.
@@ -62,7 +74,8 @@ export type ComboboxPopupProps = {
 };
 
 /**
- * The portalled popup: the search row, the scrolling rows, and the footer action under them.
+ * The portalled popup: the search row, the scrolling rows, and the load error and footer action
+ * under them.
  *
  * @access private
  */
@@ -78,6 +91,7 @@ export function ComboboxPopup({
 	searchInputProps,
 	onSearchInput,
 	entries,
+	hasItems,
 	optionCount,
 	virtualized,
 	open,
@@ -86,6 +100,9 @@ export function ComboboxPopup({
 	loading,
 	loadingContent,
 	noContent,
+	loadError,
+	incompleteContent,
+	incompleteRef,
 	footerAction,
 	onFooterPress,
 	onFooterAction,
@@ -108,6 +125,58 @@ export function ComboboxPopup({
 		[virtualized, entries],
 	);
 	const reportRenderedItems = useRenderedItemsReport(open, onRenderedItemsChange);
+
+	const searchInputRef = useRef<HTMLInputElement>(null);
+	const ignoresHeldEnterRef = useRef(false);
+	const incompleteId = useId();
+	const isSearching = searchInputProps.loading === true;
+	const isListEmpty = entries.length === 0;
+	const shownError = loading || isSearching ? undefined : loadError;
+
+	// Whether the last request to settle failed with no rows. The search that follows is a retry of a
+	// list that never loaded, so "no results" would be wrong until it settles.
+	const hasFailedEmpty = loadError !== undefined && !hasItems;
+	const [settledFailedEmpty, setSettledFailedEmpty] = useState(hasFailedEmpty);
+
+	if (!loading && !isSearching && settledFailedEmpty !== hasFailedEmpty) {
+		setSettledFailedEmpty(hasFailedEmpty);
+	}
+
+	const isRetryingEmpty = isSearching && settledFailedEmpty && !hasItems && isListEmpty;
+	const showLoading = loading || isRetryingEmpty;
+	const showIncomplete = hasRenderableContent(incompleteContent) && !loading && !isListEmpty;
+
+	// `useScrollEdges` observes the children the viewport had when it mounted. This line can come
+	// later, and the fade would miss the overflow it adds, then and as its content changes.
+	useEffect(() => {
+		measure();
+
+		const line = incompleteRef.current;
+
+		if (!showIncomplete || line === null || typeof ResizeObserver === 'undefined') {
+			return undefined;
+		}
+
+		const observer = new ResizeObserver(measure);
+		observer.observe(line);
+
+		return () => observer.disconnect();
+	}, [showIncomplete, viewportElement, incompleteRef, measure]);
+
+	// `Enter` retries as it goes down, and the retry moves the focus to the search row. Held on, the
+	// key repeats there, where it would pick the highlighted row or close the popup.
+	function handleKeyDownCapture(event: KeyboardEvent<HTMLElement>): void {
+		if (event.key !== 'Enter') {
+			return;
+		}
+
+		if (!event.repeat) {
+			ignoresHeldEnterRef.current = false;
+		} else if (ignoresHeldEnterRef.current) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	}
 
 	const popupStyle = {
 		...(contentMaxWidth != null && {
@@ -132,12 +201,16 @@ export function ComboboxPopup({
 					className={styles['combobox__popup']}
 					style={popupStyle}
 					onBlur={onBlur}
+					onKeyDownCapture={handleKeyDownCapture}
 				>
 					<ComboboxSearch
 						searchInputProps={searchInputProps}
 						onInput={onSearchInput}
 						comboboxTestId={testId}
+						inputRef={searchInputRef}
+						describedBy={showIncomplete ? incompleteId : undefined}
 					/>
+					{isSearching && <ComboboxLoadingStatus />}
 					<div
 						ref={viewportRef}
 						data-slot="combobox-viewport"
@@ -146,7 +219,7 @@ export function ComboboxPopup({
 						className={styles['combobox__viewport']}
 						onScroll={measure}
 					>
-						{loading && (
+						{showLoading && (
 							<div
 								data-slot="combobox-loading"
 								data-testid={partTestId(testId, 'loading')}
@@ -155,7 +228,7 @@ export function ComboboxPopup({
 								{loadingContent ?? <Spinner size={14} />}
 							</div>
 						)}
-						{!loading && entries.length === 0 && (
+						{!showLoading && isListEmpty && shownError === undefined && (
 							<div
 								data-slot="combobox-empty"
 								data-testid={partTestId(testId, 'empty')}
@@ -164,7 +237,11 @@ export function ComboboxPopup({
 								{noContent ?? COMBOBOX_EMPTY_CONTENT}
 							</div>
 						)}
-						<BaseCombobox.List data-slot="combobox-list" className={styles['combobox__list']}>
+						<BaseCombobox.List
+							data-slot="combobox-list"
+							aria-busy={isSearching || undefined}
+							className={styles['combobox__list']}
+						>
 							{loading ? null : virtualized ? (
 								<ComboboxVirtualRows
 									rows={virtualRows}
@@ -182,7 +259,32 @@ export function ComboboxPopup({
 								/>
 							)}
 						</BaseCombobox.List>
+						{showIncomplete && (
+							<div
+								ref={incompleteRef}
+								id={incompleteId}
+								data-slot="combobox-incomplete"
+								data-testid={partTestId(testId, 'incomplete')}
+								className={styles['combobox__incomplete']}
+							>
+								{incompleteContent}
+							</div>
+						)}
 					</div>
+					{shownError !== undefined && (
+						<ComboboxLoadError
+							error={shownError}
+							isListEmpty={isListEmpty}
+							comboboxTestId={testId}
+							searchInputRef={searchInputRef}
+							onRetry={() => {
+								// The line usually unmounts on retry, which would drop the focus to the body.
+								searchInputRef.current?.focus();
+								ignoresHeldEnterRef.current = true;
+								shownError.onRetry?.();
+							}}
+						/>
+					)}
 					{footerAction !== undefined && (
 						<ComboboxFooterAction
 							action={footerAction}

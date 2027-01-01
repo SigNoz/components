@@ -30,6 +30,42 @@ describe('root props', () => {
 		);
 	});
 
+	test('accepts a load error, with or without a retry, and an incomplete line', () => {
+		const props = {
+			placeholder: 'Pick',
+			searchInputProps: { placeholder: 'Search' },
+			items: ONE,
+		};
+
+		assertType(<Combobox {...props} loadError={{ message: 'Failed', onRetry: () => undefined }} />);
+		assertType(<Combobox {...props} multiple loadError={{ message: <b>Failed</b> }} />);
+		assertType(<Combobox {...props} loadError={undefined} incompleteContent="Search for more" />);
+	});
+
+	test('rejects a load error that is only text', () => {
+		assertType(
+			<Combobox
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				// @ts-expect-error - the text goes in `message`, next to `onRetry`
+				loadError="Failed"
+			/>,
+		);
+	});
+
+	test('rejects a retry with no message', () => {
+		assertType(
+			<Combobox
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				// @ts-expect-error - a retry button alone does not say what went wrong
+				loadError={{ onRetry: () => undefined }}
+			/>,
+		);
+	});
+
 	test('rejects a combobox with nothing in it', () => {
 		assertType(
 			// @ts-expect-error - `items` is what the combobox lists, it cannot be left out

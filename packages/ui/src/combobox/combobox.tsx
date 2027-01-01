@@ -67,6 +67,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			loading = false,
 			loadingContent,
 			noContent,
+			loadError,
+			incompleteContent,
 			footerAction,
 			disabled = false,
 			disabledTooltip,
@@ -149,6 +151,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const ignoresEnterRef = useRef(false);
 		const filter = searchInputProps.filter !== false;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
+		const incompleteRef = useRef<HTMLDivElement>(null);
 
 		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
 		const options = useKnownOptions(itemOptions, selectedValues, !filter);
@@ -180,10 +183,18 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		);
 
 		const isEmptyByMistake =
-			items.length === 0 && !loading && filter && allowCreate === false && noContent === undefined;
+			items.length === 0 &&
+			!loading &&
+			searchInputProps.loading !== true &&
+			filter &&
+			allowCreate === false &&
+			noContent === undefined &&
+			loadError === undefined;
+		const warnedEmptyRef = useRef(false);
 
 		useEffect(() => {
-			if (isEmptyByMistake) {
+			if (isEmptyByMistake && !warnedEmptyRef.current) {
+				warnedEmptyRef.current = true;
 				console.warn('Combobox: `items` is empty, showing the empty row.');
 			}
 		}, [isEmptyByMistake]);
@@ -486,8 +497,29 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 							ignoresEnterRef.current = false;
 						}
 
-						if (virtualized && eventDetails.reason !== 'pointer' && eventDetails.index >= 0) {
-							scrollerRef.current?.scrollToOption(eventDetails.index);
+						const reachesIncomplete =
+							incompleteRef.current !== null &&
+							eventDetails.reason === 'keyboard' &&
+							eventDetails.index === flatOptions.length - 1;
+
+						if (virtualized) {
+							if (eventDetails.reason !== 'pointer' && eventDetails.index >= 0) {
+								// The virtualizer stops at the end of the scroll range, so the last row only goes
+								// to the top when the line under it needs all of the list.
+								scrollerRef.current?.scrollToOption(
+									eventDetails.index,
+									reachesIncomplete ? 'start' : 'auto',
+								);
+							}
+
+							return;
+						}
+
+						// Base UI scrolls to the row alone, and does it after this call, so a line taller
+						// than the list does not push the row out.
+						if (reachesIncomplete) {
+							// jsdom, where the tests of an app run, has no `scrollIntoView`.
+							incompleteRef.current?.scrollIntoView?.({ block: 'nearest' });
 						}
 					}}
 				>
@@ -553,6 +585,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						searchInputProps={searchInputProps}
 						onSearchInput={handleSearchInput}
 						entries={entries}
+						hasItems={itemOptions.size > 0}
 						optionCount={flatOptions.length}
 						virtualized={virtualized}
 						open={open}
@@ -561,6 +594,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						loading={loading}
 						loadingContent={loadingContent}
 						noContent={noContent}
+						loadError={loadError}
+						incompleteContent={incompleteContent}
+						incompleteRef={incompleteRef}
 						footerAction={footerAction}
 						onFooterPress={addTypedOnLeave}
 						onFooterAction={() => setOpenState(false)}
@@ -654,8 +690,21 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * destructive colour, hovered or not. It changes nothing else.
  *
  * `loading` swaps the trigger's chevron for a spinner and the rows for `loadingContent`. It blocks
- * nothing: the popup opens and the search row takes a query. `searchInputProps.loading` only swaps
- * the search glyph.
+ * nothing: the popup opens and the search row takes a query. `searchInputProps.loading` swaps the
+ * search glyph and keeps the rows. The listbox is `aria-busy` meanwhile, and a screen reader hears
+ * "Loading results" once a search takes longer than a second.
+ *
+ * ### Failed and incomplete lists
+ *
+ * `loadError` pins an error line under the rows that did load, announced as an alert. Its retry
+ * button comes after the search row in the `Tab` order, and pressing it gives the focus back to the
+ * search row, as does the button going away while it has it. While a list that failed with no rows
+ * is fetched again, `loadingContent` shows in place of `noContent`. A selected value the list does
+ * not have and the create row are rows too, and they stay in its place. The trigger shows nothing:
+ * a list that failed to load is not an invalid value.
+ *
+ * `incompleteContent` is a line after the last row, and the description of the search row. It
+ * scrolls into view when a key highlights the last row.
  *
  * ### Inside a `Field`
  *
@@ -684,9 +733,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `` `${testId}-item-${value}` ``, a hint `` `${testId}-hint-${value}` ``, a group
  * `` `${testId}-group-${value}` ``, a custom value `` `${testId}-custom-${value}` ``, a chip
  * `` `${testId}-chip-${value}` `` and its button `` `${testId}-chip-${value}-remove` ``. The single
- * parts are `` `${testId}-create` ``, `-chip-overflow`, `-clear`, `-search`, `-loading`, `-empty`
- * and `-footer-action`. A row's own `testId` wins. Otherwise use the data attributes, never the
- * hashed class names.
+ * parts are `` `${testId}-create` ``, `-chip-overflow`, `-clear`, `-search`, `-loading`, `-empty`,
+ * `-load-error`, `-load-error-retry`, `-incomplete` and `-footer-action`. A row's own `testId` wins.
+ * Otherwise use the data attributes, never the hashed class names.
  *
  * | root attribute | value |
  * |---|---|
@@ -713,6 +762,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | `combobox-item-control-slot` | with `checkboxPosition="start"`, in place of the checkbox on a hint and on the create row |
  * | `combobox-group`, `combobox-group-label`, `combobox-separator` | one per group and separator |
  * | `combobox-loading`, `combobox-empty` | while loading, and when there is nothing to show |
+ * | `combobox-loading-status` | while `searchInputProps.loading` is true, for screen readers only |
+ * | `combobox-incomplete` | after the last row, with `incompleteContent` |
+ * | `combobox-load-error`, `combobox-load-error-message` | with `loadError`, `data-list-empty` when there are no rows |
  * | `combobox-footer`, `combobox-footer-action`, `combobox-footer-action-prefix`, `combobox-footer-action-label` | with `footerAction`, the prefix only when given |
  *
  * @example

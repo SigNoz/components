@@ -220,6 +220,31 @@ search glyph for a spinner and keeps the rows.
 />
 ```
 
+`loadError` keeps the rows that did load and offers a retry. `incompleteContent` tells the user to
+search for the rest.
+
+```tsx
+<Combobox
+	aria-label="Service"
+	placeholder="Select a service..."
+	items={services}
+	searchInputProps={{ placeholder: 'Search services', loading: isFetching }}
+	loadError={error ? { message: 'Could not load the services.', onRetry: refetch } : undefined}
+	incompleteContent={isComplete ? undefined : "Don't see the value? Search for it."}
+/>
+```
+
+The error is a line pinned under the list, and a screen reader hears it once. Pressing "Retry" keeps
+the popup and the query, and gives the focus back to the search row. The line hides while
+`searchInputProps.loading` or `loading` is true, so a second failure is announced again. Leave
+`onRetry` out for an error that trying again cannot fix.
+
+When no row loaded at all, `searchInputProps.loading` is enough during the retry: the popup shows
+`loadingContent`, or a spinner, until the request settles. Set it in the same update that clears
+`loadError`, or the popup shows `noContent` in between. A selected value that is not in `items` and
+the create row are rows too: they stay during the retry, and only the search row shows a spinner.
+Any other search with no rows keeps `noContent`.
+
 `loading` on the combobox itself replaces the rows with `loadingContent`, or a spinner, and puts a
 spinner in the trigger. `Enter` does nothing until the rows are back.
 
@@ -484,6 +509,9 @@ import { ForceOpenProvider } from '@signozhq/ui/testing';
 | search prefix      | `` `${testId}-search-prefix` ``        |
 | loading row        | `` `${testId}-loading` ``              |
 | empty row          | `` `${testId}-empty` ``                |
+| load error         | `` `${testId}-load-error` ``           |
+| retry button       | `` `${testId}-load-error-retry` ``     |
+| incomplete line    | `` `${testId}-incomplete` ``           |
 | footer action      | `` `${testId}-footer-action` ``        |
 
 `rowTestId` is the row's own `testId` or the generated one. A row, a group or the footer action

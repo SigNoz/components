@@ -1,6 +1,6 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { Search } from '@signozhq/icons';
-import { type ReactNode, useId } from 'react';
+import { type MutableRefObject, type ReactNode, useId } from 'react';
 import { useFieldContext } from '../../lib/field-context.js';
 import { partTestId } from '../../lib/utils.js';
 import { Spinner } from '../../spinner/spinner.js';
@@ -18,12 +18,16 @@ export function ComboboxSearch({
 	searchInputProps,
 	onInput,
 	comboboxTestId,
+	inputRef,
+	describedBy,
 }: {
 	searchInputProps: ComboboxSearchInputProps;
 	/**
 	 * Called with the text of the field on every input event, during an IME composition too.
 	 */
 	onInput: (text: string) => void;
+	inputRef: MutableRefObject<HTMLInputElement | null>;
+	describedBy: string | undefined;
 	comboboxTestId: string | undefined;
 }): ReactNode {
 	const { placeholder, prefix, suffix, loading = false } = searchInputProps;
@@ -42,10 +46,12 @@ export function ComboboxSearch({
 				{loading ? <Spinner size={14} /> : (prefix ?? <Search />)}
 			</span>
 			<BaseCombobox.Input
+				ref={inputRef}
 				data-slot="combobox-search-input"
 				placeholder={placeholder}
 				aria-label={placeholder}
 				onInput={(event) => onInput(event.currentTarget.value)}
+				aria-describedby={describedBy}
 				// Inside a `Field`, Base UI names every input of the combobox with the field's label. The
 				// label names the trigger, and this row is a search: pointing `aria-labelledby` at itself
 				// gives the name back to `aria-label`.

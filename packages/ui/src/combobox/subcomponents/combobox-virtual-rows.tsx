@@ -20,7 +20,7 @@ import { ComboboxRow } from './combobox-row.js';
  * @access private
  */
 export type ComboboxVirtualScroller = {
-	scrollToOption: (optionIndex: number) => void;
+	scrollToOption: (optionIndex: number, align: 'auto' | 'start') => void;
 };
 
 /**
@@ -113,11 +113,11 @@ export function ComboboxVirtualRows({
 	useImperativeHandle(
 		scrollerRef,
 		() => ({
-			scrollToOption: (optionIndex) => {
+			scrollToOption: (optionIndex, align) => {
 				const rowIndex = rowIndexes[optionIndex];
 
 				if (rowIndex !== undefined) {
-					virtualizer.scrollToIndex(rowIndex, { align: 'auto' });
+					virtualizer.scrollToIndex(rowIndex, { align });
 				}
 			},
 		}),

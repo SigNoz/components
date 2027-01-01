@@ -183,6 +183,15 @@ const SERVICE_ROWS: ComboboxItemType[] = [
 	},
 ];
 
+const LOADED_SERVICES: ComboboxOptionItemType[] = [
+	option('checkout', 'checkout'),
+	option('cart', 'cart'),
+	option('billing', 'billing'),
+	option('shipping', 'shipping'),
+	option('search', 'search'),
+	option('inventory', 'inventory'),
+];
+
 const SERVICES = names('checkout-service', 200);
 
 const HOSTS: ComboboxItemType[] = [
@@ -772,6 +781,71 @@ const POPUP_CELLS: PopupCell[] = [
 			searchInputProps: { placeholder: 'Search frameworks', filter: false, loading: true },
 		},
 		query: 're',
+	},
+	{
+		id: 'popup-load-error',
+		title: 'Load error',
+		note: (
+			<>
+				<code>loadError</code> pins a line under the rows that did load. With an{' '}
+				<code>onRetry</code> it has a button. <code>incompleteContent</code> follows the last row.
+			</>
+		),
+		props: {
+			items: LOADED_SERVICES,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			loadError: { message: 'Could not load the services.', onRetry: fn() },
+			incompleteContent: "Don't see the value? Search for it.",
+			footerAction: { label: 'Add a service', prefix: <Plus />, onClick: fn() },
+		},
+	},
+	{
+		id: 'popup-load-error-empty',
+		title: 'Load error, no rows',
+		note: (
+			<>
+				With no rows, <code>loadError</code> takes the place of <code>noContent</code>.
+			</>
+		),
+		props: {
+			items: [],
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			loadError: { message: 'Could not load the services.', onRetry: fn() },
+		},
+	},
+	{
+		id: 'popup-load-error-long',
+		title: 'Load error, long message, no retry',
+		note: (
+			<>
+				The message wraps. Without <code>onRetry</code> there is no button.
+			</>
+		),
+		props: {
+			items: LOADED_SERVICES,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			loadError: {
+				message: 'You do not have access to the services of this environment. Ask an admin for it.',
+			},
+		},
+	},
+	{
+		id: 'popup-incomplete',
+		title: 'Incomplete list',
+		note: (
+			<>
+				<code>incompleteContent</code> says how to find the rows the server left out.
+			</>
+		),
+		props: {
+			items: LOADED_SERVICES,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			incompleteContent: "Don't see the value? Search for it.",
+		},
 	},
 	{
 		id: 'popup-footer',

@@ -313,6 +313,9 @@
   --combobox-internal-footer-border: var(--combobox-footer-border-color, var(--combobox-search-border));
   --combobox-internal-loading-label: var(--combobox-loading-color, var(--combobox-loading-label));
   --combobox-internal-empty-label: var(--combobox-empty-color, var(--combobox-empty-label));
+  --combobox-internal-incomplete-label: var(--combobox-incomplete-color, var(--combobox-group-label));
+  --combobox-internal-load-error-label: var(--combobox-load-error-color, var(--field-danger-message));
+  --combobox-internal-load-error-icon: var(--combobox-load-error-icon-color, var(--field-danger-message));
 
   // The `contentMaxWidth` prop arrives as the internal pair, so a token still outranks a call site.
   --combobox-internal-resolved-max-inline-size: var(
@@ -749,6 +752,98 @@
   line-height: var(--combobox-empty-line-height, var(--paragraph-base-400-line-height));
   letter-spacing: var(--combobox-empty-letter-spacing, var(--paragraph-base-400-letter-spacing));
   text-transform: var(--combobox-empty-text-transform, var(--paragraph-base-400-text-transform));
+}
+
+.combobox__incomplete {
+  padding: var(--combobox-incomplete-padding, var(--spacing-4) var(--spacing-6));
+
+  color: var(--combobox-internal-incomplete-label);
+
+  font-family: var(--combobox-incomplete-font-family, var(--paragraph-small-400-font-family));
+  font-size: var(--combobox-incomplete-font-size, var(--paragraph-small-400-font-size));
+  font-weight: var(--combobox-incomplete-font-weight, var(--paragraph-small-400-font-weight));
+  line-height: var(--combobox-incomplete-line-height, var(--paragraph-small-400-line-height));
+  letter-spacing: var(
+    --combobox-incomplete-letter-spacing,
+    var(--paragraph-small-400-letter-spacing)
+  );
+  text-transform: var(
+    --combobox-incomplete-text-transform,
+    var(--paragraph-small-400-text-transform)
+  );
+  overflow-wrap: var(--combobox-incomplete-overflow-wrap, anywhere);
+}
+
+.combobox__load-error {
+  // As tall as one line of the message, so the button sits on the first line when the message wraps.
+  --button-height: var(
+    --combobox-load-error-retry-block-size,
+    var(--paragraph-small-400-line-height)
+  );
+
+  display: var(--combobox-load-error-display, flex);
+  align-items: var(--combobox-load-error-align-items, flex-start);
+  gap: var(--combobox-load-error-gap, var(--spacing-4));
+  flex-shrink: var(--combobox-load-error-flex-shrink, 0);
+  padding: var(--combobox-load-error-padding, var(--spacing-4) var(--spacing-6));
+
+  border-block-start-width: var(--combobox-load-error-border-width, 1px);
+  border-block-start-style: var(--combobox-load-error-border-style, solid);
+  border-block-start-color: var(
+    --combobox-load-error-border-color,
+    var(--combobox-internal-footer-border)
+  );
+
+  color: var(--combobox-internal-load-error-label);
+
+  font-family: var(--combobox-load-error-font-family, var(--paragraph-small-400-font-family));
+  font-size: var(--combobox-load-error-font-size, var(--paragraph-small-400-font-size));
+  font-weight: var(--combobox-load-error-font-weight, var(--paragraph-small-400-font-weight));
+  line-height: var(--combobox-load-error-line-height, var(--paragraph-small-400-line-height));
+  letter-spacing: var(
+    --combobox-load-error-letter-spacing,
+    var(--paragraph-small-400-letter-spacing)
+  );
+  text-transform: var(
+    --combobox-load-error-text-transform,
+    var(--paragraph-small-400-text-transform)
+  );
+
+  // With no rows the line touches the search row, which already draws a divider.
+  &[data-list-empty] {
+    border-block-start-width: var(--combobox-load-error-list-empty-border-width, 0);
+  }
+}
+
+.combobox__load-error-icon {
+  display: var(--combobox-load-error-icon-display, inline-flex);
+  flex-shrink: var(--combobox-load-error-icon-flex-shrink, 0);
+  // Centres the icon on the first line of the message, also when the message wraps.
+  padding-block-start: var(--combobox-load-error-icon-offset, var(--spacing-1));
+
+  color: var(--combobox-internal-load-error-icon);
+
+  & svg {
+    inline-size: var(--combobox-load-error-icon-size, 14px);
+    block-size: var(--combobox-load-error-icon-size, 14px);
+  }
+}
+
+.combobox__load-error-message {
+  flex-grow: var(--combobox-load-error-message-flex-grow, 1);
+  min-inline-size: var(--combobox-load-error-message-min-inline-size, 0);
+  overflow-wrap: var(--combobox-load-error-message-overflow-wrap, anywhere);
+}
+
+.combobox__visually-hidden {
+  position: var(--combobox-visually-hidden-position, absolute);
+  inline-size: var(--combobox-visually-hidden-inline-size, 1px);
+  block-size: var(--combobox-visually-hidden-block-size, 1px);
+  margin: var(--combobox-visually-hidden-margin, -1px);
+  padding: var(--combobox-visually-hidden-padding, 0);
+  overflow: var(--combobox-visually-hidden-overflow, hidden);
+  clip-path: var(--combobox-visually-hidden-clip-path, inset(50%));
+  white-space: var(--combobox-visually-hidden-white-space, nowrap);
 }
 
 .combobox__footer {

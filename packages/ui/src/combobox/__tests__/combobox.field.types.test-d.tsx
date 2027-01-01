@@ -408,6 +408,29 @@ describe('combobox rules', () => {
 		assertType(<ComboboxField label="Framework" readOnly placeholder="Pick" searchInputProps={{ placeholder: 'Search' }} items={ONE} />);
 	});
 
+	test('takes the list messages of the combobox', () => {
+		assertType(
+			<ComboboxField
+				label="Framework"
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				loadError={{ message: 'Failed', onRetry: () => undefined }}
+				incompleteContent="Search for more"
+			/>,
+		);
+		assertType(
+			<ComboboxField
+				label="Framework"
+				placeholder="Pick"
+				searchInputProps={{ placeholder: 'Search' }}
+				items={ONE}
+				// @ts-expect-error - the text goes in `message`, next to `onRetry`
+				loadError="Failed"
+			/>,
+		);
+	});
+
 	test('status and required belong to the field, not to the combobox', () => {
 		assertType(
 			<ComboboxField
