@@ -71,12 +71,16 @@ type PaginationSharedProps = AriaAttributes & {
 	 */
 	defaultCurrent?: number;
 	/**
-	 * Called with the new page when the user picks a page, and when the component moves an
-	 * out-of-range page back into range.
+	 * Called with the new page, and the page size it counts in, when the user picks a page, and when
+	 * the component moves an out-of-range page back into range.
 	 *
-	 * @note A new page size calls it with `1`, after `onPageSizeChange`.
+	 * @note A new page size calls it once with `1` and the new size, after `onPageSizeChange`. A
+	 * consumer that stores or reports the two together needs only this callback.
+	 *
+	 * @note After the user picks a page size, an out-of-range page is not corrected until `pageSize`
+	 * has the new size, the user picks a page, or 10 seconds pass.
 	 */
-	onPageChange?: (page: number) => void;
+	onPageChange?: (page: number, pageSize: number) => void;
 	/**
 	 * The number of items per page. Writing the prop makes the page size controlled.
 	 *

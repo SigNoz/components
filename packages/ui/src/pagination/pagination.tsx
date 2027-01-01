@@ -57,7 +57,13 @@ import { formatRange } from './utils.js';
  *
  * ### Page size
  *
- * A new page size calls `onPageSizeChange` with the size, then `onPageChange` with `1`.
+ * A new page size calls `onPageSizeChange` with the size, then `onPageChange` with `1` and the
+ * size. Every `onPageChange` call gets the page size, so one handler can store both.
+ *
+ * A consumer can apply the new size later, after a fetch. Until then an out-of-range `current` is
+ * not corrected, so the old size is never reported over the new one. The wait ends when the user
+ * picks a page, which reports the size on screen, or after 10 seconds, for a consumer that rejects
+ * the size.
  *
  * ### Disabled
  *

@@ -28,7 +28,7 @@ describe('Pagination current page', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Page 5' }));
 
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(5);
+		expect(onPageChange).toHaveBeenCalledWith(5, 10);
 		expect(currentPage()).toBe('5');
 	});
 
@@ -49,7 +49,7 @@ describe('Pagination current page', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: 'Page 5' }));
 
-		expect(onPageChange).toHaveBeenCalledWith(5);
+		expect(onPageChange).toHaveBeenCalledWith(5, 10);
 		expect(currentPage()).toBe('3');
 
 		rerender(<Pagination total={200} current={5} onPageChange={onPageChange} />);
@@ -213,7 +213,56 @@ describe('Pagination normalization', () => {
 		render(<Pagination total={95} current={2.7} onPageChange={onPageChange} />);
 
 		expect(currentPage()).toBe('2');
-		expect(onPageChange).toHaveBeenCalledWith(2);
+		expect(onPageChange).toHaveBeenCalledWith(2, 10);
+	});
+});
+
+describe('Pagination page size in onPageChange', () => {
+	it.each(['Page 4', 'Previous page', 'Next page'])(
+		'reports the controlled page size when %s is pressed',
+		async (name) => {
+			const onPageChange = vi.fn();
+			const onPageSizeChange = vi.fn();
+			render(
+				<Pagination
+					total={1000}
+					current={3}
+					pageSize={25}
+					onPageChange={onPageChange}
+					onPageSizeChange={onPageSizeChange}
+				/>,
+			);
+
+			await userEvent.click(screen.getByRole('button', { name }));
+
+			expect(onPageChange).toHaveBeenCalledTimes(1);
+			expect(onPageChange).toHaveBeenCalledWith(name === 'Previous page' ? 2 : 4, 25);
+			expect(onPageSizeChange).not.toHaveBeenCalled();
+		},
+	);
+
+	it('reports 10 for a page size that is not valid', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const onPageChange = vi.fn();
+		render(<Pagination total={100} pageSize={-5} onPageChange={onPageChange} />);
+
+		await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+
+		expect(onPageChange).toHaveBeenCalledWith(2, 10);
+	});
+
+	it('reports the new size when it puts the page of an uncontrolled pagination out of range', () => {
+		const onPageChange = vi.fn();
+		const { rerender } = render(
+			<Pagination total={100} defaultCurrent={10} pageSize={10} onPageChange={onPageChange} />,
+		);
+
+		rerender(
+			<Pagination total={100} defaultCurrent={10} pageSize={50} onPageChange={onPageChange} />,
+		);
+
+		expect(onPageChange).toHaveBeenCalledTimes(1);
+		expect(onPageChange).toHaveBeenCalledWith(2, 50);
 	});
 });
 
@@ -224,7 +273,7 @@ describe('Pagination out-of-range page', () => {
 
 		expect(currentPage()).toBe('5');
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(5);
+		expect(onPageChange).toHaveBeenCalledWith(5, 10);
 	});
 
 	it.each([0, -3])('renders page 1 for a current of %s', (current) => {
@@ -233,7 +282,7 @@ describe('Pagination out-of-range page', () => {
 
 		expect(currentPage()).toBe('1');
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(1);
+		expect(onPageChange).toHaveBeenCalledWith(1, 10);
 	});
 
 	it('does not call onPageChange again while the consumer keeps the old page', () => {
@@ -265,7 +314,7 @@ describe('Pagination out-of-range page', () => {
 
 		expect(currentPage()).toBe('3');
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(3);
+		expect(onPageChange).toHaveBeenCalledWith(3, 10);
 	});
 
 	it('is quiet once the consumer follows the corrected page', () => {
@@ -290,7 +339,7 @@ describe('Pagination out-of-range page', () => {
 
 		expect(currentPage()).toBe('3');
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(3);
+		expect(onPageChange).toHaveBeenCalledWith(3, 10);
 
 		rerender(<Pagination total={100} defaultCurrent={10} onPageChange={onPageChange} />);
 
@@ -304,7 +353,7 @@ describe('Pagination out-of-range page', () => {
 
 		expect(currentPage()).toBe('5');
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(5);
+		expect(onPageChange).toHaveBeenCalledWith(5, 10);
 	});
 
 	it('corrects a page past the only page, and renders page 1', () => {
@@ -314,7 +363,7 @@ describe('Pagination out-of-range page', () => {
 		expect(slotsOf('p')).toEqual(['1']);
 		expect(currentPage()).toBe('1');
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(1);
+		expect(onPageChange).toHaveBeenCalledWith(1, 10);
 	});
 
 	it('shows page 1 and keeps the page while the total is 0, then renders it once the total arrives', () => {
@@ -355,7 +404,7 @@ describe('Pagination out-of-range page', () => {
 		render(<Pagination total={0} current={-2} onPageChange={onPageChange} />);
 
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(1);
+		expect(onPageChange).toHaveBeenCalledWith(1, 10);
 	});
 
 	it('corrects the page when the page size grows', () => {
@@ -368,6 +417,6 @@ describe('Pagination out-of-range page', () => {
 
 		expect(currentPage()).toBe('2');
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(2);
+		expect(onPageChange).toHaveBeenCalledWith(2, 50);
 	});
 });

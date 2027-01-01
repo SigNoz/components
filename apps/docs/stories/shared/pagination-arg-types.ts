@@ -122,8 +122,8 @@ export const paginationArgTypes: Meta<typeof Pagination>['argTypes'] = {
 	onPageChange: {
 		control: false,
 		description:
-			'Called with the new page when the user picks a page, and when the component moves an out-of-range page back into range. A new page size calls it with `1`, after `onPageSizeChange`.',
-		table: { category: 'Events', type: { summary: '(page: number) => void' } },
+			'Called with the new page, and the page size it counts in, when the user picks a page, and when the component moves an out-of-range page back into range. A new page size calls it once with `1` and the new size, after `onPageSizeChange`.',
+		table: { category: 'Events', type: { summary: '(page: number, pageSize: number) => void' } },
 	},
 	onPageSizeChange: {
 		control: false,

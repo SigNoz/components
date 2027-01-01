@@ -120,7 +120,24 @@ a positive integer, such as `0` or `2.5`, is dropped and warns the same way.
 ```
 
 A new page size goes back to page 1: the component calls `onPageSizeChange` with the size, then
-`onPageChange` with `1`.
+`onPageChange` with `1` and the size.
+
+`onPageChange` also gets the page size, so one handler can store both.
+
+```tsx
+<Pagination
+	total={1240}
+	current={page}
+	pageSize={pageSize}
+	pageSizeOptions
+	onPageChange={(nextPage, nextPageSize) => setPaging({ page: nextPage, pageSize: nextPageSize })}
+/>
+```
+
+You can apply the new size later, for example once a fetch resolves. Until then the component does not
+correct an out-of-range page, so it never reports the old size over the one the user picked. If you
+reject the size, the correction runs 10 seconds after the pick. A page the user picks during the wait
+ends it, and `onPageChange` gets that page with the size on screen.
 
 `position` puts the selector before the page controls, with `start`, or after them, with `end`, the
 default.
@@ -190,7 +207,8 @@ A `pageSize` that is not a positive integer falls back to `10`, with a warning o
 A `current` above the last page renders the last page, and one below 1 renders page 1. The component
 calls `onPageChange` once with that page, so the data follows the control. It happens when the total
 shrinks under the current page, for example after a filter. A `total` of `0` is the exception: the
-bar shows page 1 and leaves the page as it is, so the page waits for a total.
+bar shows page 1 and leaves the page as it is, so the page waits for a total. A page size the user just
+picked also delays the call, see [Page size](#page-size).
 
 ## Disabled
 

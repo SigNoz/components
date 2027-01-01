@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
-import { PAGINATION_DEFAULT_PAGE_SIZE } from './constants.js';
+import { PAGINATION_DEFAULT_PAGE_SIZE, PAGINATION_PICK_TIMEOUT_MS } from './constants.js';
 import {
 	clampPage,
 	getPageCount,
@@ -16,7 +16,7 @@ type UsePaginationStateOptions = {
 	total: number | null;
 	current: number | undefined;
 	defaultCurrent: number | undefined;
-	onPageChange: ((page: number) => void) | undefined;
+	onPageChange: ((page: number, pageSize: number) => void) | undefined;
 	pageSize: number | undefined;
 	defaultPageSize: number | undefined;
 	onPageSizeChange: ((pageSize: number) => void) | undefined;
@@ -82,49 +82,77 @@ export function usePaginationState({
 
 	// A pagination that keeps its own page moves it into range while rendering, which re-renders
 	// before the commit, so the effect below has to be told through state.
-	const [correction, setCorrection] = useState<{ page: number } | null>(null);
+	const [correction, setCorrection] = useState<{ page: number; pageSize: number } | null>(null);
 
 	if (!isPageControlled && page !== internalPage) {
 		setInternalPage(page);
-		setCorrection({ page });
+		setCorrection({ page, pageSize });
 	}
 
 	useEffect(() => {
 		if (correction !== null) {
-			onPageChangeRef.current?.(correction.page);
+			onPageChangeRef.current?.(correction.page, correction.pageSize);
 		}
 	}, [correction]);
 
-	// The page size this pagination just picked, along with a request for page 1. A consumer that
-	// waits for a fetch before it moves `current` still renders the old page once the new size is
-	// in, and that page can be out of range. Correcting it would ask for a second page on top of
-	// page 1, so the commit that brings the new size skips the correction once.
-	const sizeResetRef = useRef<number | null>(null);
+	// The page size the user picked, until the consumer applies it or the wait ends. The pick
+	// already asked for page 1 with that size, so correcting the page on screen meanwhile would put
+	// the old size back.
+	const pickedSizeRef = useRef<{ pageSize: number; expiresAt: number } | null>(null);
+	const heldCorrectionRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const lastRequestedPageRef = useRef(requestedPage);
 
 	useEffect(() => {
-		sizeResetRef.current = null;
-	}, [requestedPage]);
+		const hasPageMoved = lastRequestedPageRef.current !== requestedPage;
+		lastRequestedPageRef.current = requestedPage;
 
-	useEffect(() => {
-		const isSizeReset = sizeResetRef.current === pageSize;
-
-		if (isSizeReset) {
-			sizeResetRef.current = null;
+		// The same size later on is not an answer to the pick.
+		if (pickedSizeRef.current !== null && Date.now() >= pickedSizeRef.current.expiresAt) {
+			pickedSizeRef.current = null;
 		}
 
-		if (!isPageControlled || page === requestedPage || isSizeReset) {
+		if (pickedSizeRef.current?.pageSize === pageSize) {
+			pickedSizeRef.current = null;
+
+			// A consumer can apply the size first and move `current` later, so the old page is not
+			// corrected here either.
+			if (!hasPageMoved) {
+				return;
+			}
+		}
+
+		if (!isPageControlled || page === requestedPage) {
 			return;
 		}
 
-		onPageChangeRef.current?.(page);
+		// A consumer that rejects the size changes no prop, so only time ends the wait for it.
+		function correctPage(): void {
+			const wait = (pickedSizeRef.current?.expiresAt ?? 0) - Date.now();
+
+			if (wait > 0) {
+				heldCorrectionRef.current = setTimeout(correctPage, wait);
+				return;
+			}
+
+			pickedSizeRef.current = null;
+			onPageChangeRef.current?.(page, pageSize);
+		}
+
+		correctPage();
+
+		return () => clearTimeout(heldCorrectionRef.current);
 	}, [isPageControlled, page, requestedPage, pageLimit, pageSize]);
 
 	function setPage(next: number): void {
+		// The page the user asks for replaces both the picked size and the correction it holds back.
+		pickedSizeRef.current = null;
+		clearTimeout(heldCorrectionRef.current);
+
 		if (!isPageControlled) {
 			setInternalPage(next);
 		}
 
-		onPageChange?.(next);
+		onPageChange?.(next, pageSize);
 	}
 
 	function setPageSize(next: number): void {
@@ -139,12 +167,15 @@ export function usePaginationState({
 		onPageSizeChange?.(next);
 
 		if (isPageControlled) {
-			sizeResetRef.current = next;
+			pickedSizeRef.current = {
+				pageSize: next,
+				expiresAt: Date.now() + PAGINATION_PICK_TIMEOUT_MS,
+			};
 		} else {
 			setInternalPage(1);
 		}
 
-		onPageChange?.(1);
+		onPageChange?.(1, next);
 	}
 
 	return { page, pageSize, total, pageCount, setPage, setPageSize };

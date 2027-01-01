@@ -63,12 +63,21 @@ describe('Pagination.Cursor', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-		expect(onPageChange).toHaveBeenCalledWith(41);
+		expect(onPageChange).toHaveBeenCalledWith(41, 10);
 		expect(positionOf('p-total')).toBe('Page 41');
 
 		await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
 
-		expect(onPageChange).toHaveBeenLastCalledWith(40);
+		expect(onPageChange).toHaveBeenLastCalledWith(40, 10);
+	});
+
+	it('reports the page size with the page', async () => {
+		const onPageChange = vi.fn();
+		render(<Pagination.Cursor hasNextPage pageSize={25} onPageChange={onPageChange} />);
+
+		await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+		expect(onPageChange).toHaveBeenCalledWith(2, 25);
 	});
 
 	it('follows current when controlled', async () => {
@@ -79,7 +88,7 @@ describe('Pagination.Cursor', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 
-		expect(onPageChange).toHaveBeenCalledWith(4);
+		expect(onPageChange).toHaveBeenCalledWith(4, 10);
 		expect(positionOf('p-total')).toBe('Page 3');
 
 		rerender(<Pagination.Cursor hasNextPage current={4} onPageChange={onPageChange} testId="p" />);
@@ -87,13 +96,24 @@ describe('Pagination.Cursor', () => {
 		expect(positionOf('p-total')).toBe('Page 4');
 	});
 
-	it('renders page 1 for a page below it and calls onPageChange once', () => {
+	it.each([
+		['page 1 for a page below it', 0, 1],
+		['the whole page of a fraction', 2.5, 2],
+	])('renders %s and calls onPageChange once', (_name, current, page) => {
 		const onPageChange = vi.fn();
-		render(<Pagination.Cursor hasNextPage current={0} onPageChange={onPageChange} testId="p" />);
+		render(
+			<Pagination.Cursor
+				hasNextPage
+				current={current}
+				pageSize={25}
+				onPageChange={onPageChange}
+				testId="p"
+			/>,
+		);
 
-		expect(positionOf('p-total')).toBe('Page 1');
+		expect(positionOf('p-total')).toBe(`Page ${page}`);
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(1);
+		expect(onPageChange).toHaveBeenCalledWith(page, 25);
 	});
 
 	it('always renders, even on page 1 with no next page', () => {
@@ -132,7 +152,7 @@ describe('Pagination.Cursor', () => {
 		await userEvent.click(await screen.findByRole('option', { name: '30' }));
 
 		expect(onPageSizeChange).toHaveBeenCalledWith(30);
-		expect(onPageChange).toHaveBeenCalledWith(1);
+		expect(onPageChange).toHaveBeenCalledWith(1, 30);
 		expect(onPageSizeChange.mock.invocationCallOrder[0]).toBeLessThan(
 			onPageChange.mock.invocationCallOrder[0] ?? 0,
 		);

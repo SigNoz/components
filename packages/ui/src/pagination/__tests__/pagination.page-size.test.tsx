@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { type ReactElement, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Pagination } from '../pagination.js';
 import type { PaginationProps } from '../types.js';
@@ -230,7 +230,7 @@ describe('Pagination page size selector', () => {
 		expect(warn).not.toHaveBeenCalled();
 	});
 
-	it('calls onPageSizeChange with the size and then onPageChange with 1', async () => {
+	it('calls onPageSizeChange with the size and then onPageChange with 1 and the size', async () => {
 		const onPageSizeChange = vi.fn();
 		const onPageChange = vi.fn();
 		render(
@@ -251,10 +251,69 @@ describe('Pagination page size selector', () => {
 		expect(onPageSizeChange).toHaveBeenCalledTimes(1);
 		expect(onPageSizeChange).toHaveBeenCalledWith(20);
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(1);
+		expect(onPageChange).toHaveBeenCalledWith(1, 20);
 		expect(onPageSizeChange.mock.invocationCallOrder[0]).toBeLessThan(
 			onPageChange.mock.invocationCallOrder[0] ?? 0,
 		);
+	});
+
+	it('reports a new size once from page 1 too', async () => {
+		const onPageChange = vi.fn();
+		render(<Pagination total={1000} pageSizeOptions onPageChange={onPageChange} />);
+
+		const listbox = await openPageSize();
+
+		await userEvent.click(within(listbox).getByRole('option', { name: '20' }));
+
+		expect(onPageChange).toHaveBeenCalledTimes(1);
+		expect(onPageChange).toHaveBeenCalledWith(1, 20);
+	});
+
+	it('reports the size it holds with a later page, when uncontrolled', async () => {
+		const onPageChange = vi.fn();
+		render(
+			<Pagination total={1000} pageSizeOptions defaultPageSize={20} onPageChange={onPageChange} />,
+		);
+
+		await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+
+		expect(onPageChange).toHaveBeenLastCalledWith(2, 20);
+
+		const listbox = await openPageSize();
+
+		await userEvent.click(within(listbox).getByRole('option', { name: '50' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+
+		expect(onPageChange).toHaveBeenLastCalledWith(2, 50);
+	});
+
+	it('is driven by onPageChange alone, when both are controlled', async () => {
+		function OneHandler(): ReactElement {
+			const [paging, setPaging] = useState({ page: 5, pageSize: 10 });
+
+			return (
+				<Pagination
+					total={1000}
+					pageSizeOptions
+					current={paging.page}
+					pageSize={paging.pageSize}
+					onPageChange={(page, pageSize) => setPaging({ page, pageSize })}
+					testId="p"
+				/>
+			);
+		}
+
+		render(<OneHandler />);
+
+		const listbox = await openPageSize();
+
+		await userEvent.click(within(listbox).getByRole('option', { name: '50' }));
+
+		expect(screen.getByTestId('p-total')).toHaveTextContent('1 \u2014 50 of 1,000');
+
+		await userEvent.click(screen.getByRole('button', { name: 'Page 3' }));
+
+		expect(screen.getByTestId('p-total')).toHaveTextContent('101 \u2014 150 of 1,000');
 	});
 
 	it('keeps its own size and goes back to page 1, when uncontrolled', async () => {
@@ -315,7 +374,7 @@ describe('Pagination page size selector', () => {
 			expect(screen.getByRole('combobox', { name: LABEL })).toHaveTextContent('50');
 		});
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(1);
+		expect(onPageChange).toHaveBeenCalledWith(1, 50);
 	});
 
 	it('asks only for page 1 when the consumer moves the size before current', async () => {
@@ -345,7 +404,7 @@ describe('Pagination page size selector', () => {
 		);
 
 		expect(onPageChange).toHaveBeenCalledTimes(1);
-		expect(onPageChange).toHaveBeenCalledWith(1);
+		expect(onPageChange).toHaveBeenCalledWith(1, 50);
 	});
 
 	it('corrects an out-of-range current again once the consumer has followed page 1', async () => {
@@ -384,7 +443,7 @@ describe('Pagination page size selector', () => {
 		);
 
 		expect(onPageChange).toHaveBeenCalledTimes(2);
-		expect(onPageChange).toHaveBeenLastCalledWith(2);
+		expect(onPageChange).toHaveBeenLastCalledWith(2, 50);
 	});
 
 	it('corrects a later out-of-range current when a page press was never followed', async () => {
@@ -398,7 +457,7 @@ describe('Pagination page size selector', () => {
 		rerender(<Pagination total={30} current={10} onPageChange={onPageChange} />);
 
 		expect(onPageChange).toHaveBeenCalledTimes(2);
-		expect(onPageChange).toHaveBeenLastCalledWith(3);
+		expect(onPageChange).toHaveBeenLastCalledWith(3, 10);
 	});
 
 	it('corrects a later out-of-range current when a size change left current in range', async () => {
@@ -418,8 +477,8 @@ describe('Pagination page size selector', () => {
 		rerender(<Pagination total={20} pageSizeOptions current={2} onPageChange={onPageChange} />);
 
 		expect(onPageChange).toHaveBeenCalledTimes(2);
-		expect(onPageChange).toHaveBeenNthCalledWith(1, 1);
-		expect(onPageChange).toHaveBeenNthCalledWith(2, 1);
+		expect(onPageChange).toHaveBeenNthCalledWith(1, 1, 20);
+		expect(onPageChange).toHaveBeenNthCalledWith(2, 1, 20);
 	});
 
 	it('does not call anything when the picked size is the current one', async () => {

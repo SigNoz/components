@@ -12,12 +12,14 @@
  * The comment suppresses the line directly below it, so it sits inside the `assertType(...)` call,
  * right above its argument, with every prop on that line.
  */
-import { createRef } from 'react';
+import { createRef, type Dispatch, type SetStateAction } from 'react';
 import { assertType, describe, test } from 'vitest';
 import { Pagination } from '../pagination.js';
 
 const ref = createRef<HTMLElement>();
 const noop = (): void => {};
+const setPage: Dispatch<SetStateAction<number>> = noop;
+const setPageWithOptions: (page: number, options?: { shallow: boolean }) => void = noop;
 
 describe('Pagination props', () => {
 	test('accepts the total alone', () => {
@@ -176,10 +178,22 @@ describe('Pagination props', () => {
 		);
 	});
 
+	test('accepts a page handler with or without the page size, and a state setter', () => {
+		assertType(<Pagination total={100} onPageChange={(page: number) => page} />);
+		assertType(
+			<Pagination total={100} onPageChange={(page: number, pageSize: number) => page * pageSize} />,
+		);
+		assertType(<Pagination total={100} onPageChange={setPage} />);
+	});
+
 	test('rejects a handler with the wrong shape', () => {
 		assertType(
 			// @ts-expect-error - `onPageChange` gets the page
 			<Pagination total={100} onPageChange={(page: string) => page} />,
+		);
+		assertType(
+			// @ts-expect-error - the second argument of `onPageChange` is the page size, wrap a setter that takes options
+			<Pagination total={100} onPageChange={setPageWithOptions} />,
 		);
 	});
 
@@ -263,6 +277,17 @@ describe('Pagination.Cursor props', () => {
 		assertType(<Pagination.Cursor hasNextPage pageSizeOptions={{ items: [10, 20] }} />);
 		assertType(<Pagination.Cursor hasNextPage pageSizeOptions={{ label: 'Items' }} />);
 		assertType(<Pagination.Cursor hasNextPage pageSizeOptions={{ position: 'start' }} />);
+	});
+
+	test('accepts a page handler with or without the page size, and a state setter', () => {
+		assertType(<Pagination.Cursor hasNextPage onPageChange={(page: number) => page} />);
+		assertType(
+			<Pagination.Cursor
+				hasNextPage
+				onPageChange={(page: number, pageSize: number) => page * pageSize}
+			/>,
+		);
+		assertType(<Pagination.Cursor hasNextPage onPageChange={setPage} />);
 	});
 
 	test('requires hasNextPage', () => {

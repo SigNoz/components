@@ -364,7 +364,7 @@ describe('Pagination focus while the page loads', () => {
 		pressed('Next page').focus();
 		await userEvent.keyboard('{Enter}');
 
-		expect(onPageChange).toHaveBeenCalledWith(11);
+		expect(onPageChange).toHaveBeenCalledWith(11, 10);
 
 		screen.getByRole('button', { name: 'Page 1' }).focus();
 
@@ -381,7 +381,7 @@ describe('Pagination focus while the page loads', () => {
 
 		await userEvent.click(pressed('Page 5'));
 
-		expect(onPageChange).toHaveBeenCalledWith(5);
+		expect(onPageChange).toHaveBeenCalledWith(5, 10);
 
 		(document.activeElement as HTMLElement).blur();
 
