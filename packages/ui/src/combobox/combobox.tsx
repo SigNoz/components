@@ -19,7 +19,6 @@ import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { fieldGroupTriggerAria, useFieldContext } from '../lib/field-context.js';
 import { useControlBlur } from '../lib/use-control-blur.js';
-import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import { useLabelFor } from '../lib/use-label-for.js';
 import {
 	toReportedValue,
@@ -38,11 +37,13 @@ import styles from './combobox.module.scss';
 import { selectedValueText } from './labels.js';
 import { ComboboxPopup } from './subcomponents/combobox-popup.js';
 import { ComboboxTrigger } from './subcomponents/combobox-trigger.js';
+import type { ComboboxHighlighterHandle } from './subcomponents/combobox-highlighter.js';
 import type { ComboboxVirtualScroller } from './subcomponents/combobox-virtual-rows.js';
 import type { ComboboxProps, ValidateComboboxProps } from './types.js';
 import { useChipSelection } from './use-chip-selection.js';
 import { useKnownOptions } from './use-known-options.js';
 import { useSelectionDraft } from './use-selection-draft.js';
+import { useReachedRow } from './use-reached-row.js';
 import {
 	addTypedValues,
 	allItemNames,
@@ -245,6 +246,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const hasErasedQueryRef = useRef(false);
 		const isAnswerPending = !filter && searchInputProps.loading === true;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
+		const highlighterRef = useRef<ComboboxHighlighterHandle>(null);
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
 		// `selectedFirst` holds the rows of its group in the same way, whatever unselects them.
@@ -314,23 +316,27 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			() => (virtualized ? flatOptions.map((option) => option.value) : undefined),
 			[virtualized, flatOptions],
 		);
-
-		// The row that takes the highlight once the list that holds it is rendered. After an "only" press
-		// on a query Base UI would go to the first selected row, which can be a locked one above it. On a
-		// reopen during the exit animation a virtual list would keep the index from before the reorder.
-		const [rowToHighlight, setRowToHighlight] = useState<string | null>(null);
-
-		useIsomorphicLayoutEffect(() => {
-			if (!virtualized || rowToHighlight === null) {
-				return;
-			}
-
-			const index = flatOptions.findIndex((option) => option.value === rowToHighlight);
-
-			if (index !== -1) {
-				scrollerRef.current?.scrollToOption(index, 'auto');
-			}
-		}, [virtualized, rowToHighlight, flatOptions]);
+		const {
+			trackQuery,
+			trackPick,
+			trackReopen,
+			trackHighlight,
+			onVirtualRowsCommit,
+			isQueryPending,
+			isReachedRowGone,
+		} = useReachedRow({
+			items,
+			rows: flatOptions,
+			selectedValues,
+			open,
+			loading,
+			query,
+			isAnswerPending,
+			virtualized,
+			popupRef,
+			highlighterRef,
+			scrollerRef,
+		});
 
 		const isEmptyByMistake =
 			items.length === 0 &&
@@ -372,9 +378,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		}, [isAllValueEmpty]);
 
 		function changeQuery(next: string, eventDetails?: ComboboxChangeDetails): void {
+			trackQuery(next, eventDetails?.reason !== 'input-clear');
 			typedTextRef.current = next;
 			setQuery(next);
-			setRowToHighlight(null);
 
 			if (next === '') {
 				hintTextRef.current = '';
@@ -502,9 +508,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 			if (query !== '') {
 				changeQuery('');
-				setRowToHighlight(pressed);
 			}
 
+			trackPick();
 			ignoresEnterRef.current = false;
 		}
 
@@ -544,6 +550,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			if (eventDetails.reason === 'item-press') {
 				ignoresEnterRef.current = false;
 				hasErasedQueryRef.current = false;
+				trackPick();
 			}
 
 			const marker = Array.isArray(next)
@@ -702,7 +709,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 
 			beforeClose?.();
-			setRowToHighlight(null);
 			setOpenState(false);
 		}
 
@@ -717,18 +723,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 		}
 
-		// The row an open highlights, in the order the list is about to have.
-		function firstSelectedRow(): string | null {
-			const [first] =
-				selectedFirst && !isAllOn
-					? selectedValues
-					: flatOptions.flatMap(({ value: entry }) =>
-							typeof entry === 'string' && selectedValues.includes(entry) ? [entry] : [],
-						);
-
-			return first ?? null;
-		}
-
 		function handleOpenChange(nextOpen: boolean, eventDetails: ComboboxChangeDetails): void {
 			if (nextOpen && isInert) {
 				eventDetails.cancel();
@@ -737,14 +731,28 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 			// Base UI closes on `Enter` with no row highlighted.
 			const isEnterClose =
-				!nextOpen && eventDetails.reason === 'none' && eventDetails.event.type === 'keydown';
+				!nextOpen &&
+				eventDetails.reason === 'none' &&
+				'key' in eventDetails.event &&
+				eventDetails.event.key === 'Enter';
 
-			// While `loading` hides the rows, `Enter` is meant for one still to come.
-			if (isEnterClose && (ignoresEnterRef.current || loading)) {
+			// The close would drop a query that has no match, or whose rows are on their way.
+			if (
+				isEnterClose &&
+				(ignoresEnterRef.current || isQueryPending() || loading || flatOptions.length === 0)
+			) {
 				eventDetails.cancel();
 				// Nor does it submit a form around the popup, which stays open.
 				eventDetails.event.preventDefault();
 				return;
+			}
+
+			const isLostRowEnter = isEnterClose && isReachedRowGone();
+
+			// Base UI lets an `Enter` with no row highlighted submit a form around the popup, and this one
+			// was meant for a row.
+			if (isLostRowEnter) {
+				eventDetails.event.preventDefault();
 			}
 
 			trackOpenChange(nextOpen, eventDetails.reason);
@@ -753,13 +761,20 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				// The exit animation of the last close may still run.
 				scrollToStart();
 				setKeptValues(NO_VALUES);
-				setRowToHighlight(heldOrder.values === null ? null : firstSelectedRow());
+
+				if (heldOrder.values !== null) {
+					trackReopen();
+				}
+
 				setOpenState(true);
 			} else {
-				// A single pick closes the popup with the query still in the search row.
+				// A single pick closes the popup with the query still in the search row. So does an `Enter`
+				// meant for a row that is gone, where the text is what the user searched, not a value.
 				finishClose({
 					discardsTyped:
-						eventDetails.reason === 'escape-key' || eventDetails.reason === 'item-press',
+						eventDetails.reason === 'escape-key' ||
+						eventDetails.reason === 'item-press' ||
+						isLostRowEnter,
 				});
 			}
 
@@ -851,12 +866,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					autoHighlight
 					modal={false}
 					onItemHighlighted={(_, eventDetails) => {
-						if (eventDetails.reason !== 'none') {
-							setRowToHighlight(null);
-						}
+						const isMovedByUser = trackHighlight(eventDetails.index, eventDetails.reason);
 
-						// `none` is Base UI moving the highlight on its own, as after a query change.
-						if (eventDetails.reason !== 'none' && eventDetails.index >= 0) {
+						if (isMovedByUser && eventDetails.index >= 0) {
 							ignoresEnterRef.current = false;
 							hasErasedQueryRef.current = false;
 						}
@@ -971,6 +983,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						open={open}
 						onRenderedItemsChange={onRenderedItemsChange}
 						scrollerRef={scrollerRef}
+						highlighterRef={highlighterRef}
+						onVirtualRowsCommit={onVirtualRowsCommit}
 						loading={loading}
 						loadingContent={loadingContent}
 						noContent={noContent}
@@ -987,8 +1001,6 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						hasOnlyRow={hasOnlyRow(flatOptions)}
 						// A locked row is disabled, so its press never reaches `handleValueChange`.
 						onLockedOnlyPress={pressOnly}
-						rowToHighlight={rowToHighlight}
-						onRowHighlighted={() => setRowToHighlight(null)}
 						testId={testId}
 					/>
 				</BaseCombobox.Root>
@@ -1078,7 +1090,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *
  * `searchInputProps.filter: false` turns the filtering off for rows a server already filtered. The
  * query still reaches `searchInputProps.onChange`, with `''` when the popup closes over one or
- * `createSeparators` turns it into values.
+ * `createSeparators` turns it into values. With a query, the selected values the answer leaves out
+ * come after its rows, and only the ones that match the query. While `searchInputProps.loading` is
+ * true they do not show, and no row but the create one is highlighted until the user moves, so
+ * `Enter` does not pick from the rows of an earlier query.
  *
  * A `hint` row writes its `insertValue` into the search row instead of selecting. Hints hide once
  * the query starts with one of them, case and accent insensitive.
@@ -1087,10 +1102,14 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *
  * `Enter`, `Space` and the arrow keys on the trigger open the popup. In the search row, the arrow
  * keys move the highlight and wrap, and the first match is highlighted while typing, so `Enter`
- * picks it. A single combobox closes on a pick. A multiple one stays open and clears the query.
- * `Esc` closes and returns the focus to the trigger. With `allowClear`, `Delete` and `Backspace`
- * on the trigger clear the value, except while the user is on the chips. With `allowOnly`,
- * `Alt+Enter` selects the highlighted row alone.
+ * picks it. A row reached with a key or the pointer stays highlighted when `items` change, and is
+ * highlighted again when it was only hidden while `searchInputProps.loading` was true. Once it is
+ * gone no row is highlighted, and `Enter` closes the popup without a pick, without the text
+ * `createOnBlur` would add and without submitting a form around it, until the user moves or types. A
+ * single combobox closes on a pick. A multiple one stays open and clears the query. `Esc` closes and
+ * returns the focus to the trigger. With `allowClear`, `Delete` and `Backspace` on the trigger clear
+ * the value, except while the user is on the chips. With `allowOnly`, `Alt+Enter` selects the
+ * highlighted row alone.
  *
  * On the closed trigger of a multiple combobox, `ArrowLeft` and `ArrowRight` walk the shown chips,
  * and `Home` and `End` jump to the first and last one. `Shift` with those selects, and `Ctrl+A`

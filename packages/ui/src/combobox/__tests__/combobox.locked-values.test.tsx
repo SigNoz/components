@@ -324,7 +324,8 @@ describe('Combobox locked values', () => {
 					searchInputProps={{ placeholder: 'Search', filter: false, onChange: setSearch }}
 					multiple
 					aria-label="Framework"
-					items={ITEMS.filter((item) => item.value.includes(search))}
+					// The server matches on more than the text, so it can miss a selected row that has the query.
+					items={search === '' ? ITEMS : ITEMS.filter((item) => item.value === 'angular')}
 					defaultValue={['vue', 'react']}
 					onChange={onChange}
 					onRenderedItemsChange={onRenderedItemsChange}
@@ -335,7 +336,7 @@ describe('Combobox locked values', () => {
 
 		render(<ServerSearch />);
 		await openCombobox();
-		await userEvent.keyboard('ang');
+		await userEvent.keyboard('e');
 
 		await waitFor(() => {
 			expect(screen.queryByTestId('cb-item-react')).toHaveAttribute('data-kind', 'remembered');

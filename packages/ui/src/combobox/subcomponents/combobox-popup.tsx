@@ -29,6 +29,8 @@ import type {
 import { useRenderedItemsReport } from '../use-rendered-items-report.js';
 import { type ComboboxEntry, flattenComboboxRows } from '../utils.js';
 import { ComboboxFooterAction } from './combobox-footer-action.js';
+import type { ComboboxHighlighterHandle } from './combobox-highlighter.js';
+import { ComboboxListBox } from './combobox-list-box.js';
 import { ComboboxLoadError } from './combobox-load-error.js';
 import { ComboboxLoadingStatus } from './combobox-loading-status.js';
 import { ComboboxRows } from './combobox-rows.js';
@@ -58,6 +60,8 @@ export type ComboboxPopupProps = {
 	open: boolean;
 	onRenderedItemsChange: ((values: string[]) => void) | undefined;
 	scrollerRef: MutableRefObject<ComboboxVirtualScroller | null>;
+	highlighterRef: MutableRefObject<ComboboxHighlighterHandle | null>;
+	onVirtualRowsCommit: () => void;
 	loading: boolean;
 	loadingContent: ReactNode;
 	noContent: ReactNode;
@@ -79,8 +83,6 @@ export type ComboboxPopupProps = {
 	 */
 	hasOnlyRow: boolean;
 	onLockedOnlyPress: (value: string) => void;
-	rowToHighlight: string | null;
-	onRowHighlighted: () => void;
 	testId: string | undefined;
 };
 
@@ -109,6 +111,8 @@ export function ComboboxPopup({
 	open,
 	onRenderedItemsChange,
 	scrollerRef,
+	highlighterRef,
+	onVirtualRowsCommit,
 	loading,
 	loadingContent,
 	noContent,
@@ -124,8 +128,6 @@ export function ComboboxPopup({
 	allowOnly,
 	hasOnlyRow,
 	onLockedOnlyPress,
-	rowToHighlight,
-	onRowHighlighted,
 	testId,
 }: ComboboxPopupProps): ReactNode {
 	const popupContainer = usePopupContainer();
@@ -238,8 +240,6 @@ export function ComboboxPopup({
 		createLabel,
 		allItem,
 		onLockedOnlyPress: allowOnly ? onLockedOnlyPress : undefined,
-		rowToHighlight,
-		onRowHighlighted,
 	};
 
 	return (
@@ -279,6 +279,7 @@ export function ComboboxPopup({
 							data-slot="combobox-list"
 							aria-busy={isSearching || undefined}
 							className={styles['combobox__list']}
+							render={<ComboboxListBox highlighterRef={highlighterRef} />}
 						>
 							{loading ? null : virtualized ? (
 								<ComboboxVirtualRows
@@ -286,6 +287,7 @@ export function ComboboxPopup({
 									optionCount={optionCount}
 									scrollElement={viewportElement}
 									scrollerRef={scrollerRef}
+									onCommit={onVirtualRowsCommit}
 									reportRenderedItems={reportRenderedItems}
 									{...rowProps}
 								/>

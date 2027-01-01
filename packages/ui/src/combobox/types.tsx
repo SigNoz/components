@@ -240,7 +240,8 @@ export type ComboboxSearchInputProps = {
 	suffix?: ReactElement;
 	/**
 	 * When true, replaces `prefix` with a spinner and leaves the field usable. The server-side
-	 * companion to `filter: false`: the query has gone out and the rows have not come back.
+	 * companion to `filter: false`: the query has gone out and the rows have not come back, so
+	 * `Enter` picks none of them until the user moves to one.
 	 *
 	 * @note Independent of the component's own `loading`, which replaces the rows.
 	 *
@@ -252,7 +253,8 @@ export type ComboboxSearchInputProps = {
 	 * `onChange`.
 	 *
 	 * @note Turn it off for rows that come from a server and are already filtered by the time they
-	 * arrive.
+	 * arrive. Selected values the answer leaves out are still matched against the query here, and
+	 * listed after its rows.
 	 *
 	 * @default true
 	 */
@@ -755,7 +757,8 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		allowCreate?: boolean | ((query: string) => ReactNode);
 		/**
 		 * When true, text left in the search row becomes a value when the user leaves the field: by
-		 * `Tab`, a press outside, a press on the trigger, or the footer action. `Escape` discards it.
+		 * `Tab`, a press outside, a press on the trigger, or the footer action. `Escape` discards it, and
+		 * so does `Enter` when the row the user had moved to has left the list.
 		 *
 		 * @note Requires `allowCreate`.
 		 *

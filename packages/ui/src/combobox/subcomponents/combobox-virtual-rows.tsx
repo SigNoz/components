@@ -7,6 +7,7 @@ import {
 	useImperativeHandle,
 	useMemo,
 } from 'react';
+import { useIsomorphicLayoutEffect } from '../../lib/use-isomorphic-layout-effect.js';
 import { cn } from '../../lib/utils.js';
 import { COMBOBOX_ESTIMATED_ROW_SIZE } from '../constants.js';
 import styles from '../combobox.module.scss';
@@ -32,6 +33,7 @@ export type ComboboxVirtualRowsProps = {
 	optionCount: number;
 	scrollElement: HTMLDivElement | null;
 	scrollerRef: MutableRefObject<ComboboxVirtualScroller | null>;
+	onCommit: () => void;
 	reportRenderedItems: RenderedItemsReport | undefined;
 	comboboxTestId: string | undefined;
 	multiple: boolean;
@@ -39,8 +41,6 @@ export type ComboboxVirtualRowsProps = {
 	createLabel: ((query: string) => ReactNode) | undefined;
 	allItem: ComboboxAllItemType | undefined;
 	onLockedOnlyPress: ((value: string) => void) | undefined;
-	rowToHighlight: string | null;
-	onRowHighlighted: () => void;
 };
 
 /**
@@ -57,6 +57,7 @@ export function ComboboxVirtualRows({
 	optionCount,
 	scrollElement,
 	scrollerRef,
+	onCommit,
 	reportRenderedItems,
 	...rowProps
 }: ComboboxVirtualRowsProps): ReactNode {
@@ -114,6 +115,8 @@ export function ComboboxVirtualRows({
 
 		return () => cancelAnimationFrame(frame);
 	});
+
+	useIsomorphicLayoutEffect(onCommit);
 
 	useImperativeHandle(
 		scrollerRef,

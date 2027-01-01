@@ -7,6 +7,7 @@ import type { RenderedItemsReport } from '../use-rendered-items-report.js';
 import {
 	type ComboboxEntry,
 	type ComboboxGroupEntry,
+	type ComboboxOptionEntry,
 	flattenComboboxOptions,
 	itemRowValues,
 } from '../utils.js';
@@ -23,8 +24,6 @@ export type ComboboxRowsProps = {
 	createLabel: ((query: string) => ReactNode) | undefined;
 	allItem: ComboboxAllItemType | undefined;
 	onLockedOnlyPress: ((value: string) => void) | undefined;
-	rowToHighlight: string | null;
-	onRowHighlighted: () => void;
 };
 
 /**
@@ -45,8 +44,12 @@ function ComboboxSeparator(): ReactNode {
 
 function ComboboxGroup({
 	entry,
+	indexes,
 	...rowProps
-}: Omit<ComboboxRowsProps, 'entries'> & { entry: ComboboxGroupEntry }): ReactNode {
+}: Omit<ComboboxRowsProps, 'entries'> & {
+	entry: ComboboxGroupEntry;
+	indexes: ReadonlyMap<ComboboxOptionEntry, number>;
+}): ReactNode {
 	return (
 		<BaseCombobox.Group
 			data-slot="combobox-group"
@@ -63,7 +66,7 @@ function ComboboxGroup({
 				child.kind === 'separator' ? (
 					<ComboboxSeparator key={child.key} />
 				) : (
-					<ComboboxRow key={child.key} entry={child} {...rowProps} />
+					<ComboboxRow key={child.key} entry={child} index={indexes.get(child)} {...rowProps} />
 				),
 			)}
 		</BaseCombobox.Group>
@@ -86,15 +89,17 @@ export function ComboboxRows({
 		reportRenderedItems?.(itemRowValues(flattenComboboxOptions(entries)));
 	}, [entries, reportRenderedItems]);
 
+	const indexes = new Map(flattenComboboxOptions(entries).map((entry, index) => [entry, index]));
+
 	return entries.map((entry) => {
 		if (entry.kind === 'separator') {
 			return <ComboboxSeparator key={entry.key} />;
 		}
 
 		if (entry.kind === 'group') {
-			return <ComboboxGroup key={entry.key} entry={entry} {...rowProps} />;
+			return <ComboboxGroup key={entry.key} entry={entry} indexes={indexes} {...rowProps} />;
 		}
 
-		return <ComboboxRow key={entry.key} entry={entry} {...rowProps} />;
+		return <ComboboxRow key={entry.key} entry={entry} index={indexes.get(entry)} {...rowProps} />;
 	});
 }
