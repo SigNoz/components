@@ -69,6 +69,17 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 			'How many chips the trigger shows. The rest collapse into a `+N` chip whose tooltip lists them. Multiple only.',
 		table: { category: 'Behavior', type: { summary: 'number' } },
 	},
+	checkboxPosition: {
+		control: 'inline-radio',
+		options: ['start', 'end'],
+		description:
+			"Which end of the row the checkbox sits on. With `'start'` the row's `prefix` moves to the end, and a row that has both a `prefix` and a `suffix` shows only the `suffix`. Multiple only.",
+		table: {
+			category: 'Appearance',
+			type: { summary: "'start' | 'end'" },
+			defaultValue: { summary: "'end'" },
+		},
+	},
 	allowClear: {
 		control: 'boolean',
 		description:

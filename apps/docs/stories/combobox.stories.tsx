@@ -164,6 +164,25 @@ function names(prefix: string, count: number): ComboboxOptionItemType[] {
 	});
 }
 
+const SERVICE_ROWS: ComboboxItemType[] = [
+	{ type: 'hint', value: 'hint-team', label: 'team:', insertValue: 'team:' },
+	{
+		type: 'group',
+		value: 'services',
+		label: 'Services',
+		items: [
+			option('checkout', 'checkout'),
+			option('cart', 'cart', { prefix: <Database /> }),
+			option('search', 'search', { suffix: <GitBranch /> }),
+			option('billing', 'billing', {
+				disabled: true,
+				disabledTooltip: 'No data in the last 24 hours',
+			}),
+			option('long', 'checkout-edge-gateway-europe-west-1-production-canary'),
+		],
+	},
+];
+
 const SERVICES = names('checkout-service', 200);
 
 const HOSTS: ComboboxItemType[] = [
@@ -526,8 +545,8 @@ const POPUP_CELLS: PopupCell[] = [
 		title: 'Prefix and suffix',
 		note: (
 			<>
-				A row takes a <code>prefix</code> and a <code>suffix</code>, around the label. The selection
-				indicator always comes last.
+				A row takes a <code>prefix</code> and a <code>suffix</code>, around the label. The check
+				mark comes last.
 			</>
 		),
 		props: {
@@ -548,6 +567,39 @@ const POPUP_CELLS: PopupCell[] = [
 			placeholder: 'Select frameworks...',
 			searchInputProps: { placeholder: 'Search frameworks' },
 		},
+	},
+	{
+		id: 'popup-checkbox-start',
+		title: 'Checkbox at the start',
+		note: (
+			<>
+				<code>checkboxPosition=&quot;start&quot;</code> puts the checkbox before the label and the{' '}
+				<code>prefix</code> after it. A hint keeps an empty space, so the labels line up.
+			</>
+		),
+		props: {
+			items: SERVICE_ROWS,
+			multiple: true,
+			checkboxPosition: 'start',
+			defaultValue: ['checkout', 'search'],
+			placeholder: 'Select services...',
+			searchInputProps: { placeholder: 'Search services' },
+		},
+	},
+	{
+		id: 'popup-checkbox-start-create',
+		title: 'Checkbox at the start, create row',
+		note: 'The plus of the create row sits where the other rows have their checkbox.',
+		props: {
+			items: SERVICE_ROWS,
+			multiple: true,
+			checkboxPosition: 'start',
+			allowCreate: true,
+			defaultValue: ['checkout'],
+			placeholder: 'Select services...',
+			searchInputProps: { placeholder: 'Search services' },
+		},
+		query: 'c',
 	},
 	{
 		id: 'popup-search-metadata',

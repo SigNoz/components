@@ -20,6 +20,11 @@ export type ComboboxRowProps = {
 	entry: ComboboxOptionEntry;
 	comboboxTestId: string | undefined;
 	multiple: boolean;
+	/**
+	 * Draws the checkbox before the label. The row's `prefix` then takes the end, unless a `suffix`
+	 * holds it. Only true with `multiple`.
+	 */
+	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
 	/**
 	 * The row's position among the rows the user can pick. Only the virtual list passes it: Base UI
@@ -123,6 +128,7 @@ export function ComboboxRow({
 	entry,
 	comboboxTestId,
 	multiple,
+	checkboxAtStart,
 	createLabel,
 	index,
 	setSize,
@@ -147,6 +153,42 @@ export function ComboboxRow({
 		return entries.length === 0 ? null : <TooltipStack items={entries} />;
 	}, [hasDisabledTooltip, row.disabledTooltip, isLabelTruncated, label]);
 
+	const prefix =
+		row.prefix === undefined ? null : (
+			<span
+				data-slot="combobox-item-prefix"
+				data-testid={partTestId(row.testId, 'prefix')}
+				className={styles['combobox__item-affix']}
+			>
+				{row.prefix}
+			</span>
+		);
+	const suffix =
+		row.suffix === undefined ? null : (
+			<span
+				data-slot="combobox-item-suffix"
+				data-testid={partTestId(row.testId, 'suffix')}
+				className={styles['combobox__item-affix']}
+			>
+				{row.suffix}
+			</span>
+		);
+	const control = row.selectable ? (
+		<span
+			data-slot="combobox-item-indicator"
+			aria-hidden
+			className={multiple ? styles['combobox__item-control'] : styles['combobox__item-indicator']}
+		>
+			<Check
+				className={
+					multiple
+						? styles['combobox__item-control-check']
+						: styles['combobox__item-indicator-check']
+				}
+			/>
+		</span>
+	) : null;
+
 	return (
 		<BaseCombobox.Item
 			value={entry.value}
@@ -168,15 +210,16 @@ export function ComboboxRow({
 			)}
 			{...(row.testId === undefined ? {} : { 'data-testid': row.testId })}
 		>
-			{row.prefix !== undefined && (
-				<span
-					data-slot="combobox-item-prefix"
-					data-testid={partTestId(row.testId, 'prefix')}
-					className={styles['combobox__item-affix']}
-				>
-					{row.prefix}
-				</span>
-			)}
+			{checkboxAtStart
+				? (control ?? (
+						<span
+							data-slot="combobox-item-control-slot"
+							className={styles['combobox__item-control-slot']}
+						>
+							{entry.kind === 'create' && prefix}
+						</span>
+					))
+				: prefix}
 			<span
 				ref={labelRef}
 				data-slot="combobox-item-label"
@@ -186,32 +229,8 @@ export function ComboboxRow({
 			>
 				{label}
 			</span>
-			{row.suffix !== undefined && (
-				<span
-					data-slot="combobox-item-suffix"
-					data-testid={partTestId(row.testId, 'suffix')}
-					className={styles['combobox__item-affix']}
-				>
-					{row.suffix}
-				</span>
-			)}
-			{row.selectable && (
-				<span
-					data-slot="combobox-item-indicator"
-					aria-hidden
-					className={
-						multiple ? styles['combobox__item-control'] : styles['combobox__item-indicator']
-					}
-				>
-					<Check
-						className={
-							multiple
-								? styles['combobox__item-control-check']
-								: styles['combobox__item-indicator-check']
-						}
-					/>
-				</span>
-			)}
+			{suffix}
+			{checkboxAtStart ? suffix === null && entry.kind !== 'create' && prefix : control}
 		</BaseCombobox.Item>
 	);
 }

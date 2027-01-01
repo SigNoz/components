@@ -34,6 +34,7 @@ import {
 	buildComboboxEntries,
 	type ComboboxBaseValue,
 	flattenComboboxOptions,
+	hasRowWithBothAffixes,
 	indexComboboxOptions,
 	isComboboxMarker,
 	keepLockedValues,
@@ -56,6 +57,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			onChange,
 			displayValue,
 			maxDisplayedPills,
+			checkboxPosition = 'end',
 			placeholder,
 			allowClear = false,
 			allowCreate = false,
@@ -185,6 +187,20 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				console.warn('Combobox: `items` is empty, showing the empty row.');
 			}
 		}, [isEmptyByMistake]);
+
+		// A single combobox draws a check mark, which stays at the end.
+		const checkboxAtStart = multiple && checkboxPosition === 'start';
+		const dropsPrefix = checkboxAtStart && hasRowWithBothAffixes(items);
+		const warnedDropsPrefixRef = useRef(false);
+
+		useEffect(() => {
+			if (dropsPrefix && !warnedDropsPrefixRef.current) {
+				warnedDropsPrefixRef.current = true;
+				console.warn(
+					'Combobox: a row has both a `prefix` and a `suffix`. With `checkboxPosition="start"` only the `suffix` shows.',
+				);
+			}
+		}, [dropsPrefix]);
 
 		function changeQuery(next: string): void {
 			typedTextRef.current = next;
@@ -479,6 +495,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						ref={rootRef}
 						data-slot="combobox"
 						data-multiple={multiple || undefined}
+						data-checkbox-position={checkboxAtStart ? 'start' : undefined}
 						data-disabled={disabled || undefined}
 						data-readonly={readOnly || undefined}
 						data-loading={loading || undefined}
@@ -548,6 +565,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						onFooterPress={addTypedOnLeave}
 						onFooterAction={() => setOpenState(false)}
 						multiple={multiple}
+						checkboxAtStart={checkboxAtStart}
 						createLabel={typeof allowCreate === 'function' ? allowCreate : undefined}
 						testId={testId}
 					/>
@@ -600,7 +618,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  *
  * A single trigger shows the selected row's `prefix`, then its `displayValue` when it has one, its
  * label otherwise. The `displayValue` prop replaces all of that, single only. A multiple combobox
- * shows chips, and `maxDisplayedPills` collapses the rest into a `+N` chip with a tooltip.
+ * shows chips, and `maxDisplayedPills` collapses the rest into a `+N` chip with a tooltip. Its rows
+ * carry a checkbox after the label, or before it with `checkboxPosition="start"`.
  *
  * ### Search
  *
@@ -673,6 +692,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * |---|---|
  * | `data-slot` | `"combobox"` |
  * | `data-multiple`, `data-disabled`, `data-readonly`, `data-loading` | present while the prop is true |
+ * | `data-checkbox-position` | `"start"` with `checkboxPosition="start"`, absent otherwise. The popup carries it too |
  * | `data-clearable` | present while the clear button can show |
  * | `data-popup-open` | present while the popup is open |
  *
@@ -690,6 +710,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | `combobox-virtual-list` | inside the listbox with `virtualized` |
  * | `combobox-item` | one per row, `data-kind` (`item`, `hint`, `create`, `remembered`, `custom`), `data-highlighted`, `data-selected`, `data-disabled` |
  * | `combobox-item-prefix`, `combobox-item-label`, `combobox-item-suffix`, `combobox-item-indicator` | the parts of a row |
+ * | `combobox-item-control-slot` | with `checkboxPosition="start"`, in place of the checkbox on a hint and on the create row |
  * | `combobox-group`, `combobox-group-label`, `combobox-separator` | one per group and separator |
  * | `combobox-loading`, `combobox-empty` | while loading, and when there is nothing to show |
  * | `combobox-footer`, `combobox-footer-action`, `combobox-footer-action-prefix`, `combobox-footer-action-label` | with `footerAction`, the prefix only when given |

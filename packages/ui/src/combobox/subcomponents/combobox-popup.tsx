@@ -56,6 +56,7 @@ export type ComboboxPopupProps = {
 	onFooterPress: () => void;
 	onFooterAction: () => void;
 	multiple: boolean;
+	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
 	testId: string | undefined;
 };
@@ -89,6 +90,7 @@ export function ComboboxPopup({
 	onFooterPress,
 	onFooterAction,
 	multiple,
+	checkboxAtStart,
 	createLabel,
 	testId,
 }: ComboboxPopupProps): ReactNode {
@@ -116,7 +118,7 @@ export function ComboboxPopup({
 		}),
 	} as CSSProperties;
 
-	const rowProps = { comboboxTestId: testId, multiple, createLabel };
+	const rowProps = { comboboxTestId: testId, multiple, checkboxAtStart, createLabel };
 
 	return (
 		<BaseCombobox.Portal container={container === undefined ? popupContainer : container}>
@@ -124,6 +126,7 @@ export function ComboboxPopup({
 				<BaseCombobox.Popup
 					ref={popupRef}
 					data-slot="combobox-popup"
+					data-checkbox-position={checkboxAtStart ? 'start' : undefined}
 					aria-label={accessibleName}
 					aria-labelledby={labelledBy}
 					className={styles['combobox__popup']}

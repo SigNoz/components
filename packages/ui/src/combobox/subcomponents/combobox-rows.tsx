@@ -18,6 +18,7 @@ export type ComboboxRowsProps = {
 	entries: readonly ComboboxEntry[];
 	comboboxTestId: string | undefined;
 	multiple: boolean;
+	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
 };
 

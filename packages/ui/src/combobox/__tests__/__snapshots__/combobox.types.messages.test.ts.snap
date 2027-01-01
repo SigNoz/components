@@ -79,6 +79,9 @@ exports[`Combobox type error messages > prints a message that names the constrai
     Type '{ placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; value: string[]; }' is not assignable to type 'ComboboxSingleProps'.
       Types of property 'value' are incompatible.
         Type 'string[]' is not assignable to type 'string'.",
+  "value > rejects checkboxPosition without multiple > only the rows of a multiple combobox carry a checkbox": "TS2322: Type '{ placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; checkboxPosition: "start"; }' is not assignable to type 'IntrinsicAttributes & (ComboboxProps & Record<never, never> & RefAttributes<HTMLElement>)'.
+    Type '{ placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; checkboxPosition: "start"; }' is not assignable to type '(IntrinsicAttributes & Pick<DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>, "id"> & ... 4 more ... & RefAttributes<...>) | (IntrinsicAttributes & ... 5 more ... & RefAttributes<...>)'.
+      Property 'multiple' is missing in type '{ placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; checkboxPosition: "start"; }' but required in type 'ComboboxMultipleProps'.",
   "value > rejects displayValue with multiple > a multiple combobox shows chips, not one value": "TS2322: Type '{ placeholder: string; searchInputProps: { placeholder: string; }; multiple: true; items: ComboboxItemType[]; displayValue: () => string; }' is not assignable to type 'IntrinsicAttributes & (ComboboxProps & Record<never, never> & RefAttributes<HTMLElement>)'.
     Types of property 'displayValue' are incompatible.
       Type '() => string' is not assignable to type 'undefined'.",

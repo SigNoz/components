@@ -91,6 +91,23 @@ row's `prefix` before the value, so put an icon there rather than inside a node 
 />
 ```
 
+With `multiple`, every `item` carries a checkbox after the label. `checkboxPosition="start"` puts the
+checkbox before the label. Each end of a row holds one thing, so the `prefix` then moves to the end,
+and a row that has both a `prefix` and a `suffix` shows only the `suffix`. Hints and the create row
+have no checkbox, so a space of the same width keeps the labels in line: empty on a hint, and with
+the plus in it on the create row.
+
+```tsx
+<Combobox
+	multiple
+	checkboxPosition="start"
+	aria-label="Services"
+	placeholder="Select services..."
+	searchInputProps={{ placeholder: 'Search services' }}
+	items={serviceItems}
+/>
+```
+
 A label that renders nothing shows `<No label>`.
 
 ## Values
