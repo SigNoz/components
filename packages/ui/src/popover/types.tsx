@@ -23,12 +23,17 @@ export type PopoverSideType = Extract<
  */
 export type PopoverAnchorType = OriginalPositionerProps['anchor'];
 
+/**
+ * Why a controlled `Popover` asks to close.
+ */
+export type PopoverCloseReasonType = 'escape-key' | 'outside-press' | 'focus-out';
+
 interface TheTestIdPropIsCalledTestId {
 	'`data-testid` is written as the `testId` prop, which lands on the trigger and names the popup': never;
 }
 
 interface APopoverNeedsATriggerOrAHandle {
-	'a popover opens from a trigger press or from `handle.showAt(...)`: pass `trigger`, or a `handle`': never;
+	'a popover opens from a trigger press, from `handle.showAt(...)` or from `open`: pass `trigger`, a `handle`, or `open`': never;
 }
 
 interface AHoverDelayNeedsAHoverPopover {
@@ -43,6 +48,60 @@ interface NativeButtonDescribesTheTrigger {
 	'`nativeButton` describes the trigger, and a popover shown from a handle alone has none': never;
 }
 
+interface OpenAndHandleBothOwnTheState {
+	'`open` and `handle` both say whether the popover is shown: pass one of them': never;
+}
+
+interface OpenNeedsNoTrigger {
+	'a trigger opens the popover itself: drop `open`, or drop `trigger` and pass the element as `anchor`': never;
+}
+
+interface OpenNeedsNoHover {
+	'with `open`, only you open the popover: drop the hover props': never;
+}
+
+interface OpenNeedsAnAnchor {
+	'with `open` there is no trigger to hang from: pass `anchor`': never;
+}
+
+interface OpenNeedsOnClose {
+	'with `open`, only you close the popover: pass `onClose` and set `open` to `false` in it': never;
+}
+
+interface OnOpenChangeIsOnCloseWithOpen {
+	'a controlled popover only asks to close: use `onClose(reason)`': never;
+}
+
+interface OnCloseBelongsToOpen {
+	'`onClose` belongs to `open`: use `onOpenChange`': never;
+}
+
+// `open` and `onClose` count as passed only when they are required keys of `T`. While an
+// unannotated callback is typed, `T` falls back to its constraint, where every key is optional and
+// nobody passed it, and the same goes for a wrapper that spreads `PopoverProps`.
+type HasAny<T, Keys extends PropertyKey> = true extends (
+	Keys extends PropertyKey ? (T extends { [Key in Keys]: unknown } ? true : false) : never
+)
+	? true
+	: false;
+
+/**
+ * The rules of a popover with `open`, one at a time, so a call site reads one message.
+ */
+type ValidateControlledPopover<T, Payload> = unknown extends Payload
+	? HasAny<T, 'trigger' | 'nativeButton'> extends true
+		? OpenNeedsNoTrigger
+		: HasAny<T, 'openOnHover' | 'delay' | 'closeDelay'> extends true
+			? OpenNeedsNoHover
+			: HasAny<T, 'onOpenChange'> extends true
+				? OnOpenChangeIsOnCloseWithOpen
+				: HasAny<T, 'anchor'> extends false
+					? OpenNeedsAnAnchor
+					: HasAny<T, 'onClose'> extends false
+						? OpenNeedsOnClose
+						: unknown
+	: OpenAndHandleBothOwnTheState;
+
 /**
  * Extra constraints layered on top of {@link PopoverProps} at the call site.
  *
@@ -53,6 +112,13 @@ export type ValidatePopoverProps<T, Payload = unknown> = (T extends {
 	'data-testid': unknown;
 }
 	? TheTestIdPropIsCalledTestId
+	: unknown) &
+	(HasAny<T, 'open'> extends true
+		? ValidateControlledPopover<T, Payload>
+		: ValidateSelfOpeningPopover<T, Payload>);
+
+type ValidateSelfOpeningPopover<T, Payload> = (HasAny<T, 'onClose'> extends true
+	? OnCloseBelongsToOpen
 	: unknown) &
 	// Keyed, not shaped: `T extends { trigger: ... } | { handle: ... }` resolves to its false
 	// branch while `T` is still being inferred, which an unannotated `onOpenChange` arrow is
@@ -99,8 +165,8 @@ export type PopoverProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> 
 		 * The trigger. Rendered as the element you pass, with the popover's props merged into it,
 		 * so there is no second button wrapped around it.
 		 *
-		 * @note Required unless a `handle` is passed. A popover opens either from a press on its
-		 * trigger or from `handle.showAt(...)`; with neither it could never be shown.
+		 * @note Required unless a `handle` or `open` is passed. With none of the three the popover
+		 * could never be shown.
 		 *
 		 * @note A trigger that does not render a `<button>` needs `nativeButton={false}`.
 		 *
@@ -152,6 +218,26 @@ export type PopoverProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> 
 		 */
 		onOpenChange?: OriginalRootProps['onOpenChange'];
 		/**
+		 * Whether the popover shows. With `open` the popover is controlled: it never opens or closes
+		 * itself. For a popup whose visibility the application derives, such as one that follows a
+		 * field.
+		 *
+		 * @note Needs `anchor` and `onClose`. Never together with `trigger`, `handle` or
+		 * `onOpenChange`: each of them is another owner of the same state.
+		 */
+		open?: boolean;
+		/**
+		 * Called when the user asks to close: `Esc` anywhere on the page (`escape-key`), a press
+		 * outside (`outside-press`), or the focus leaving the popup (`focus-out`). The popover stays
+		 * open until you set `open` to `false`. To keep it open for one reason, ignore that reason.
+		 *
+		 * @note Not called for a press or a focus move inside `anchor`, which is part of the popover.
+		 *
+		 * @note Moving the focus from the anchor to the rest of the page is not reported, since the
+		 * popup never had it. Read that from the `onBlur` of the field.
+		 */
+		onClose?: (reason: PopoverCloseReasonType) => void;
+		/**
 		 * Which side of the anchor the popup opens against. May change on its own to avoid the
 		 * edges of the viewport.
 		 *
@@ -167,6 +253,8 @@ export type PopoverProps<Payload = unknown> = Pick<ComponentProps<'div'>, 'id'> 
 		/**
 		 * What the popup positions against when it is not the trigger: another element or a ref,
 		 * such as the input row of a typeahead.
+		 *
+		 * @note Required with `open`.
 		 *
 		 * @default the trigger
 		 */

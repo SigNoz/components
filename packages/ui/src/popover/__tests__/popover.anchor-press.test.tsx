@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { userEvent as browserUser } from 'vitest/browser';
 import { Popover } from '../popover.js';
 import { usePopoverHandle } from '../use-popover-handle.js';
 
@@ -54,6 +55,18 @@ describe('Popover anchored to something that is not its trigger', () => {
 
 		expect(screen.getByRole('dialog')).toBeVisible();
 		expect(field).toHaveFocus();
+	});
+
+	it('stays open when a drag that selects the text of the anchor ends outside', async () => {
+		const user = userEvent.setup();
+		render(<Suggestions />);
+		const field = screen.getByRole('textbox', { name: 'Query' });
+		await user.click(field);
+		await screen.findByRole('dialog');
+
+		await browserUser.dragAndDrop(field, screen.getByRole('button', { name: 'Elsewhere' }));
+
+		expect(screen.getByRole('dialog')).toBeVisible();
 	});
 
 	it('still closes on a press that is genuinely outside', async () => {

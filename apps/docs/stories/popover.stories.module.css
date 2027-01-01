@@ -37,6 +37,7 @@
 	overflow: hidden;
 	--button-display: flex;
 	--button-justify-content: flex-start;
+	--button-focus-visible-outline-offset: -1px;
 }
 
 .pickRowBody {
@@ -223,6 +224,7 @@
 	overflow: hidden;
 	--button-display: flex;
 	--button-justify-content: flex-start;
+	--button-focus-visible-outline-offset: -1px;
 }
 
 /* `Popover.Trigger`: a row of services that share one card. */

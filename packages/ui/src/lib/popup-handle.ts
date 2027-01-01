@@ -1,4 +1,6 @@
 import { useInsertionEffect, useState, useSyncExternalStore } from 'react';
+import type { LayerSource } from './layer-z-index.js';
+import { pressStart } from './press-start.js';
 
 /**
  * What a popup is positioned against when it is shown imperatively: an element, a rectangle, or
@@ -205,7 +207,7 @@ function noopSubscribe(): () => void {
 }
 
 /**
- * Where a dismissal is heading: the element pressed, or for a focus move the element focus is
+ * Where a dismissal is heading: the element the press began on, or for a focus move the element focus is
  * going to. A `focus-out` event names the element *losing* focus, which is the anchor itself, so
  * reading `target` there would call every focus move a move inside the anchor.
  *
@@ -222,7 +224,32 @@ export function dismissedTowards(details: {
 		return (details.event as FocusEvent | undefined)?.relatedTarget;
 	}
 
-	return details.reason === 'outside-press' ? details.event?.target : undefined;
+	return details.reason === 'outside-press' ? pressStart(details.event) : undefined;
+}
+
+/**
+ * What a popup is placed against, from a handle's `showAt` or from an `anchor` prop.
+ *
+ * @access private
+ */
+export type PopupAnchorSource = PopupAnchorTarget | LayerSource;
+
+/**
+ * The element behind an anchor, or `null` for a rectangle, a point or an empty ref. Call it from an
+ * event handler or an effect and never while rendering: a ref is empty on the first render.
+ *
+ * @access private
+ */
+export function resolveAnchorElement(source: PopupAnchorSource): Element | null {
+	if (typeof source === 'function') {
+		return resolveAnchorElement(source());
+	}
+
+	if (source instanceof Element) {
+		return source;
+	}
+
+	return source != null && 'current' in source ? source.current : null;
 }
 
 /**
@@ -235,10 +262,10 @@ export function dismissedTowards(details: {
  * @access private
  */
 export function isEventInsideAnchor(
-	anchor: PopupAnchorTarget | null | undefined,
+	anchor: PopupAnchorSource,
 	target: EventTarget | null | undefined,
 ): boolean {
-	return anchor instanceof Element && target instanceof Node && anchor.contains(target);
+	return target instanceof Node && resolveAnchorElement(anchor)?.contains(target) === true;
 }
 
 /**

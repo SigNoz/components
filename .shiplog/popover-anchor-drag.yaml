@@ -1,0 +1,3 @@
+change_type: fix
+component: popover
+note: "Selecting the text of a field by dragging out of it no longer closes the `Popover` a `handle` shows at that field."
