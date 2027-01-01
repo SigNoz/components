@@ -309,4 +309,32 @@ describe('Button disabledTooltip element identity', () => {
 
 		expect(screen.getByTestId('btn')).toHaveAttribute('data-foo', 'bar');
 	});
+
+	it('keeps the element and its focus when the reason comes and goes', () => {
+		const ui = (disabled: boolean) => (
+			<Button
+				size="md"
+				variant="ghost"
+				color="secondary"
+				icon
+				aria-label="Delete alert"
+				{...(disabled
+					? { disabled: true, disabledTooltip: REASON }
+					: { disabled: false, disabledTooltip: undefined })}
+			>
+				<svg />
+			</Button>
+		);
+		const { rerender } = render(ui(false));
+		const button = screen.getByRole('button');
+		button.focus();
+
+		rerender(ui(true));
+		expect(screen.getByRole('button')).toBe(button);
+		expect(button).toHaveFocus();
+
+		rerender(ui(false));
+		expect(screen.getByRole('button')).toBe(button);
+		expect(button).toHaveFocus();
+	});
 });

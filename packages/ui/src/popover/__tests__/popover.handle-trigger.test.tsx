@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ComponentPropsWithoutRef, forwardRef, type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from '../../dialog/dialog.js';
 import { Popover } from '../popover.js';
@@ -178,6 +179,35 @@ describe('Popover.Trigger', () => {
 		rerender(<Services services={SERVICES.slice(0, 1)} />);
 
 		await waitFor(() => expect(screen.queryByTestId('services-popup')).not.toBeInTheDocument());
+	});
+
+	it('closes when the element of the trigger it is open for renders nothing', async () => {
+		const Row = forwardRef<HTMLButtonElement, ComponentPropsWithoutRef<'button'>>(
+			function Row(props, ref) {
+				return props.hidden ? null : <button type="button" {...props} ref={ref} />;
+			},
+		);
+		function Rows({ hidden }: { hidden: boolean }): ReactElement {
+			const handle = usePopoverHandle<string>();
+
+			return (
+				<>
+					<Popover handle={handle} side="bottom" align="start" aria-label="Service">
+						{(name) => <p>{name}</p>}
+					</Popover>
+					<Popover.Trigger handle={handle} payload="frontend" nativeButton>
+						<Row hidden={hidden}>Open</Row>
+					</Popover.Trigger>
+				</>
+			);
+		}
+		const { rerender } = render(<Rows hidden={false} />);
+		await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+		await screen.findByRole('dialog');
+
+		rerender(<Rows hidden />);
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 	});
 
 	it('moves the popup to another trigger and swaps its content in the viewport', async () => {

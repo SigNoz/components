@@ -1,5 +1,6 @@
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { forwardRef, isValidElement, type ReactNode } from 'react';
+import { useElementSwap } from '../../lib/use-element-swap.js';
 
 /**
  * @access private
@@ -22,12 +23,14 @@ export type PopoverTriggerProps = {
  */
 export const PopoverTrigger = forwardRef<HTMLButtonElement, PopoverTriggerProps>(
 	function PopoverTrigger({ children, nativeButton, openOnHover, delay, closeDelay, testId }, ref) {
+		const { ref: triggerRef, swapped } = useElementSwap(ref);
+
 		return (
 			<PopoverPrimitive.Trigger
-				ref={ref}
+				ref={triggerRef}
 				data-slot="popover-trigger"
 				nativeButton={nativeButton}
-				{...(openOnHover && { openOnHover: true, delay, closeDelay })}
+				{...(openOnHover && !swapped && { openOnHover: true, delay, closeDelay })}
 				{...(testId === undefined ? {} : { 'data-testid': testId })}
 				{...(isValidElement(children) ? { render: children } : { children })}
 			/>

@@ -116,4 +116,32 @@ describe('Button loadingTooltip', () => {
 		expect(tooltip).toHaveTextContent(`${BUSY}${LABEL}`);
 		expect(tooltip.querySelector('[data-slot="tooltip-divider"]')).toBeInTheDocument();
 	});
+
+	it('keeps the element and its focus when the reason comes and goes', () => {
+		const ui = (loading: boolean) => (
+			<Button
+				size="md"
+				variant="ghost"
+				color="secondary"
+				icon
+				aria-label="Delete alert"
+				{...(loading
+					? { loading: true, loadingTooltip: BUSY }
+					: { loading: false, loadingTooltip: undefined })}
+			>
+				<svg />
+			</Button>
+		);
+		const { rerender } = render(ui(false));
+		const button = screen.getByRole('button');
+		button.focus();
+
+		rerender(ui(true));
+		expect(screen.getByRole('button')).toBe(button);
+		expect(button).toHaveFocus();
+
+		rerender(ui(false));
+		expect(screen.getByRole('button')).toBe(button);
+		expect(button).toHaveFocus();
+	});
 });

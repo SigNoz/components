@@ -76,134 +76,137 @@ function ButtonSuffix({ suffix }: { suffix?: ReactElement | null }): ReactElemen
 	);
 }
 
-const ButtonImpl = forwardRef<HTMLButtonElement, ButtonProps & ButtonStyleProps>(function Button(
-	{
-		className,
-		variant,
-		color,
-		size,
-		icon = undefined,
-		prefix,
-		suffix,
-		disabled,
-		disabledTooltip,
-		loading = false,
-		loadingTooltip,
-		noLoadingEffect = false,
-		children,
-		testId,
-		onDoubleClick,
-		width,
-		maxWidth,
-		textOverflow = ButtonTextOverflow.Ellipsis,
-		align = ButtonAlign.Center,
-		style,
-		...props
-	},
-	ref,
-) {
-	const hasOverflowTooltip = icon !== true && textOverflow === ButtonTextOverflow.Ellipsis;
-	const [isLabelOverflowing, labelRef] = useIsLabelTruncated(hasOverflowTooltip);
+const ButtonImpl = forwardRef<HTMLButtonElement, ButtonProps & ButtonStyleProps>(
+	function Button(allProps, ref) {
+		const {
+			className,
+			variant,
+			color,
+			size,
+			icon = undefined,
+			prefix,
+			suffix,
+			disabled,
+			disabledTooltip,
+			loading = false,
+			loadingTooltip,
+			noLoadingEffect = false,
+			children,
+			testId,
+			onDoubleClick,
+			width,
+			maxWidth,
+			textOverflow = ButtonTextOverflow.Ellipsis,
+			align = ButtonAlign.Center,
+			style,
+			...props
+		} = allProps;
+		const hasOverflowTooltip = icon !== true && textOverflow === ButtonTextOverflow.Ellipsis;
+		const [isLabelOverflowing, labelRef] = useIsLabelTruncated(hasOverflowTooltip);
 
-	const hasDisabledTooltip = Boolean(disabled && !loading && hasTooltipContent(disabledTooltip));
-	const hasLoadingTooltip = Boolean(loading && hasTooltipContent(loadingTooltip));
+		const hasDisabledTooltip = Boolean(disabled && !loading && hasTooltipContent(disabledTooltip));
+		const hasLoadingTooltip = Boolean(loading && hasTooltipContent(loadingTooltip));
 
-	const tooltipContent = useMemo(() => {
-		const items: TooltipContentStackEntry[] = [];
+		const tooltipContent = useMemo(() => {
+			const items: TooltipContentStackEntry[] = [];
 
-		if (hasLoadingTooltip) {
-			items.push({ id: 'loading-tooltip', content: loadingTooltip });
-		}
-
-		if (hasDisabledTooltip) {
-			items.push({ id: 'disabled-tooltip', content: disabledTooltip });
-		}
-
-		if (isLabelOverflowing) {
-			items.push({ id: 'label', content: children });
-		}
-
-		return items.length === 0 ? null : <TooltipStack items={items} />;
-	}, [
-		hasLoadingTooltip,
-		loadingTooltip,
-		hasDisabledTooltip,
-		disabledTooltip,
-		isLabelOverflowing,
-		children,
-	]);
-
-	const hasTooltip = hasOverflowTooltip || disabledTooltip != null || loadingTooltip != null;
-
-	// the only click event is not supported by default to disable by base-ui
-	// https://github.com/mui/base-ui/blob/e8526f762853350691ee3a9bd7ead9d3d6e95bd3/packages/react/src/internals/use-button/useButton.ts#L104
-	const onDoubleClickImpl: MouseEventHandler<HTMLButtonElement> | undefined = onDoubleClick
-		? (event) => {
-				if (disabled || loading) {
-					return;
-				}
-
-				onDoubleClick(event);
+			if (hasLoadingTooltip) {
+				items.push({ id: 'loading-tooltip', content: loadingTooltip });
 			}
-		: undefined;
 
-	const buttonStyle = {
-		...style,
-		...(width != null && { '--button-internal-width': toCssLength(width) }),
-		...(maxWidth != null && { '--button-internal-max-width': toCssLength(maxWidth) }),
-	};
+			if (hasDisabledTooltip) {
+				items.push({ id: 'disabled-tooltip', content: disabledTooltip });
+			}
 
-	const prefixEl = icon === true ? (children as ReactElement) : prefix;
-	const childrenEl =
-		icon === true ? null : (
-			<span ref={labelRef} data-slot="button-label" className={styles['button__label']}>
-				{children}
-			</span>
+			if (isLabelOverflowing) {
+				items.push({ id: 'label', content: children });
+			}
+
+			return items.length === 0 ? null : <TooltipStack items={items} />;
+		}, [
+			hasLoadingTooltip,
+			loadingTooltip,
+			hasDisabledTooltip,
+			disabledTooltip,
+			isLabelOverflowing,
+			children,
+		]);
+
+		// Wrapped whenever a reason can show, not only while one does: adding the wrapper later remounts
+		// the button and drops its focus.
+		const hasTooltip =
+			hasOverflowTooltip || 'disabledTooltip' in allProps || 'loadingTooltip' in allProps;
+
+		// the only click event is not supported by default to disable by base-ui
+		// https://github.com/mui/base-ui/blob/e8526f762853350691ee3a9bd7ead9d3d6e95bd3/packages/react/src/internals/use-button/useButton.ts#L104
+		const onDoubleClickImpl: MouseEventHandler<HTMLButtonElement> | undefined = onDoubleClick
+			? (event) => {
+					if (disabled || loading) {
+						return;
+					}
+
+					onDoubleClick(event);
+				}
+			: undefined;
+
+		const buttonStyle = {
+			...style,
+			...(width != null && { '--button-internal-width': toCssLength(width) }),
+			...(maxWidth != null && { '--button-internal-max-width': toCssLength(maxWidth) }),
+		};
+
+		const prefixEl = icon === true ? (children as ReactElement) : prefix;
+		const childrenEl =
+			icon === true ? null : (
+				<span ref={labelRef} data-slot="button-label" className={styles['button__label']}>
+					{children}
+				</span>
+			);
+		const suffixEl = icon === true ? null : suffix;
+
+		const buttonEl = (
+			<BaseUiButton
+				data-slot="button"
+				data-color={color}
+				data-variant={variant}
+				data-size={size}
+				data-icon={icon ?? false}
+				data-text-overflow={textOverflow}
+				data-truncated={isLabelOverflowing || undefined}
+				data-no-loading-effect={noLoadingEffect || undefined}
+				className={cn(styles['button'], className)}
+				disabled={disabled || loading}
+				focusableWhenDisabled
+				aria-busy={loading || undefined}
+				ref={ref}
+				onDoubleClick={onDoubleClickImpl}
+				style={buttonStyle}
+				{...props}
+				// After the spread: `data-align` sets the layout, so a caller's own value must not reach it.
+				data-align={icon === true ? undefined : align}
+				{...(testId === undefined ? {} : { 'data-testid': testId })}
+			>
+				{variant === ButtonVariant.Dashed && <ButtonDashedBorder />}
+				<ButtonPrefix prefix={prefixEl} />
+				{childrenEl}
+				<ButtonSuffix suffix={suffixEl} />
+			</BaseUiButton>
 		);
-	const suffixEl = icon === true ? null : suffix;
 
-	const buttonEl = (
-		<BaseUiButton
-			data-slot="button"
-			data-color={color}
-			data-variant={variant}
-			data-size={size}
-			data-icon={icon ?? false}
-			data-text-overflow={textOverflow}
-			data-truncated={isLabelOverflowing || undefined}
-			data-no-loading-effect={noLoadingEffect || undefined}
-			className={cn(styles['button'], className)}
-			disabled={disabled || loading}
-			focusableWhenDisabled
-			aria-busy={loading || undefined}
-			ref={ref}
-			onDoubleClick={onDoubleClickImpl}
-			style={buttonStyle}
-			{...props}
-			// After the spread: `data-align` sets the layout, so a caller's own value must not reach it.
-			data-align={icon === true ? undefined : align}
-			{...(testId === undefined ? {} : { 'data-testid': testId })}
-		>
-			{variant === ButtonVariant.Dashed && <ButtonDashedBorder />}
-			<ButtonPrefix prefix={prefixEl} />
-			{childrenEl}
-			<ButtonSuffix suffix={suffixEl} />
-		</BaseUiButton>
-	);
+		if (!hasTooltip) {
+			return buttonEl;
+		}
 
-	if (!hasTooltip) {
-		return buttonEl;
-	}
-
-	return (
-		<TooltipAnchor
-			content={tooltipContent}
-			contentProps={{ className: styles['button__label-tooltip'] }}
-		>
-			{buttonEl}
-		</TooltipAnchor>
-	);
-});
+		return (
+			<TooltipAnchor
+				content={tooltipContent}
+				contentProps={{ className: styles['button__label-tooltip'] }}
+			>
+				{buttonEl}
+			</TooltipAnchor>
+		);
+	},
+);
 
 // The public button drops `className` and `style` at runtime too, so a value that gets past the
 // types does not replace the button's own class. `InternalButton` keeps both.
@@ -269,8 +272,10 @@ const PublicButton = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
  * Inside a wrapping `<Tooltip>` the button adds its entries to that popup instead of opening a
  * second one.
  *
- * The trigger is always mounted, so the element never remounts when a tooltip appears. The
- * tooltip root and popup mount only while there is something to show.
+ * An icon button and one with `textOverflow="hidden"` remount when a reason appears, unless the
+ * tooltip prop you use, `loadingTooltip` or `disabledTooltip`, is passed on every render, as
+ * `undefined` while there is no reason. Any other button never remounts. The tooltip root and
+ * popup mount only while there is something to show.
  *
  * ### Width
  *

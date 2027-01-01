@@ -1,0 +1,7 @@
+change_type: fix
+component: tooltip
+note: "A `Tooltip` and an `openOnHover` `Popover` keep opening on hover after their trigger element is replaced, such as an icon `Button` whose `loadingTooltip` was removed."
+subtext: |
+  A popup that is open for a `Popover.Trigger` stays open when the element of the trigger is replaced.
+  An icon `Button` also keeps its element and its focus when a reason comes and goes, as long as `loadingTooltip` or `disabledTooltip` is passed on every render, as `undefined` while there is no reason.
+prs: []
