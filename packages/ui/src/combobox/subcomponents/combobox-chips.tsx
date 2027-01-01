@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
-import { toSearchText } from '../../lib/search-text.js';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { partTestId } from '../../lib/utils.js';
 import styles from '../combobox.module.scss';
+import { selectedValueLabel, selectedValueText } from '../labels.js';
 import type { ComboboxOptionItemType } from '../types.js';
+import { type ChipSelection, isChipSelected } from '../use-chip-selection.js';
+import { valuesWithChip } from '../utils.js';
 import { ComboboxChip } from './combobox-chip.js';
 import { ComboboxChipOverflow } from './combobox-chip-overflow.js';
 
@@ -11,7 +13,7 @@ import { ComboboxChipOverflow } from './combobox-chip-overflow.js';
  */
 export type ComboboxChipsProps = {
 	values: readonly string[];
-	resolveLabel: (value: string) => ReactNode;
+	selection: ChipSelection;
 	maxDisplayed: number | undefined;
 	options: ReadonlyMap<string, ComboboxOptionItemType>;
 	/**
@@ -30,8 +32,8 @@ export type ComboboxChipsProps = {
 /**
  * The selected values of a multiple combobox, as chips inside the trigger.
  *
- * A remove button is not a focus stop, so the trigger stays the only one. From the keyboard, a
- * value is removed by unticking its row in the popup.
+ * Neither a chip nor its remove button is a focus stop, so the trigger stays the only one. The keys
+ * act on the trigger, and `selection` says which chips to draw as active or selected.
  *
  * A value whose row is `removeDisabled` is locked: its chip has no remove button and shows the
  * row's `removeDisabledTooltip` instead.
@@ -40,7 +42,7 @@ export type ComboboxChipsProps = {
  */
 export function ComboboxChips({
 	values,
-	resolveLabel,
+	selection,
 	maxDisplayed,
 	options,
 	removable,
@@ -48,23 +50,37 @@ export function ComboboxChips({
 	onRemove,
 	comboboxTestId,
 }: ComboboxChipsProps): ReactNode {
-	const shown = maxDisplayed === undefined ? values : values.slice(0, Math.max(0, maxDisplayed));
+	const shown = valuesWithChip(values, maxDisplayed);
 	const hidden = values.slice(shown.length);
+	const chipsRef = useRef<HTMLSpanElement>(null);
+	const activeValue = selection.active === null ? undefined : shown[selection.active];
+
+	// The focus stays on the trigger, so the browser does not follow the active chip on its own.
+	useEffect(() => {
+		if (activeValue !== undefined) {
+			const chip = chipsRef.current?.querySelector('[data-active]');
+			// jsdom has no `scrollIntoView`.
+			chip?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+		}
+	}, [activeValue]);
 
 	return (
 		<span
+			ref={chipsRef}
 			data-slot="combobox-chips"
 			data-single-line={maxDisplayed === 1 || undefined}
 			className={styles['combobox__chips']}
 		>
-			{shown.map((value) => {
+			{shown.map((value, index) => {
 				const option = options.get(value);
 
 				return (
 					<ComboboxChip
 						key={value}
 						value={value}
-						label={resolveLabel(value)}
+						label={selectedValueLabel(value, options)}
+						active={selection.active === index}
+						selected={isChipSelected(selection, index)}
 						locked={option?.removeDisabled === true}
 						lockedTooltip={option?.removeDisabledTooltip}
 						removable={removable}
@@ -78,9 +94,10 @@ export function ComboboxChips({
 				<ComboboxChipOverflow
 					hidden={hidden.map((value) => ({
 						value,
-						text: toSearchText(resolveLabel(value)) || value,
+						text: selectedValueText(value, options),
 					}))}
 					isInert={!removable}
+					selected={selection.all}
 					triggerHasReason={triggerHasReason}
 					testId={partTestId(comboboxTestId, 'chip-overflow')}
 				/>

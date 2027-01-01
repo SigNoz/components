@@ -263,6 +263,40 @@ export function keepLockedValues(
 }
 
 /**
+ * Whether two lists hold the same values in the same order.
+ *
+ * @access private
+ */
+export function hasSameOrderedValues(left: readonly string[], right: readonly string[]): boolean {
+	return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+/**
+ * The letter of a shortcut, in lower case: the one the layout types or, on a layout with no Latin
+ * letters, the one printed on the key, as the browser reads its own shortcuts. A key can also type a
+ * mark, such as a vowel sign of Hindi.
+ *
+ * @access private
+ */
+export function shortcutLetter({ key, code }: { key: string; code: string }): string {
+	const isOtherScript = /^[\p{L}\p{M}]$/u.test(key) && !/^\p{Script=Latin}$/u.test(key);
+
+	return (isOtherScript ? code.replace(/^Key/, '') : key).toLowerCase();
+}
+
+/**
+ * The values that get a chip of their own. The rest are behind the `+N` chip.
+ *
+ * @access private
+ */
+export function valuesWithChip(
+	values: readonly string[],
+	maxDisplayed: number | undefined,
+): readonly string[] {
+	return maxDisplayed === undefined ? values : values.slice(0, Math.max(0, maxDisplayed));
+}
+
+/**
  * @access private
  */
 export function shouldShowHints(items: readonly ComboboxItemType[], query: string): boolean {
@@ -891,12 +925,29 @@ export function flattenComboboxRows(entries: readonly ComboboxEntry[]): Combobox
 }
 
 /**
- * A text without the double quotes around it. Any other text is handed back as it is.
+ * A text without the double quotes around it, and with each doubled one inside them as one. Any
+ * other text is handed back as it is.
  *
  * @access private
  */
 export function unquoteTypedText(text: string): string {
-	return /^\s*"([^"]*)"\s*$/.exec(text)?.[1] ?? text;
+	return /^\s*"((?:[^"]|"")*)"\s*$/.exec(text)?.[1]?.replaceAll('""', '"') ?? text;
+}
+
+/**
+ * The values as one text that `splitTypedText` reads back as the same values. One with a comma, or
+ * with a quote it would read as an opening one, goes in double quotes.
+ *
+ * @access private
+ */
+export function formatCopiedValues(values: readonly string[]): string {
+	return values
+		.map((value) =>
+			value.includes(',') || value.trimStart().startsWith('"')
+				? `"${value.replaceAll('"', '""')}"`
+				: value,
+		)
+		.join(', ');
 }
 
 /**
@@ -907,7 +958,7 @@ export function unquoteTypedText(text: string): string {
  * @access private
  */
 export function unquoteTypedQuery(text: string): string {
-	const unquoted = /^\s*"([^"]*)"?\s*$/.exec(text)?.[1] ?? '';
+	const unquoted = /^\s*"((?:[^"]|"")*)"?\s*$/.exec(text)?.[1]?.replaceAll('""', '"') ?? '';
 
 	return unquoted.trim() === '' ? text : unquoted;
 }
@@ -933,6 +984,12 @@ function scanTypedText(
 			parts.push(text.slice(start, index));
 			index += separator.length;
 			start = index;
+			continue;
+		}
+
+		// Two quotes inside a quoted part are one of its characters.
+		if (inQuotes && text.startsWith('""', index)) {
+			index += 2;
 			continue;
 		}
 

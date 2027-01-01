@@ -18,6 +18,14 @@ import { stopPress, TOOLTIP_PRESS_PROPS } from '../stop-press.js';
 export type ComboboxChipProps = {
 	value: string;
 	label: ReactNode;
+	/**
+	 * The chip the keys act on.
+	 */
+	active: boolean;
+	/**
+	 * Selected from the keyboard, to be copied, cut or removed with others.
+	 */
+	selected: boolean;
 	locked: boolean;
 	lockedTooltip: ReactNode;
 	/**
@@ -41,6 +49,8 @@ export type ComboboxChipProps = {
 export function ComboboxChip({
 	value,
 	label,
+	active,
+	selected,
 	locked,
 	lockedTooltip,
 	removable,
@@ -69,6 +79,8 @@ export function ComboboxChip({
 			>
 				<span
 					data-slot="combobox-chip"
+					data-active={active || undefined}
+					data-selected={selected || undefined}
 					data-disabled={locked || undefined}
 					className={styles['combobox__chip']}
 					{...(testId === undefined ? {} : { 'data-testid': testId })}

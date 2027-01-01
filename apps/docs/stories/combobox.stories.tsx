@@ -261,6 +261,10 @@ type TriggerRow = {
 	 * The name shown in the bordered frame the combobox sits in. No frame without it.
 	 */
 	frame?: string;
+	/**
+	 * Pressed on the trigger by `play`, for the chip states only the keyboard reaches.
+	 */
+	keys?: { key: string; shiftKey?: boolean; ctrlKey?: boolean }[];
 };
 
 /**
@@ -436,6 +440,63 @@ const TRIGGER_ROWS: TriggerRow[] = [
 			maxDisplayedPills: 1,
 			width: '140px',
 		},
+	},
+	{
+		id: 'trigger-chip-active',
+		label: 'active chip',
+		note: (
+			<>
+				<code>ArrowLeft</code> on the closed trigger makes a chip active. <code>Backspace</code>{' '}
+				removes it.
+			</>
+		),
+		props: {
+			items: DEPLOYMENTS,
+			placeholder: 'Select services...',
+			searchInputProps: { placeholder: 'Search services' },
+			multiple: true,
+			defaultValue: ['checkout', 'cart', 'billing'],
+		},
+		keys: [{ key: 'ArrowLeft' }, { key: 'ArrowLeft' }],
+	},
+	{
+		id: 'trigger-chip-selected',
+		label: 'selected chips',
+		note: (
+			<>
+				<code>Shift</code> with an arrow selects several, to copy, cut or remove together. The ring
+				is on the active one.
+			</>
+		),
+		props: {
+			items: DEPLOYMENTS,
+			placeholder: 'Select services...',
+			searchInputProps: { placeholder: 'Search services' },
+			multiple: true,
+			defaultValue: ['checkout', 'cart', 'billing'],
+		},
+		keys: [
+			{ key: 'ArrowLeft', shiftKey: true },
+			{ key: 'ArrowLeft', shiftKey: true },
+		],
+	},
+	{
+		id: 'trigger-chip-all',
+		label: 'every value selected',
+		note: (
+			<>
+				<code>Ctrl+A</code> selects every value, the ones behind <code>+N</code> included.
+			</>
+		),
+		props: {
+			items: DEPLOYMENTS,
+			placeholder: 'Select services...',
+			searchInputProps: { placeholder: 'Search services' },
+			multiple: true,
+			defaultValue: DEPLOYMENTS.map(({ value }) => value),
+			maxDisplayedPills: 2,
+		},
+		keys: [{ key: 'a', ctrlKey: true }],
 	},
 	{
 		id: 'trigger-clear',
@@ -1611,6 +1672,72 @@ export const SelectEverything: Story = {
 	render: () => <SelectEverythingView />,
 };
 
+function CopyChipsView(): ReactElement {
+	const [target, setTarget] = useState<string[]>([]);
+
+	return (
+		<div className="story-container">
+			<Combobox
+				multiple
+				aria-label="From"
+				placeholder="Select services..."
+				searchInputProps={{ placeholder: 'Search services' }}
+				testId="from"
+				defaultValue={['checkout', 'GET /cart, v2', 'billing']}
+				items={DEPLOYMENTS}
+			/>
+			<Combobox
+				multiple
+				allowCreate
+				createSeparators={[',']}
+				aria-label="To"
+				placeholder="Paste services..."
+				searchInputProps={{ placeholder: 'Type or paste services' }}
+				testId="to"
+				value={target}
+				onChange={setTarget}
+				items={DEPLOYMENTS}
+			/>
+		</div>
+	);
+}
+
+/**
+ * The chips copied from one combobox, pasted into another: a value with a comma stays one value.
+ */
+export const CopyChips: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: true },
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(document.body);
+		// A script cannot press the browser's own copy shortcut, so the event it fires is sent here.
+		const copy = new ClipboardEvent('copy', {
+			clipboardData: new DataTransfer(),
+			bubbles: true,
+			cancelable: true,
+		});
+
+		await waitForEffects();
+		canvas.getByTestId('from').dispatchEvent(copy);
+
+		await userEvent.click(canvas.getByTestId('to'));
+		const search = await page.findByTestId('to-search');
+		await waitFor(() => expect(search).toHaveFocus());
+		await userEvent.paste(copy.clipboardData?.getData('text/plain'));
+
+		const chips = canvas.getByTestId('to').querySelectorAll('[data-slot="combobox-chip"]');
+
+		await expect([...chips].map((chip) => chip.textContent)).toEqual([
+			'checkout',
+			'GET /cart, v2',
+			'billing',
+		]);
+	},
+	render: () => <CopyChipsView />,
+};
+
 /**
  * Every state the trigger can show, and every popup held open at once in one snapshot, with the
  * queries some of them need typed in.
@@ -1635,6 +1762,19 @@ export const ComboboxShowcase: Story = {
 				POPUP_CELLS.filter(({ props, query }) => query !== undefined && Boolean(props.allowCreate))
 					.length,
 			),
+		);
+
+		// The keys act without the focus, so every cell keeps its state at once.
+		for (const { id, keys } of TRIGGER_ROWS) {
+			for (const key of keys ?? []) {
+				await fireEvent.keyDown(within(document.body).getByTestId(id), key);
+			}
+		}
+
+		await waitFor(() =>
+			expect(
+				document.querySelectorAll('[data-testid^="trigger-chip-"][data-selected]'),
+			).toHaveLength(5),
 		);
 
 		const chip = document.querySelector<HTMLElement>(
