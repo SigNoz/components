@@ -29,3 +29,17 @@ export async function openCombobox(name = 'Framework'): Promise<HTMLElement> {
 
 	return listbox;
 }
+
+/**
+ * Waits for a cut chip to be measured. Until then it has no tooltip, and one that appears under a
+ * pointer already on the chip does not open.
+ */
+export async function findCutChip(testId: string): Promise<HTMLElement> {
+	const chip = await screen.findByTestId(testId);
+
+	await waitFor(() => {
+		expect(chip).toHaveAttribute('aria-describedby');
+	});
+
+	return chip;
+}

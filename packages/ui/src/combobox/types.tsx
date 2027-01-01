@@ -477,8 +477,11 @@ type ComboboxMultipleShared = {
 	defaultValue?: string[];
 	displayValue?: never;
 	/**
-	 * How many chips the trigger shows. The rest collapse into a `+N` chip whose tooltip lists
-	 * them. Every chip shows while it is not set.
+	 * How many chips the trigger shows. The rest collapse into a `+N` chip whose tooltip names
+	 * up to six of them and counts the others, or names them all on a disabled or read-only combobox,
+	 * whose popup does not open. Every chip shows while it is not set.
+	 *
+	 * @note With 1, the trigger stays one line high: the chip shrinks to fit next to its +N chip.
 	 */
 	maxDisplayedPills?: number;
 	/**
@@ -508,9 +511,6 @@ type ComboboxMultipleShared = {
 	 * `Enter` picks it only when nothing else matches. Any other query hides it, and with
 	 * `filter: false` so does every query while `searchInputProps.loading` is true. After the query is
 	 * erased, `Enter` does not turn it on or off until the user moves the highlight.
-	 *
-	 * @note Pass it from the first render. Adding or removing it later remounts the trigger, which
-	 * drops its focus.
 	 */
 	allItem?: ComboboxAllItemType;
 	/**

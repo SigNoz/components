@@ -78,7 +78,7 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 	maxDisplayedPills: {
 		control: 'number',
 		description:
-			'How many chips the trigger shows. The rest collapse into a `+N` chip whose tooltip lists them. Multiple only.',
+			'How many chips the trigger shows. The rest collapse into a `+N` chip whose tooltip names up to six of them and counts the others, or names them all when disabled or read-only. With 1, the trigger stays one line high. Multiple only.',
 		table: { category: 'Behavior', type: { summary: 'number' } },
 	},
 	checkboxPosition: {
