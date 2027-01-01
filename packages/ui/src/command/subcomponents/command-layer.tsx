@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { useOpenerLayerZIndex } from '../../lib/layer-z-index.js';
+import { PageKeysKeeper } from '../../lib/page-keys-keeper.js';
+import { useDialogEventBoundary } from '../../lib/popup-event-boundary.js';
 import styles from '../command.module.scss';
 
 /**
@@ -14,11 +16,17 @@ import styles from '../command.module.scss';
  * @access private
  */
 export function CommandLayer({ children }: { children: ReactNode }): ReactNode {
+	const eventBoundary = useDialogEventBoundary();
 	const layerStyle = useOpenerLayerZIndex('var(--command-z-index, 50)');
 
 	return (
-		<div data-slot="command-layer" className={styles['command__layer']} style={layerStyle}>
-			{children}
+		<div
+			{...eventBoundary}
+			data-slot="command-layer"
+			className={styles['command__layer']}
+			style={layerStyle}
+		>
+			<PageKeysKeeper keeps="all">{children}</PageKeysKeeper>
 		</div>
 	);
 }

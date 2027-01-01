@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { useOpenerLayerZIndex } from '../../lib/layer-z-index.js';
+import { PageKeysKeeper, type PageKeysKeptType } from '../../lib/page-keys-keeper.js';
+import { useDialogEventBoundary } from '../../lib/popup-event-boundary.js';
 
 /**
  * The one stacking layer of a dialog, shared by `Dialog`, `AlertDialog` and `Drawer`. The backdrop
@@ -20,17 +22,20 @@ export function DialogLayer({
 	className,
 	slot,
 	zIndex,
+	keepsPageKeys = 'all',
 }: {
 	children: ReactNode;
 	className: string;
 	slot: string;
 	zIndex: string;
+	keepsPageKeys?: PageKeysKeptType;
 }): ReactNode {
+	const eventBoundary = useDialogEventBoundary();
 	const layerStyle = useOpenerLayerZIndex(zIndex);
 
 	return (
-		<div data-slot={slot} className={className} style={layerStyle}>
-			{children}
+		<div {...eventBoundary} data-slot={slot} className={className} style={layerStyle}>
+			<PageKeysKeeper keeps={keepsPageKeys}>{children}</PageKeysKeeper>
 		</div>
 	);
 }

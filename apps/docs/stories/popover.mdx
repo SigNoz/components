@@ -1,4 +1,4 @@
-import { Meta, Controls, Primary } from '@storybook/addon-docs/blocks';
+import { Canvas, Meta, Controls, Primary } from '@storybook/addon-docs/blocks';
 import * as PopoverStories from './popover.stories';
 import * as PopoverComponentsStories from './popover-components.stories';
 
@@ -161,6 +161,17 @@ leaves, the content scrolls.
 `anchor` points the popup at something that is not the trigger, such as the input row of a
 typeahead, for a popover that still has a trigger. A handle's `showAt` target wins over it while
 the handle is showing. `initialFocus={false}` leaves the caret where it was.
+
+## Inside a clickable row
+
+A press, a key, a drag or a swipe that starts inside the popup does not reach the React handlers of the
+element around the trigger, such as `onClick`, `onPointerDown`, `onContextMenu`, `onKeyDown`,
+`onDragStart` or `onTouchMove`. A capture handler, such as `onClickCapture`, still gets it. To handle
+one, put the handler on an element in the popup, or use `onOpenChange` to know that it opened
+or closed. A press on the trigger does reach that element: in a row that opens on click, ignore presses
+that start on a control.
+
+<Canvas of={PopoverStories.RowWithPopover} />
 
 ## Inside a dialog
 

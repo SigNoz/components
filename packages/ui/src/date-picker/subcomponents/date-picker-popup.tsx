@@ -6,6 +6,7 @@ import { Calendar } from '../../calendar/calendar.js';
 import { Combobox } from '../../combobox/combobox.js';
 import { ForceOpenReset } from '../../lib/force-open.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
+import { usePopupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { partTestId } from '../../lib/utils.js';
 import { DatePickerText } from '../constants.js';
 import styles from '../date-picker.module.scss';
@@ -80,6 +81,7 @@ export function DatePickerPopup({
 	onTimezoneChange,
 	onApply,
 }: DatePickerPopupProps): ReactNode {
+	const eventBoundary = usePopupEventBoundary();
 	const popupContainer = usePopupContainer();
 	// A `minDate` after `maxDate` disables every day. The arrows then stay on the first limit,
 	// since react-day-picker cannot navigate an end month before its start month.
@@ -87,7 +89,10 @@ export function DatePickerPopup({
 		minDay !== undefined && maxDay !== undefined && maxDay < minDay ? minDay : maxDay;
 
 	return (
-		<BasePopover.Portal container={container === undefined ? popupContainer : container}>
+		<BasePopover.Portal
+			{...eventBoundary}
+			container={container === undefined ? popupContainer : container}
+		>
 			<DatePickerPositioner trigger={trigger}>
 				<BasePopover.Popup
 					ref={popupRef}

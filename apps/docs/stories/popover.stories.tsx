@@ -4,14 +4,22 @@ import {
 	ButtonColor,
 	ButtonVariant,
 	Dialog,
+	Dropdown,
 	Input,
 	Popover,
 	Typography,
 	usePopoverHandle,
 } from '@signozhq/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
-import { expect, fireEvent, waitFor, within } from 'storybook/test';
+import {
+	type MouseEvent,
+	type ReactElement,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+} from 'react';
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { allModes } from '../.storybook/modes.js';
 import styles from './popover.stories.module.css';
 import { waitForEffects } from './shared/play.js';
@@ -754,6 +762,96 @@ export const RowHoverCard: Story = {
 		fireEvent.pointerOver(canvas.getByTestId('span-c3'));
 		await waitFor(() => expect(popup('popover-span-card')).toHaveTextContent('payments.charge'));
 		expect(document.querySelectorAll('[data-testid="popover-span-card-popup"]')).toHaveLength(1);
+	},
+};
+
+const SERVICE_ROWS = [
+	{ name: 'checkout', owners: ['Alex Example', 'Sam Example'] },
+	{ name: 'billing', owners: ['Kim Example'] },
+];
+
+/**
+ * A row that opens on a click and holds a popover and a menu. A press inside either popup stays
+ * there. A press on their triggers is a press in the row, so the row skips the ones on a button.
+ */
+export const RowWithPopover: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: true },
+	},
+	render: function RowWithPopoverStory() {
+		const [opened, setOpened] = useState(0);
+
+		const openRow = (event: MouseEvent<HTMLDivElement>): void => {
+			if (event.target instanceof Element && event.target.closest('button') !== null) {
+				return;
+			}
+			setOpened((count) => count + 1);
+		};
+
+		return (
+			<div className={styles.roomBelow}>
+				<Hint>
+					Press a row to open it. Press a name in Owners or an item in Actions: the row stays shut.
+				</Hint>
+				<div className={styles.rows}>
+					{SERVICE_ROWS.map(({ name, owners }) => (
+						<div key={name} role="presentation" className={styles.spanRow} onClick={openRow}>
+							{name}
+							<div className={styles.inlineRow}>
+								<Popover
+									nativeButton
+									side="bottom"
+									align="start"
+									testId={`popover-owners-${name}`}
+									aria-label={`Owners of ${name}`}
+									trigger={<Button {...TRIGGER}>Owners</Button>}
+								>
+									<ul className={styles.list}>
+										{owners.map((owner) => (
+											<li key={owner} className={styles.row}>
+												{owner}
+											</li>
+										))}
+									</ul>
+								</Popover>
+								<Dropdown
+									nativeButton
+									side="bottom"
+									align="end"
+									testId={`dropdown-actions-${name}`}
+									items={[
+										{ type: 'item', value: 'rename', label: 'Rename' },
+										{ type: 'item', value: 'archive', label: 'Archive' },
+									]}
+								>
+									<Button {...TRIGGER}>Actions</Button>
+								</Dropdown>
+							</div>
+						</div>
+					))}
+				</div>
+				<Result>{`Rows opened: ${opened}`}</Result>
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await waitForEffects();
+		await userEvent.click(canvas.getByTestId('popover-owners-checkout'));
+		const owners = await waitFor(() => popup('popover-owners-checkout'));
+		await userEvent.click(within(owners).getByText('Alex Example'));
+		await userEvent.keyboard('{Escape}');
+		await waitFor(() => expect(owners).not.toBeInTheDocument());
+
+		await userEvent.click(canvas.getByTestId('dropdown-actions-checkout'));
+		const item = await within(document.body).findByRole('menuitem', { name: 'Rename' });
+		await userEvent.click(item);
+		await waitFor(() => expect(item).not.toBeInTheDocument());
+		expect(canvas.getByText('Rows opened: 0')).toBeInTheDocument();
+
+		await userEvent.click(canvas.getByText('checkout'));
+		expect(canvas.getByText('Rows opened: 1')).toBeInTheDocument();
 	},
 };
 

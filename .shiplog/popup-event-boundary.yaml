@@ -1,0 +1,23 @@
+change_type: breaking
+component: popover
+note: "A press, a key, a drag or a swipe inside a popup no longer reaches the React handlers of the element around its trigger, so a click in a menu no longer opens the row that holds it."
+subtext: "This covers `Popover`, `Dropdown` and its submenus, `Select`, `Combobox`, `DatePicker`, `ColorPicker`, `Tooltip`, `Dialog`, `AlertDialog`, `Drawer` and `Command`, also when another component opens them, such as the menu of a `Breadcrumb`."
+prs: []
+breaking_steps: |
+  Look for an element around one of these components with a handler that expects events from inside the popup. These handlers no longer get them:
+  - `onClick`, `onAuxClick`, `onDoubleClick` and `onContextMenu`
+  - `onPointerDown`, `onPointerMove`, `onPointerUp` and `onPointerCancel`
+  - `onMouseDown` and `onMouseUp`
+  - `onTouchStart`, `onTouchMove`, `onTouchEnd` and `onTouchCancel`
+  - `onKeyDown` and `onKeyUp`
+  - `onDragStart`, `onDrag` and `onDragEnd`
+
+  Events on the trigger still reach them, and so do hover, focus, blur and a drop on the popup. A capture handler, such as `onClickCapture`, still gets the events from inside the popup.
+
+  To handle an event of the popup, move the handler inside it: on an element in the content, or on the `onClick` of a `Dropdown` or `Command` item.
+  Before: `<div onClick={track}><Popover {...popoverProps}>{content}</Popover></div>`
+  After: `<Popover {...popoverProps}><div onClick={track}>{content}</div></Popover>`
+
+  To know that the popup opened or closed, use `onOpenChange` on `Popover`, `Dropdown` and `Command`, `onClose` on `Dialog` and `Drawer`, or `onCancel` and `onConfirm` on `AlertDialog`. To know what the user picked, use `onChange` on `Select`, `Combobox`, `DatePicker` and `ColorPicker`.
+
+  A listener on `document` gets the same events as before. Inside a modal, that still leaves out the `keydown` of the arrow keys, `Home` and `End`. A modal is a `Dialog`, an `AlertDialog`, a `Command` or a `task` `Drawer`, with the popups opened from it.

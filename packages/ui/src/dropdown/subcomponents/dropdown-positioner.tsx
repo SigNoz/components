@@ -1,6 +1,7 @@
 import { Menu } from '@base-ui/react/menu';
 import type { ReactNode } from 'react';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
+import { usePopupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { DROPDOWN_SIDE_OFFSET } from '../constants.js';
 import styles from '../dropdown.module.scss';
 
@@ -23,10 +24,12 @@ export function DropdownPositioner({
 	align: Menu.Positioner.Props['align'];
 	children: ReactNode;
 }): ReactNode {
+	const eventBoundary = usePopupEventBoundary();
 	const layerStyle = useLayerZIndex(trigger, 'var(--dropdown-z-index, 50)');
 
 	return (
 		<Menu.Positioner
+			{...eventBoundary}
 			side={side}
 			align={align}
 			sideOffset={DROPDOWN_SIDE_OFFSET}

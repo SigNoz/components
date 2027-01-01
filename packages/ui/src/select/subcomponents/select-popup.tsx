@@ -3,6 +3,7 @@ import type { CSSProperties, FocusEvent, ReactNode, MutableRefObject } from 'rea
 import { toCssLength } from '../../lib/css-length.js';
 import { useLayerZIndex } from '../../lib/layer-z-index.js';
 import { usePopupContainer } from '../../lib/popup-container.js';
+import { usePopupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { useScrollEdges } from '../../lib/use-scroll-edges.js';
 import { partTestId } from '../../lib/utils.js';
 import { Spinner } from '../../spinner/spinner.js';
@@ -52,6 +53,7 @@ export function SelectPopup({
 	multiple,
 	testId,
 }: SelectPopupProps): ReactNode {
+	const eventBoundary = usePopupEventBoundary();
 	const popupContainer = usePopupContainer();
 	const { ref: listRef, edges, measure } = useScrollEdges<HTMLDivElement>();
 
@@ -65,7 +67,10 @@ export function SelectPopup({
 	} as CSSProperties;
 
 	return (
-		<BaseSelect.Portal container={container === undefined ? popupContainer : container}>
+		<BaseSelect.Portal
+			{...eventBoundary}
+			container={container === undefined ? popupContainer : container}
+		>
 			<SelectPositioner trigger={trigger}>
 				<BaseSelect.Popup
 					ref={popupRef}
@@ -122,10 +127,12 @@ function SelectPositioner({
 	trigger: Element | null;
 	children: ReactNode;
 }): ReactNode {
+	const eventBoundary = usePopupEventBoundary();
 	const layerStyle = useLayerZIndex(trigger, 'var(--select-z-index, 50)');
 
 	return (
 		<BaseSelect.Positioner
+			{...eventBoundary}
 			side="bottom"
 			align="start"
 			sideOffset={SELECT_SIDE_OFFSET}

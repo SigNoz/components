@@ -13,6 +13,7 @@ import { toCssLength } from '../lib/css-length.js';
 import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { usePopupContainer } from '../lib/popup-container.js';
+import { usePopupEventBoundary } from '../lib/popup-event-boundary.js';
 import {
 	dismissedTowards,
 	isEventInsideAnchor,
@@ -62,6 +63,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 		},
 		ref,
 	) {
+		const eventBoundary = usePopupEventBoundary();
 		const popupContainer = usePopupContainer();
 		// Inside a dialog the popup goes into its panel, where the focus trap lets the keyboard in.
 		const portalContainer = container === undefined ? popupContainer : container;
@@ -189,7 +191,7 @@ const PopoverImpl = forwardRef<HTMLButtonElement, PopoverProps<unknown> & Reject
 									{trigger}
 								</PopoverTrigger>
 							)}
-							<PopoverPrimitive.Portal container={portalContainer}>
+							<PopoverPrimitive.Portal {...eventBoundary} container={portalContainer}>
 								<PopoverPositioner
 									trigger={activeTrigger ?? triggerElement}
 									side={side}

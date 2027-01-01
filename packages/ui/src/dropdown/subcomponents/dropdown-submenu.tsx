@@ -1,6 +1,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { ChevronRight } from '@signozhq/icons';
 import { type ReactNode, useEffect, useState } from 'react';
+import { usePopupEventBoundary } from '../../lib/popup-event-boundary.js';
 import { useDropdownContext } from '../dropdown-context.js';
 import styles from '../dropdown.module.scss';
 import type { DropdownSubmenuItemType } from '../types.js';
@@ -32,6 +33,7 @@ export type DropdownSubmenuProps = {
  */
 export function DropdownSubmenu({ item, side, children }: DropdownSubmenuProps): ReactNode {
 	const { label, value, testId, disabled, disabledTooltip, loading, loadingTooltip } = item;
+	const eventBoundary = usePopupEventBoundary();
 	const { container, popupStyle } = useDropdownContext();
 	const [row, labelRef] = useDropdownRow({
 		label,
@@ -86,7 +88,7 @@ export function DropdownSubmenu({ item, side, children }: DropdownSubmenuProps):
 					/>
 				</Menu.SubmenuTrigger>
 			</DropdownRowTooltip>
-			<Menu.Portal container={container}>
+			<Menu.Portal {...eventBoundary} container={container}>
 				<DropdownPositioner trigger={trigger} side="inline-end" align="start">
 					<Menu.Popup
 						data-slot="dropdown-popup"
