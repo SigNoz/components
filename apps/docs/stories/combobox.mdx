@@ -286,6 +286,35 @@ stays off and the trigger shows chips.
 Pass `allItem` from the first render. Adding or removing it later remounts the trigger, which drops
 its focus.
 
+## Selecting one row alone
+
+With `allowOnly`, `Alt` and a press on a row selects that row and unselects the others, in a multiple
+combobox. A line under the list says so.
+
+```tsx
+<Combobox
+	multiple
+	allowOnly
+	allItem={{ value: '__all__', label: 'All services' }}
+	aria-label="Service"
+	placeholder="Select services"
+	searchInputProps={{ placeholder: 'Search services' }}
+	items={serviceItems}
+	value={services}
+	onChange={setServices}
+/>
+```
+
+The same press on the only selected row turns the `allItem` row on. Without `allItem` it leaves the
+selection as it is. A selected `removeDisabled` row stays selected. On the "all" row, a hint and the
+create row, `Alt` changes nothing.
+
+Like any pick, the press clears the query. The row stays highlighted.
+
+A custom value this press unselects stays in the list, unticked, until the popup closes, and so does a
+value the next answer of a server leaves out. The rows keep their place, and pressing it, or typing it
+in any case, brings it back. Unticking it, removing its chip or clearing the field takes its row away.
+
 ## Clearing
 
 `allowClear` shows a clear button over the chevron while the pointer is over a combobox that has a
@@ -527,6 +556,7 @@ field spread onto `ComboboxField`.
 - The arrow keys move the highlight and wrap. The first match is highlighted while typing, so
   `Enter` picks it.
 - A single combobox closes on a pick. A multiple one stays open and clears the query.
+- With `allowOnly`, `Alt+Enter` selects the highlighted row and nothing else.
 - `Escape` closes the popup and gives the focus back to the trigger. Inside a `Dialog`, it closes
   only the popup.
 
@@ -647,6 +677,7 @@ import { ForceOpenProvider } from '@signozhq/ui/testing';
 | load error         | `` `${testId}-load-error` ``           |
 | retry button       | `` `${testId}-load-error-retry` ``     |
 | incomplete line    | `` `${testId}-incomplete` ``           |
+| `allowOnly` line   | `` `${testId}-shortcut-hint` ``        |
 | footer action      | `` `${testId}-footer-action` ``        |
 
 `rowTestId` is the row's own `testId` or the generated one. A row, a group, `allItem` or the footer

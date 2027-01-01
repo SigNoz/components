@@ -33,6 +33,7 @@ import { ComboboxLoadError } from './combobox-load-error.js';
 import { ComboboxLoadingStatus } from './combobox-loading-status.js';
 import { ComboboxRows } from './combobox-rows.js';
 import { ComboboxSearch } from './combobox-search.js';
+import { ComboboxShortcutHint } from './combobox-shortcut-hint.js';
 import { type ComboboxVirtualScroller, ComboboxVirtualRows } from './combobox-virtual-rows.js';
 
 /**
@@ -49,6 +50,7 @@ export type ComboboxPopupProps = {
 	contentMaxHeight: ComboboxProps['contentMaxHeight'];
 	searchInputProps: ComboboxSearchInputProps;
 	onSearchInput: (text: string) => void;
+	onSearchKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
 	entries: readonly ComboboxEntry[];
 	hasItems: boolean;
 	optionCount: number;
@@ -71,12 +73,20 @@ export type ComboboxPopupProps = {
 	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
 	allItem: ComboboxAllItemType | undefined;
+	allowOnly: boolean;
+	/**
+	 * Whether the list has a row `allowOnly` can select alone.
+	 */
+	hasOnlyRow: boolean;
+	onLockedOnlyPress: (value: string) => void;
+	rowToHighlight: string | null;
+	onRowHighlighted: () => void;
 	testId: string | undefined;
 };
 
 /**
- * The portalled popup: the search row, the scrolling rows, and under them the load error and the
- * footer action.
+ * The portalled popup: the search row, the scrolling rows, and under them the load error, the
+ * `allowOnly` hint and the footer action.
  *
  * @access private
  */
@@ -91,6 +101,7 @@ export function ComboboxPopup({
 	contentMaxHeight,
 	searchInputProps,
 	onSearchInput,
+	onSearchKeyDown,
 	entries,
 	hasItems,
 	optionCount,
@@ -110,6 +121,11 @@ export function ComboboxPopup({
 	checkboxAtStart,
 	createLabel,
 	allItem,
+	allowOnly,
+	hasOnlyRow,
+	onLockedOnlyPress,
+	rowToHighlight,
+	onRowHighlighted,
 	testId,
 }: ComboboxPopupProps): ReactNode {
 	const popupContainer = usePopupContainer();
@@ -150,6 +166,11 @@ export function ComboboxPopup({
 	const isRetryingEmpty = isSearching && settledFailedEmpty && !hasItems && isListEmpty;
 	const showLoading = loading || isRetryingEmpty;
 	const showIncomplete = hasRenderableContent(incompleteContent) && !loading && !isListEmpty;
+	const shortcutHintId = useId();
+	const showShortcutHint = allowOnly && hasOnlyRow && !loading;
+	const describedBy = [showIncomplete && incompleteId, showShortcutHint && shortcutHintId]
+		.filter(Boolean)
+		.join(' ');
 
 	// `useScrollEdges` observes the children the viewport had when it mounted. This line can come
 	// later, and the fade would miss the overflow it adds, then and as its content changes.
@@ -216,6 +237,9 @@ export function ComboboxPopup({
 		checkboxAtStart,
 		createLabel,
 		allItem,
+		onLockedOnlyPress: allowOnly ? onLockedOnlyPress : undefined,
+		rowToHighlight,
+		onRowHighlighted,
 	};
 
 	return (
@@ -235,7 +259,9 @@ export function ComboboxPopup({
 					<ComboboxSearch
 						searchInputProps={searchInputProps}
 						onInput={onSearchInput}
-						describedBy={showIncomplete ? incompleteId : undefined}
+						onKeyDown={allowOnly ? onSearchKeyDown : undefined}
+						keyShortcuts={allowOnly ? 'Alt+Enter' : undefined}
+						describedBy={describedBy === '' ? undefined : describedBy}
 						comboboxTestId={testId}
 						inputRef={searchInputRef}
 					/>
@@ -298,6 +324,7 @@ export function ComboboxPopup({
 							}}
 						/>
 					)}
+					{showShortcutHint && <ComboboxShortcutHint id={shortcutHintId} comboboxTestId={testId} />}
 					{footerAction !== undefined && (
 						<ComboboxFooterAction
 							action={footerAction}

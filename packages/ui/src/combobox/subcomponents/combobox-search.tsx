@@ -1,6 +1,6 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { Search } from '@signozhq/icons';
-import { type MutableRefObject, type ReactNode, useId } from 'react';
+import { type KeyboardEvent, type MutableRefObject, type ReactNode, useId } from 'react';
 import { useFieldContext } from '../../lib/field-context.js';
 import { partTestId } from '../../lib/utils.js';
 import { Spinner } from '../../spinner/spinner.js';
@@ -17,17 +17,21 @@ import type { ComboboxSearchInputProps } from '../types.js';
 export function ComboboxSearch({
 	searchInputProps,
 	onInput,
+	onKeyDown,
+	keyShortcuts,
+	describedBy,
 	comboboxTestId,
 	inputRef,
-	describedBy,
 }: {
 	searchInputProps: ComboboxSearchInputProps;
 	/**
 	 * Called with the text of the field on every input event, during an IME composition too.
 	 */
 	onInput: (text: string) => void;
-	inputRef: MutableRefObject<HTMLInputElement | null>;
+	onKeyDown: ((event: KeyboardEvent<HTMLInputElement>) => void) | undefined;
+	keyShortcuts: string | undefined;
 	describedBy: string | undefined;
+	inputRef: MutableRefObject<HTMLInputElement | null>;
 	comboboxTestId: string | undefined;
 }): ReactNode {
 	const { placeholder, prefix, suffix, loading = false } = searchInputProps;
@@ -50,8 +54,10 @@ export function ComboboxSearch({
 				data-slot="combobox-search-input"
 				placeholder={placeholder}
 				aria-label={placeholder}
-				onInput={(event) => onInput(event.currentTarget.value)}
 				aria-describedby={describedBy}
+				aria-keyshortcuts={keyShortcuts}
+				onInput={(event) => onInput(event.currentTarget.value)}
+				onKeyDown={onKeyDown}
 				// Inside a `Field`, Base UI names every input of the combobox with the field's label. The
 				// label names the trigger, and this row is a search: pointing `aria-labelledby` at itself
 				// gives the name back to `aria-label`.

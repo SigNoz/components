@@ -19,6 +19,7 @@ import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { fieldGroupTriggerAria, useFieldContext } from '../lib/field-context.js';
 import { useControlBlur } from '../lib/use-control-blur.js';
+import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import { useLabelFor } from '../lib/use-label-for.js';
 import { toReportedValue, useSelectionValue } from '../lib/use-selection-value.js';
 import type { RejectedProps } from '../lib/utils.js';
@@ -37,6 +38,7 @@ import {
 	buildComboboxEntries,
 	type ComboboxBaseValue,
 	flattenComboboxOptions,
+	hasOnlyRow,
 	hasRowWithBothAffixes,
 	indexComboboxOptions,
 	isAllSelected,
@@ -47,9 +49,13 @@ import {
 	readAllSelection,
 	replaceAll,
 	resolveAllPress,
+	resolveOnlyPress,
 	splitTypedText,
+	toggledValue,
 	unquoteTypedQuery,
 } from './utils.js';
+
+const NO_VALUES: readonly string[] = [];
 
 type ComboboxChangeDetails = BaseCombobox.Root.ChangeEventDetails;
 
@@ -67,6 +73,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			maxDisplayedPills,
 			checkboxPosition = 'end',
 			allItem: allItemProp,
+			allowOnly: allowOnlyProp = false,
 			placeholder,
 			variant = 'default',
 			allowClear = false,
@@ -108,6 +115,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const allLabelText = toSearchText(allItem?.label);
 		const allDisplayValue = allItem?.displayValue;
 		const allNames = allItemNames(allLabelText, allDisplayValue);
+		const allowOnly = multiple && allowOnlyProp;
 
 		const addsOnLeave = allowCreate !== false && createOnBlur;
 		const splitsTyped =
@@ -189,11 +197,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
 		const isAllOn = isAllSelected(selectedValues, allValue);
+		// The values an "only" press found that `items` has no row for, or a server may leave out of its
+		// next answer, until the popup closes. Without them the rows it unselects would go, and the row
+		// under the pointer would move.
+		const [keptValues, setKeptValues] = useState(NO_VALUES);
 		// The closed field shows `value` again when it did not take the picks, so its rows stay known too.
 		const options = useKnownOptions(
 			itemOptions,
 			selectedValues,
-			[...selection.selectedValues, ...awaitedValues],
+			[...keptValues, ...selection.selectedValues, ...awaitedValues],
 			!filter,
 			isAllOn,
 		);
@@ -212,6 +224,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					query: rowQuery,
 					filter,
 					selectedValues,
+					keptValues,
 					allowCreate: allowCreate !== false,
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
 					lock: singleLock,
@@ -225,6 +238,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				rowQuery,
 				filter,
 				selectedValues,
+				keptValues,
 				allowCreate,
 				singleLock,
 				allValue,
@@ -237,6 +251,22 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			() => (virtualized ? flatOptions.map((option) => option.value) : undefined),
 			[virtualized, flatOptions],
 		);
+
+		// The row an "only" press on a query picked, until the whole list is back and it is highlighted.
+		// Base UI would go to the first selected row, which can be a locked one above it.
+		const [rowToHighlight, setRowToHighlight] = useState<string | null>(null);
+
+		useIsomorphicLayoutEffect(() => {
+			if (!virtualized || rowToHighlight === null) {
+				return;
+			}
+
+			const index = flatOptions.findIndex((option) => option.value === rowToHighlight);
+
+			if (index !== -1) {
+				scrollerRef.current?.scrollToOption(index, 'auto');
+			}
+		}, [virtualized, rowToHighlight, flatOptions]);
 
 		const isEmptyByMistake =
 			items.length === 0 &&
@@ -280,6 +310,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		function changeQuery(next: string, eventDetails?: ComboboxChangeDetails): void {
 			typedTextRef.current = next;
 			setQuery(next);
+			setRowToHighlight(null);
 
 			if (next === '') {
 				hintTextRef.current = '';
@@ -302,7 +333,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		function addTyped(texts: readonly string[]): void {
 			if (multiple) {
 				const startValues = isAllOn ? [] : selectedValues;
-				const nextValues = addTypedValues(startValues, texts, items, options, allValue, allNames);
+				const nextValues = addTypedValues(
+					startValues,
+					texts,
+					items,
+					options,
+					keptValues,
+					allValue,
+					allNames,
+				);
 
 				if (allValue !== undefined && nextValues.includes(allValue)) {
 					if (!isAllOn) {
@@ -382,6 +421,36 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			typedTextRef.current = text;
 		}
 
+		// Like any pick, it takes the query with it, also when `pressed` is selected alone already: the
+		// text left behind would be added by `createOnBlur`.
+		function pressOnly(pressed: string): void {
+			const only = resolveOnlyPress(pressed, selectedValues, { allValue, locked, options });
+
+			if (only !== undefined) {
+				// The press clears the query, so a server answers again, with other rows.
+				const held = selectedValues.filter(
+					(entry) => entry !== allValue && (!filter || !itemOptions.has(entry)),
+				);
+
+				setKeptValues([...new Set([...keptValues, ...held])]);
+				commit(only);
+			}
+
+			if (query !== '') {
+				changeQuery('');
+				setRowToHighlight(pressed);
+			}
+
+			ignoresEnterRef.current = false;
+		}
+
+		// A custom value the user removes takes its row with it, unlike one an "only" press unselects.
+		function dropKeptValues(nextValues: readonly string[]): void {
+			setKeptValues(
+				keptValues.filter((entry) => !selectedValues.includes(entry) || nextValues.includes(entry)),
+			);
+		}
+
 		function handleValueChange(next: unknown, eventDetails: ComboboxChangeDetails): void {
 			// Base UI clears the value on `Escape` over a closed combobox. Clearing is `allowClear`'s
 			// job, through the clear button and `Delete`. It also picks a row from a letter typed on a
@@ -457,6 +526,21 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					? [next]
 					: [];
 
+			const { event, reason } = eventDetails;
+
+			const pressed = toggledValue(nextValues, selectedValues);
+
+			if (allowOnly && reason === 'item-press' && 'altKey' in event && event.altKey) {
+				if (pressed !== undefined && pressed !== allValue) {
+					// Cancelled, Base UI neither clears the query nor moves the highlight on its own.
+					eventDetails.cancel();
+					pressOnly(pressed);
+					return;
+				}
+			}
+
+			dropKeptValues(nextValues);
+
 			if (allValue !== undefined && (isAllOn || nextValues.includes(allValue))) {
 				commit(
 					resolveAllPress(nextValues, selectedValues, { allValue, isWholeList: filter, options }),
@@ -493,6 +577,37 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 
 			commit(nextValues);
+		}
+
+		// Base UI ignores a key held with `Alt`.
+		function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+			const isAltEnter =
+				event.key === 'Enter' &&
+				event.altKey &&
+				!event.ctrlKey &&
+				!event.metaKey &&
+				!event.shiftKey;
+
+			if (!isAltEnter || event.nativeEvent.isComposing) {
+				return;
+			}
+
+			event.preventDefault();
+			event.stopPropagation();
+
+			const row = popupRef.current?.querySelector<HTMLElement>(
+				'[data-slot="combobox-item"][data-highlighted]',
+			);
+			// `handleValueChange` refuses the same presses for a key, and takes the click below for a pointer.
+			const isIgnored =
+				ignoresEnterRef.current || (hasErasedQueryRef.current && row?.dataset.kind === 'all');
+
+			// Held down, it would go back and forth between the row and the "all" row.
+			if (!event.repeat && !isIgnored) {
+				row?.dispatchEvent(
+					new MouseEvent('click', { bubbles: true, cancelable: true, altKey: true }),
+				);
+			}
 		}
 
 		// Every close the user causes ends here. `beforeClose` runs once the change is reported.
@@ -536,6 +651,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			trackOpenChange(nextOpen, eventDetails.reason);
 
 			if (nextOpen) {
+				setKeptValues(NO_VALUES);
+				setRowToHighlight(null);
 				setOpenState(true);
 			} else {
 				// A single pick closes the popup with the query still in the search row.
@@ -547,6 +664,13 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 
 			ignoresEnterRef.current = false;
 			hasErasedQueryRef.current = false;
+		}
+
+		function handleChipRemove(removed: string): void {
+			const nextValues = selectedValues.filter((entry) => entry !== removed);
+
+			dropKeptValues(nextValues);
+			commit(nextValues);
 		}
 
 		function handleTriggerKeyDown(event: KeyboardEvent<HTMLElement>): void {
@@ -598,6 +722,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						// after a pick, and it does not know about the text a hint wrote since.
 						if (!isOpen) {
 							changeQuery('');
+							setKeptValues(NO_VALUES);
 						}
 					}}
 					inputValue={query}
@@ -608,6 +733,10 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					autoHighlight
 					modal={false}
 					onItemHighlighted={(_, eventDetails) => {
+						if (eventDetails.reason !== 'none') {
+							setRowToHighlight(null);
+						}
+
 						// `none` is Base UI moving the highlight on its own, as after a query change.
 						if (eventDetails.reason !== 'none' && eventDetails.index >= 0) {
 							ignoresEnterRef.current = false;
@@ -678,7 +807,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 							readOnlyTooltip={readOnlyTooltip}
 							loading={loading}
 							testId={testId}
-							onRemove={(removed) => commit(selectedValues.filter((entry) => entry !== removed))}
+							onRemove={handleChipRemove}
 							onKeyDown={handleTriggerKeyDown}
 						/>
 						{showClear && (
@@ -703,6 +832,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						contentMaxHeight={contentMaxHeight}
 						searchInputProps={searchInputProps}
 						onSearchInput={handleSearchInput}
+						onSearchKeyDown={handleSearchKeyDown}
 						entries={entries}
 						hasItems={itemOptions.size > 0}
 						optionCount={flatOptions.length}
@@ -722,6 +852,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 						checkboxAtStart={checkboxAtStart}
 						createLabel={typeof allowCreate === 'function' ? allowCreate : undefined}
 						allItem={allItem}
+						allowOnly={allowOnly}
+						hasOnlyRow={hasOnlyRow(flatOptions)}
+						// A locked row is disabled, so its press never reaches `handleValueChange`.
+						onLockedOnlyPress={pressOnly}
+						rowToHighlight={rowToHighlight}
+						onRowHighlighted={() => setRowToHighlight(null)}
 						testId={testId}
 					/>
 				</BaseCombobox.Root>
@@ -776,6 +912,11 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * query that matches the row's label or `displayValue` moves it under the other matches, and any
  * other query hides it.
  *
+ * `allowOnly` lets `Alt` and a press on a row select that row alone, and says so in a line under the
+ * list. With `allItem`, the same press on the only selected row turns the "all" row on. On the "all"
+ * row, a hint and the create row `Alt` changes nothing. The press clears the query, and the row stays
+ * highlighted.
+ *
  * `onAfterChange` runs once when a change ends: as the popup closes over a selection that differs
  * from the one it opened with, or right after `onChange` while the popup is closed. With it, a
  * `value` updated only there is enough: the open combobox shows the picks until it closes. It gets
@@ -810,7 +951,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * keys move the highlight and wrap, and the first match is highlighted while typing, so `Enter`
  * picks it. A single combobox closes on a pick. A multiple one stays open and clears the query.
  * `Esc` closes and returns the focus to the trigger. With `allowClear`, `Delete` and `Backspace`
- * on the trigger clear the value.
+ * on the trigger clear the value. With `allowOnly`, `Alt+Enter` selects the highlighted row alone.
  *
  * ### Disabled, read-only, invalid and loading
  *
@@ -871,7 +1012,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `` `${testId}-group-${value}` ``, a custom value `` `${testId}-custom-${value}` ``, a chip
  * `` `${testId}-chip-${value}` `` and its button `` `${testId}-chip-${value}-remove` ``. The single
  * parts are `` `${testId}-all` ``, `-create`, `-chip-overflow`, `-clear`, `-search`, `-loading`,
- * `-empty`, `-load-error`, `-load-error-retry`, `-incomplete` and `-footer-action`. A row's own `testId` wins. Otherwise use the data attributes, never the hashed
+ * `-empty`, `-load-error`, `-load-error-retry`, `-incomplete`, `-shortcut-hint` and
+ * `-footer-action`. A row's own `testId` wins. Otherwise use the data attributes, never the hashed
  * class names.
  *
  * | root attribute | value |
@@ -903,6 +1045,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * | `combobox-loading-status` | while `searchInputProps.loading` is true, for screen readers only |
  * | `combobox-incomplete` | after the last row, with `incompleteContent` |
  * | `combobox-load-error`, `combobox-load-error-message` | with `loadError`, `data-list-empty` when there are no rows |
+ * | `combobox-shortcut-hint` | with `allowOnly`, while the list has a row to select |
  * | `combobox-footer`, `combobox-footer-action`, `combobox-footer-action-prefix`, `combobox-footer-action-label` | with `footerAction`, the prefix only when given |
  *
  * @example

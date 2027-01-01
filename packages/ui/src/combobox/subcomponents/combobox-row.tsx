@@ -1,6 +1,6 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { Check, Plus } from '@signozhq/icons';
-import { type ReactNode, useMemo } from 'react';
+import { type MouseEvent, type ReactNode, useMemo, useRef } from 'react';
 import { useIsLabelTruncated } from '../../lib/useIsLabelTruncated.js';
 import { hasRenderableContent, partTestId } from '../../lib/utils.js';
 import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
@@ -13,6 +13,7 @@ import { COMBOBOX_EMPTY_LABEL } from '../constants.js';
 import styles from '../combobox.module.scss';
 import type { ComboboxAllItemType } from '../types.js';
 import type { ComboboxOptionEntry } from '../utils.js';
+import { ComboboxRowHighlight } from './combobox-row-highlight.js';
 
 /**
  * @access private
@@ -28,6 +29,15 @@ export type ComboboxRowProps = {
 	checkboxAtStart: boolean;
 	createLabel: ((query: string) => ReactNode) | undefined;
 	allItem: ComboboxAllItemType | undefined;
+	/**
+	 * Called for an `Alt` press on a selected row that cannot be removed, with `allowOnly`.
+	 */
+	onLockedOnlyPress: ((value: string) => void) | undefined;
+	/**
+	 * The `value` of the row that takes the highlight as soon as it is in the list.
+	 */
+	rowToHighlight: string | null;
+	onRowHighlighted: () => void;
 	/**
 	 * The row's position among the rows the user can pick. Only the virtual list passes it: Base UI
 	 * reads the index off the DOM otherwise.
@@ -113,14 +123,15 @@ function describeRow(
 				selectable: false,
 			};
 		case 'remembered':
-			// Always selected, so only what removing it needs can lock it.
 			return {
 				label: entry.item.label,
 				prefix: entry.item.prefix,
 				suffix: entry.item.suffix,
 				testId: entry.item.testId ?? partTestId(comboboxTestId, `item-${entry.item.value}`),
-				disabled: entry.item.removeDisabled === true,
-				disabledTooltip: entry.item.removeDisabledTooltip,
+				disabled: (entry.selected ? entry.item.removeDisabled : entry.item.disabled) === true,
+				disabledTooltip: entry.selected
+					? entry.item.removeDisabledTooltip
+					: entry.item.disabledTooltip,
 				selectable: true,
 			};
 		case 'custom':
@@ -149,10 +160,18 @@ export function ComboboxRow({
 	checkboxAtStart,
 	createLabel,
 	allItem,
+	onLockedOnlyPress,
+	rowToHighlight,
+	onRowHighlighted,
 	index,
 	setSize,
 }: ComboboxRowProps): ReactNode {
+	const rowRef = useRef<HTMLDivElement>(null);
 	const row = describeRow(entry, comboboxTestId, createLabel, allItem);
+	const isLocked =
+		(entry.kind === 'remembered' || entry.kind === 'item') &&
+		entry.selected &&
+		entry.item.removeDisabled === true;
 	const isLabelEmpty = !hasRenderableContent(row.label);
 	const label = isLabelEmpty ? COMBOBOX_EMPTY_LABEL : row.label;
 	const [isLabelTruncated, labelRef] = useIsLabelTruncated(true);
@@ -210,6 +229,7 @@ export function ComboboxRow({
 
 	return (
 		<BaseCombobox.Item
+			ref={rowRef}
 			value={entry.value}
 			index={index}
 			disabled={row.disabled}
@@ -223,13 +243,31 @@ export function ComboboxRow({
 			// render a hidden input for each.
 			{...(entry.kind === 'item' &&
 				entry.coveredByAll && { 'aria-selected': true, 'data-selected': '' })}
+			// Base UI drops the `onClick` of a disabled row, but not the capture one.
+			{...(isLocked &&
+				onLockedOnlyPress !== undefined && {
+					onClickCapture: (event: MouseEvent<HTMLElement>) => {
+						if (event.altKey) {
+							onLockedOnlyPress(entry.value);
+						}
+					},
+				})}
 			// The anchor sits inside the row, never around it: around it, the id of the tooltip trigger
 			// replaces the one Base UI gives the row, and the `aria-activedescendant` of the search input
 			// points at nothing.
 			render={(props) => (
-				<TooltipAnchor content={tooltipContent} contentProps={{ side: 'left' }}>
-					<div {...props} />
-				</TooltipAnchor>
+				<>
+					<TooltipAnchor content={tooltipContent} contentProps={{ side: 'left' }}>
+						<div {...props} />
+					</TooltipAnchor>
+					{entry.value === rowToHighlight && (
+						<ComboboxRowHighlight
+							rowRef={rowRef}
+							onMouseMove={props.onMouseMove}
+							onHighlighted={onRowHighlighted}
+						/>
+					)}
+				</>
 			)}
 			{...(row.testId === undefined ? {} : { 'data-testid': row.testId })}
 		>

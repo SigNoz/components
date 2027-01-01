@@ -36,7 +36,8 @@ const CREATE_MARKER: ComboboxMarker = Object.freeze({ marker: 'create' });
  * A row the user can pick, in the order the list renders it. `lockedBy` is the selected row of a
  * single combobox that cannot be removed, which leaves no room to pick this one. A `remembered`
  * row is a selected value whose row a server-side query left out of `items`: it shows the row it
- * had, so the value keeps its label and its lock, and the keyboard can still reach it.
+ * had, so the value keeps its label and its lock, and the keyboard can still reach it. It is not
+ * `selected` once an `allowOnly` press dropped the value.
  *
  * @access private
  */
@@ -70,7 +71,13 @@ export type ComboboxOptionEntry =
 			query: string;
 			lockedBy: ComboboxOptionItemType | undefined;
 	  }
-	| { kind: 'remembered'; key: string; value: string; item: ComboboxOptionItemType }
+	| {
+			kind: 'remembered';
+			key: string;
+			value: string;
+			item: ComboboxOptionItemType;
+			selected: boolean;
+	  }
 	| { kind: 'custom'; key: string; value: string };
 
 /**
@@ -377,12 +384,86 @@ function isAllItemText(
 	);
 }
 
+/**
+ * The value a press toggled. `next` is `current` with it added or removed, as Base UI reports it.
+ *
+ * @access private
+ */
+export function toggledValue(
+	next: readonly string[],
+	current: readonly string[],
+): string | undefined {
+	return (
+		next.find((value) => !current.includes(value)) ?? current.find((value) => !next.includes(value))
+	);
+}
+
+/**
+ * The selection after `allowOnly` picks `pressed` alone: that value and every locked one. When that
+ * is the selection already, the "all" row, or `undefined` without one.
+ *
+ * @access private
+ */
+export function resolveOnlyPress(
+	pressed: string,
+	current: readonly string[],
+	{
+		allValue,
+		locked,
+		options,
+	}: {
+		allValue: string | undefined;
+		locked: readonly string[];
+		options: ReadonlyMap<string, ComboboxOptionItemType>;
+	},
+): string[] | undefined {
+	const next = isAllSelected(current, allValue)
+		? replaceAll([pressed], options)
+		: keepLockedValues(current, [pressed], locked);
+
+	if (next.length !== current.length || next.some((value) => !current.includes(value))) {
+		return next;
+	}
+
+	return allValue === undefined ? undefined : [allValue];
+}
+
+/**
+ * Whether the list has a row an `allowOnly` press can select alone: one that holds a value and that
+ * the user can pick or already has.
+ *
+ * @access private
+ */
+export function hasOnlyRow(options: readonly ComboboxOptionEntry[]): boolean {
+	return options.some((entry) => {
+		switch (entry.kind) {
+			case 'custom':
+				return true;
+			case 'remembered':
+				return entry.selected || entry.item.disabled !== true;
+			case 'item':
+				// Under the "all" row a row is drawn ticked without having been picked, unless it is locked.
+				return (
+					entry.item.disabled !== true ||
+					(entry.selected && (!entry.coveredByAll || entry.item.removeDisabled === true))
+				);
+			default:
+				return false;
+		}
+	});
+}
+
 type BuildEntriesOptions = {
 	items: readonly ComboboxItemType[];
 	options: ReadonlyMap<string, ComboboxOptionItemType>;
 	query: string;
 	filter: boolean;
 	selectedValues: readonly string[];
+	/**
+	 * The values an `allowOnly` press found. They stay listed when `items` has no row for them,
+	 * selected or not, so the press moves no row.
+	 */
+	keptValues: readonly string[];
 	allowCreate: boolean;
 	customGroupLabel: ReactNode;
 	/**
@@ -524,8 +605,8 @@ function isHintText(items: readonly ComboboxItemType[], text: string): boolean {
 
 /**
  * The rows the list renders for this query, in order: the "all" row, the create row, the selected
- * values `items` does not have (the rows a server-side query left out, then custom values), then
- * `items` filtered. A query that matches the "all" row moves it to the end, and any other hides it.
+ * values and the `keptValues` that `items` does not have (the rows a server-side query left out,
+ * then custom values), then `items` filtered. A query that matches the "all" row moves it to the end, and any other hides it.
  *
  * @access private
  */
@@ -535,6 +616,7 @@ export function buildComboboxEntries({
 	query,
 	filter,
 	selectedValues,
+	keptValues,
 	allowCreate,
 	customGroupLabel,
 	lock,
@@ -550,12 +632,14 @@ export function buildComboboxEntries({
 
 	const isAllOn = isAllSelected(selectedValues, allValue);
 	const pickedValues = isAllOn ? [] : selectedValues;
+	const picked = new Set(pickedValues);
+	const unlistedValues = [...new Set([...keptValues, ...pickedValues])];
 	const rows = cleanupSeparators(
 		toEntries(
 			items,
 			matches,
 			shouldShowHints(items, query),
-			new Set(pickedValues),
+			picked,
 			// A list a server filters can hold a part of the rows, so "every row but one" cannot be told.
 			isAllOn && filter,
 			lock,
@@ -572,7 +656,7 @@ export function buildComboboxEntries({
 	if (
 		allowCreate &&
 		trimmed !== '' &&
-		!isKnownValue(items, pickedValues, trimmed, allValue, allNames)
+		!isKnownValue(items, unlistedValues, trimmed, allValue, allNames)
 	) {
 		lead.push({
 			kind: 'create',
@@ -583,17 +667,25 @@ export function buildComboboxEntries({
 		});
 	}
 
-	for (const value of pickedValues) {
+	for (const value of unlistedValues) {
 		const item = options.get(value);
+		const selected = picked.has(value);
 
-		if (item !== undefined && !inItems.has(value) && matches(item)) {
-			lead.push({ kind: 'remembered', key: `remembered:${value}`, value, item });
+		if (
+			item !== undefined &&
+			!inItems.has(value) &&
+			matches(item) &&
+			// A server filters `items`, not this row. Unticked over the answer, `Enter` would tick it.
+			(selected || rowSearchText(item).includes(normalizedQuery))
+		) {
+			lead.push({ kind: 'remembered', key: `remembered:${value}`, value, item, selected });
 		}
 	}
 
-	const custom = pickedValues.filter(
+	const custom = unlistedValues.filter(
 		(value) =>
-			!options.has(value) && (normalized === '' || normalizeSearchText(value).includes(normalized)),
+			!options.has(value) &&
+			normalizeSearchText(value).includes(picked.has(value) ? normalized : normalizedQuery),
 	);
 
 	if (custom.length > 0) {
@@ -633,7 +725,7 @@ export function buildComboboxEntries({
 	}
 
 	// An empty answer of a server says nothing about the rows it did not send.
-	const hasRows = !filter || isAllOn || inItems.size > 0 || pickedValues.length > 0;
+	const hasRows = !filter || isAllOn || inItems.size > 0 || unlistedValues.length > 0;
 	// A server filters `items`, not this row, so the match does not depend on `filter`.
 	const isMatch = allNames.some((name) => normalizeSearchText(name).includes(normalizedQuery));
 
@@ -801,8 +893,9 @@ export function splitTypedText(
 
 /**
  * The selected values plus each typed text the user could have added from the list: the value of
- * the row it names, the "all" row included, or the text itself when the create row would have
- * offered it. Every other text is dropped, and so is the bare text of a hint.
+ * the row it names, the "all" row and the custom ones in `keptValues` included, or the text itself
+ * when the create row would have offered it. Every other text is dropped, and so is the bare text of
+ * a hint.
  *
  * @access private
  */
@@ -811,6 +904,7 @@ export function addTypedValues(
 	texts: readonly string[],
 	items: readonly ComboboxItemType[],
 	options: ReadonlyMap<string, ComboboxOptionItemType>,
+	keptValues: readonly string[],
 	allValue: string | undefined,
 	allNames: readonly string[],
 ): string[] {
@@ -839,11 +933,12 @@ export function addTypedValues(
 			}
 		} else if (allValue !== undefined && isAllItemText(trimmed, allValue, allNames)) {
 			next.push(allValue);
-		} else if (
-			!isKnownValue(items, next, trimmed, allValue, allNames) &&
-			!isHintText(items, trimmed)
-		) {
-			next.push(trimmed);
+		} else if (!isKnownValue(items, next, trimmed, allValue, allNames)) {
+			const kept = keptValues.find((value) => value.toLowerCase() === wanted);
+
+			if (kept !== undefined || !isHintText(items, trimmed)) {
+				next.push(kept ?? trimmed);
+			}
 		}
 	}
 
@@ -869,7 +964,7 @@ export function replaceWithTypedValue(
 		return current;
 	}
 
-	const typed = addTypedValues([], [text], items, options, undefined, []);
+	const typed = addTypedValues([], [text], items, options, [], undefined, []);
 
 	return typed.length === 0 ? current : typed;
 }

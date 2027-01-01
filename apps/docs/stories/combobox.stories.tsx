@@ -839,6 +839,51 @@ const POPUP_CELLS: PopupCell[] = [
 		query: 'se',
 	},
 	{
+		id: 'popup-allow-only',
+		title: 'allowOnly',
+		note: (
+			<>
+				<code>allowOnly</code> lets <code>Alt</code> and a press on a row, or <code>Alt+Enter</code>
+				, select that row and nothing else. A line under the list says so.
+			</>
+		),
+		props: {
+			...ALL_ITEM_PROPS,
+			allowOnly: true,
+			defaultValue: FILTER_SERVICES.map(({ value }) => value),
+		},
+	},
+	{
+		id: 'popup-allow-only-footer',
+		title: 'allowOnly, footer action',
+		note: 'The line sits between the list and the footer action.',
+		props: {
+			...ALL_ITEM_PROPS,
+			allowOnly: true,
+			defaultValue: ['billing'],
+			footerAction: { label: 'Add a service', prefix: <Plus />, onClick: fn() },
+		},
+	},
+	{
+		id: 'popup-lines-under-list',
+		title: 'Load error, allowOnly and footer action',
+		note: (
+			<>
+				The incomplete line scrolls with the rows. Under them come the load error, the{' '}
+				<code>allowOnly</code> line and the footer action.
+			</>
+		),
+		props: {
+			...ALL_ITEM_PROPS,
+			allowOnly: true,
+			checkboxPosition: 'start',
+			defaultValue: ['billing'],
+			loadError: { message: 'Could not load the services.', onRetry: fn() },
+			incompleteContent: 'More services exist. Search for them.',
+			footerAction: { label: 'Add a service', prefix: <Plus />, onClick: fn() },
+		},
+	},
+	{
 		id: 'popup-search-metadata',
 		title: 'searchMetadata',
 		note: (

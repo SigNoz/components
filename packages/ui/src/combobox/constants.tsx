@@ -56,6 +56,13 @@ export const COMBOBOX_LOADING_ANNOUNCEMENT = 'Loading results';
 export const COMBOBOX_LOADING_ANNOUNCEMENT_DELAY = 1000;
 
 /**
+ * What follows the `Alt` key in the line under the list, with `allowOnly`.
+ *
+ * @access private
+ */
+export const COMBOBOX_ONLY_HINT = '+ click to select only one';
+
+/**
  * The virtual list estimates every row with it, then measures.
  *
  * @access private

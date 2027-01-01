@@ -864,6 +864,45 @@
   white-space: var(--combobox-visually-hidden-white-space, nowrap);
 }
 
+.combobox__shortcut-hint {
+  // `Kbd` hides itself on a small screen. The line hides whole instead, and the description the
+  // search input reads from it keeps the key.
+  --kbd-small-screen-display: inline-flex;
+
+  flex-shrink: var(--combobox-shortcut-hint-flex-shrink, 0);
+  padding: var(--combobox-shortcut-hint-padding, var(--spacing-3) var(--spacing-6));
+
+  border-block-start-width: var(--combobox-shortcut-hint-border-width, 1px);
+  border-block-start-style: var(--combobox-shortcut-hint-border-style, solid);
+  border-block-start-color: var(
+    --combobox-shortcut-hint-border-color,
+    var(--combobox-internal-footer-border)
+  );
+
+  color: var(--combobox-shortcut-hint-color, var(--combobox-internal-group-label));
+  cursor: var(--combobox-shortcut-hint-cursor, default);
+
+  font-family: var(--combobox-shortcut-hint-font-family, var(--paragraph-small-400-font-family));
+  font-size: var(--combobox-shortcut-hint-font-size, var(--paragraph-small-400-font-size));
+  font-weight: var(--combobox-shortcut-hint-font-weight, var(--paragraph-small-400-font-weight));
+  line-height: var(--combobox-shortcut-hint-line-height, var(--paragraph-small-400-line-height));
+  letter-spacing: var(
+    --combobox-shortcut-hint-letter-spacing,
+    var(--paragraph-small-400-letter-spacing)
+  );
+  text-transform: var(
+    --combobox-shortcut-hint-text-transform,
+    var(--paragraph-small-400-text-transform)
+  );
+}
+
+// The condition under which `Kbd` hides a key: there is no keyboard to press it on.
+@media (max-width: 639.98px), (hover: none) and (pointer: coarse) {
+  .combobox__shortcut-hint {
+    display: var(--combobox-shortcut-hint-small-screen-display, none);
+  }
+}
+
 .combobox__footer {
   display: var(--combobox-footer-display, flex);
   flex-direction: var(--combobox-footer-flex-direction, column);

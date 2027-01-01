@@ -98,6 +98,16 @@ export const comboboxArgTypes: Meta<typeof Combobox>['argTypes'] = {
 			'Adds a row above the list that selects everything, as a value of its own. Holds `value`, `label`, `displayValue` and `testId`. While it is on, `value` holds only `allItem.value`. Multiple only.',
 		table: { category: 'Behavior', type: { summary: 'ComboboxAllItemType' } },
 	},
+	allowOnly: {
+		control: 'boolean',
+		description:
+			'Lets `Alt` with a press on a row, or `Alt+Enter` on the highlighted one, select that row and nothing else. On the only selected row it turns `allItem` on. A line under the list says so. Multiple only.',
+		table: {
+			category: 'Behavior',
+			type: { summary: 'boolean' },
+			defaultValue: { summary: 'false' },
+		},
+	},
 	allowClear: {
 		control: 'boolean',
 		description:
