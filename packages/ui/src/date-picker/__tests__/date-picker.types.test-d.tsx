@@ -11,6 +11,7 @@ import {
 	type DateAdapter,
 	type DatePickerChangeDetailsType,
 	type DatePickerProps,
+	type DatePickerTimeType,
 	type DatePickerTimezoneType,
 } from '../index.js';
 
@@ -21,6 +22,7 @@ declare const maybeDisabled: boolean | undefined;
 declare const maybeReadOnly: boolean | undefined;
 declare const maybeNullDate: Date | null;
 declare const isNullable: boolean;
+declare const maybeShowTime: boolean | undefined;
 
 class Instant {
 	constructor(readonly epoch: number) {}
@@ -600,6 +602,64 @@ describe('showTimezone', () => {
 	test('accepts showTime on its own on a date picker that supports zones', () => {
 		assertType(<InstantPicker placeholder="Select date" showTime />);
 		assertType(<InstantPicker placeholder="Select date" />);
+	});
+});
+
+describe('defaultTime', () => {
+	const nineThirty: DatePickerTimeType = { hours: 9, minutes: 30, seconds: 0 };
+
+	test('takes now or a time of day, with showTime', () => {
+		assertType(<DatePicker placeholder="Select date" showTime defaultTime="now" />);
+		assertType(<DatePicker placeholder="Select date" showTime defaultTime={nineThirty} />);
+		assertType(<DatePicker placeholder="Select date" showTime={maybeShowTime} defaultTime="now" />);
+		assertType(<EpochPicker placeholder="Select date" showTime defaultTime="now" />);
+		assertType(<InstantPicker placeholder="Select date" showTime defaultTime="now" />);
+		assertType(
+			<InstantPicker
+				placeholder="Select date"
+				showTime
+				showTimezone={{ options: ZONES }}
+				defaultTime={nineThirty}
+			/>,
+		);
+	});
+
+	test('needs showTime', () => {
+		assertType(
+			// @ts-expect-error - there is no time row to start
+			<DatePicker placeholder="Select date" defaultTime="now" />,
+		);
+		assertType(
+			// @ts-expect-error - `showTime={false}` draws no time row
+			<DatePicker placeholder="Select date" showTime={false} defaultTime={nineThirty} />,
+		);
+		assertType(
+			// @ts-expect-error - a made date picker needs `showTime` too
+			<EpochPicker placeholder="Select date" defaultTime="now" />,
+		);
+		assertType(
+			// @ts-expect-error - and so does one that supports zones
+			<InstantPicker placeholder="Select date" defaultTime="now" />,
+		);
+	});
+
+	test('rejects a time that is not now or all three parts', () => {
+		assertType(
+			<DatePicker
+				placeholder="Select date"
+				showTime
+				// @ts-expect-error - `seconds` is required
+				defaultTime={{ hours: 9, minutes: 30 }}
+			/>,
+		);
+		assertType(
+			<DatePicker
+				placeholder="Select date"
+				showTime
+				// @ts-expect-error - a time is not written as text
+				defaultTime="09:30"
+			/>,
+		);
 	});
 });
 

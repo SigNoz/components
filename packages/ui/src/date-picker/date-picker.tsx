@@ -18,7 +18,7 @@ import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.j
 import { useLabelFor } from '../lib/use-label-for.js';
 import { joinIdRefs, partTestId, type RejectedProps } from '../lib/utils.js';
 import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provider.js';
-import { DatePickerText } from './constants.js';
+import { DATE_PICKER_DEFAULT_TIME, DatePickerText } from './constants.js';
 import styles from './date-picker.module.scss';
 import { DatePickerHiddenInput } from './subcomponents/date-picker-hidden-input.js';
 import { DatePickerPopup } from './subcomponents/date-picker-popup.js';
@@ -34,6 +34,7 @@ import {
 	compareDays,
 	formatDefaultValue,
 	formatFormValue,
+	readDefaultTime,
 	readNow,
 	nativeDateAdapter,
 	readTime,
@@ -55,6 +56,7 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 			onBlur,
 			placeholder,
 			showTime = false,
+			defaultTime = DATE_PICKER_DEFAULT_TIME,
 			showTimezone,
 			formatValue,
 			minDate,
@@ -110,8 +112,10 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 		const isInert = disabled || readOnly;
 		const forcedOpen = useForceOpen();
 		const [openState, setOpenState] = useState(false);
-		// Read again on each open, so a page left open past midnight marks the right day as today.
-		const [now, setNow] = useState(() => new Date());
+		// Read again on each open, so a page left open for hours marks the right day as today. The
+		// starting time is held with it: a `defaultTime` that changes with a render of the parent does
+		// not move the time under the user.
+		const [opening, setOpening] = useState(() => ({ now: new Date(), defaultTime }));
 		const open = (forcedOpen || openState) && !isInert;
 		// What the popup edits with `showTime` until `Apply`. `null` while nothing was edited, so the
 		// popup shows the committed value.
@@ -132,7 +136,7 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 
 		const draft: DatePickerDraftType = editedDraft ?? {
 			day: wallValue === undefined ? undefined : startOfDay(wallValue),
-			time: readTime(wallValue),
+			time: wallValue === undefined ? undefined : readTime(wallValue),
 			timezone: committedTimezone,
 		};
 		// The zone the popup draws in: the one of the draft, which the time zone field moves.
@@ -145,7 +149,11 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 		};
 		const minDay = readDay(minDate);
 		const maxDay = readDay(maxDate);
-		const today = readDay(adapter.fromDate(now, undefined)) ?? startOfDay(now);
+		const nowWallClock =
+			readWallClock(adapter, adapter.fromDate(opening.now, undefined), popupTimezone) ??
+			opening.now;
+		const today = startOfDay(nowWallClock);
+		const time = draft.time ?? readDefaultTime(opening.defaultTime, nowWallClock);
 
 		const isUnavailable = (day: Date): boolean => {
 			if (minDay !== undefined && compareDays(day, minDay) < 0) {
@@ -160,6 +168,11 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 		};
 
 		const startDay = clampDay(draft.day ?? today, minDay, maxDay);
+
+		function openPopup(): void {
+			setOpening({ now: readNow(), defaultTime });
+			setOpenState(true);
+		}
 
 		function close(): void {
 			// Back on the trigger before the popup unmounts. Otherwise the focused day is removed with
@@ -189,8 +202,7 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 			trackOpenChange(nextOpen, eventDetails.reason);
 
 			if (nextOpen) {
-				setNow(readNow());
-				setOpenState(true);
+				openPopup();
 			} else {
 				close();
 			}
@@ -224,7 +236,7 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 				setUncontrolledTimezone(popupTimezone);
 			}
 
-			commit(adapter.fromDate(withTime(draft.day, draft.time), popupTimezone), popupTimezone);
+			commit(adapter.fromDate(withTime(draft.day, time), popupTimezone), popupTimezone);
 			close();
 		}
 
@@ -243,8 +255,7 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 
 			if (event.key === 'ArrowDown' && !open) {
 				event.preventDefault();
-				setNow(readNow());
-				setOpenState(true);
+				openPopup();
 				return;
 			}
 
@@ -395,13 +406,13 @@ const DatePickerImpl = forwardRef<HTMLButtonElement, DatePickerImplProps & Rejec
 						minDay={minDay}
 						maxDay={maxDay}
 						isUnavailable={isUnavailable}
-						time={draft.time}
+						time={time}
 						timezoneOptions={showTimezone?.options}
 						timezone={draft.timezone}
 						canApply={canApply}
 						testId={testId}
 						onPick={handlePick}
-						onTimeChange={(time) => setEditedDraft({ ...draft, time })}
+						onTimeChange={(nextTime) => setEditedDraft({ ...draft, time: nextTime })}
 						onTimezoneChange={(timezone) => setEditedDraft({ ...draft, timezone })}
 						onApply={handleApply}
 					/>
@@ -514,7 +525,8 @@ export function createDatePicker<TDate>(
  *
  * The date picker does no time zone math: the adapter does. The selected zone decides what shows:
  * the text in the trigger, the selected day, the time row, today, and the days the limits
- * disable. Changing the zone keeps the wall clock of the draft.
+ * disable. Changing the zone keeps the wall clock of the draft, except that the time of
+ * `defaultTime="now"` follows the zone until the user edits it.
  *
  * ### Disabled and read-only
  *

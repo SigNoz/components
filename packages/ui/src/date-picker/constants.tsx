@@ -46,6 +46,17 @@ export const DATE_PICKER_TIME_MAX = {
 } as const;
 
 /**
+ * The time an empty field starts with when the call site sets no `defaultTime`.
+ *
+ * @access private
+ */
+export const DATE_PICKER_DEFAULT_TIME = {
+	hours: 0,
+	minutes: 0,
+	seconds: 0,
+} as const;
+
+/**
  * The gap between the trigger and the popup, in pixels. The same as Select and Combobox.
  *
  * @access private
