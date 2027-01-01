@@ -362,6 +362,35 @@ interface ComboboxSingleNullableProps extends ComboboxSingleShared, ComboboxNull
 	 * Called with the new value. `null` when the value is cleared.
 	 */
 	onChange?: (value: string | null) => void;
+	/**
+	 * Called once when a change ends, with the new value: when the popup closes over a selection that
+	 * differs from the one it opened with, and right after `onChange` for a change made while the
+	 * popup is closed (the clear button, `Delete`, or a letter typed on the trigger).
+	 *
+	 * @note For work that should not run on every pick, such as a request.
+	 *
+	 * @note It gets the selection as the popup closes: a `value` you made of an earlier pick is
+	 * reported as you passed it. A pick that closes the popup, or text `createOnBlur` adds on close,
+	 * is reported as `onChange` got it, before a `value` made of it renders.
+	 *
+	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
+	 * what the user picked, and `value` again once it closes. A `value` updated some time after the
+	 * call shows the old selection until it arrives, and replaces what the user picked if they opened
+	 * the popup again in between.
+	 *
+	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
+	 * reported on close like one, unless it is the selection the popup opened with. A `value` equal to
+	 * an earlier pick of the same opening is taken for a late answer to it, and the newer picks stay.
+	 *
+	 * @note `onChange` cannot refuse a pick: a `value` equal to the old one reads as no answer yet, so
+	 * the pick is shown until the popup closes, and reported. Set `disabled` on the rows that cannot
+	 * be picked, or apply the rule here too.
+	 *
+	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
+	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
+	 * the combobox unmounts.
+	 */
+	onAfterChange?: (value: string | null) => void;
 }
 
 interface ComboboxSingleProps extends ComboboxSingleShared, ComboboxNullableOff {
@@ -379,6 +408,35 @@ interface ComboboxSingleProps extends ComboboxSingleShared, ComboboxNullableOff 
 	 * Called with the new value. `undefined` when the value is cleared.
 	 */
 	onChange?: (value: string | undefined) => void;
+	/**
+	 * Called once when a change ends, with the new value: when the popup closes over a selection that
+	 * differs from the one it opened with, and right after `onChange` for a change made while the
+	 * popup is closed (the clear button, `Delete`, or a letter typed on the trigger).
+	 *
+	 * @note For work that should not run on every pick, such as a request.
+	 *
+	 * @note It gets the selection as the popup closes: a `value` you made of an earlier pick is
+	 * reported as you passed it. A pick that closes the popup, or text `createOnBlur` adds on close,
+	 * is reported as `onChange` got it, before a `value` made of it renders.
+	 *
+	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
+	 * what the user picked, and `value` again once it closes. A `value` updated some time after the
+	 * call shows the old selection until it arrives, and replaces what the user picked if they opened
+	 * the popup again in between.
+	 *
+	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
+	 * reported on close like one, unless it is the selection the popup opened with. A `value` equal to
+	 * an earlier pick of the same opening is taken for a late answer to it, and the newer picks stay.
+	 *
+	 * @note `onChange` cannot refuse a pick: a `value` equal to the old one reads as no answer yet, so
+	 * the pick is shown until the popup closes, and reported. Set `disabled` on the rows that cannot
+	 * be picked, or apply the rule here too.
+	 *
+	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
+	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
+	 * the combobox unmounts.
+	 */
+	onAfterChange?: (value: string | undefined) => void;
 }
 
 type ComboboxMultipleShared = {
@@ -417,6 +475,36 @@ interface ComboboxMultipleNullableProps extends ComboboxMultipleShared, Combobox
 	 * Called with the new values. `[]` when every value is removed, never `null`.
 	 */
 	onChange?: (value: string[]) => void;
+	/**
+	 * Called once when a change ends, with the new value: when the popup closes over a selection that
+	 * differs from the one it opened with, and right after `onChange` for a change made while the
+	 * popup is closed (a chip's remove button, the clear button, or `Delete`).
+	 *
+	 * @note For work that should not run on every tick, such as a request.
+	 *
+	 * @note It gets the selection as the popup closes: a `value` you made of an earlier pick is
+	 * reported as you passed it. A pick that closes the popup, or text `createOnBlur` adds on close,
+	 * is reported as `onChange` got it, before a `value` made of it renders.
+	 *
+	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
+	 * what the user picked, and `value` again once it closes. A `value` updated some time after the
+	 * call shows the old selection until it arrives, and replaces what the user picked if they opened
+	 * the popup again in between.
+	 *
+	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
+	 * reported on close like one, unless it is the selection the popup opened with. A `value` equal to
+	 * an earlier pick of the same opening is taken for a late answer to it, and the newer picks stay.
+	 *
+	 * @note `onChange` cannot refuse a pick: a `value` equal to the old one reads as no answer yet, so
+	 * the pick is shown until the popup closes, and reported. For a limit, set `disabled` on the rows
+	 * past it, and for at least one value, `removeDisabled` on the last one. Apply the rule here too:
+	 * some changes pass both locks, such as the clear button or a value typed with `allowCreate`.
+	 *
+	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
+	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
+	 * the combobox unmounts.
+	 */
+	onAfterChange?: (value: string[]) => void;
 }
 
 interface ComboboxMultipleProps extends ComboboxMultipleShared, ComboboxNullableOff {
@@ -432,6 +520,36 @@ interface ComboboxMultipleProps extends ComboboxMultipleShared, ComboboxNullable
 	 * Called with the new values. `[]` when every value is removed.
 	 */
 	onChange?: (value: string[]) => void;
+	/**
+	 * Called once when a change ends, with the new value: when the popup closes over a selection that
+	 * differs from the one it opened with, and right after `onChange` for a change made while the
+	 * popup is closed (a chip's remove button, the clear button, or `Delete`).
+	 *
+	 * @note For work that should not run on every tick, such as a request.
+	 *
+	 * @note It gets the selection as the popup closes: a `value` you made of an earlier pick is
+	 * reported as you passed it. A pick that closes the popup, or text `createOnBlur` adds on close,
+	 * is reported as `onChange` got it, before a `value` made of it renders.
+	 *
+	 * @note With it, `value` may be updated here only. While the popup is open the combobox shows
+	 * what the user picked, and `value` again once it closes. A `value` updated some time after the
+	 * call shows the old selection until it arrives, and replaces what the user picked if they opened
+	 * the popup again in between.
+	 *
+	 * @note A new `value` that arrives while the popup is open replaces the picks. After a pick it is
+	 * reported on close like one, unless it is the selection the popup opened with. A `value` equal to
+	 * an earlier pick of the same opening is taken for a late answer to it, and the newer picks stay.
+	 *
+	 * @note `onChange` cannot refuse a pick: a `value` equal to the old one reads as no answer yet, so
+	 * the pick is shown until the popup closes, and reported. For a limit, set `disabled` on the rows
+	 * past it, and for at least one value, `removeDisabled` on the last one. Apply the rule here too:
+	 * some changes pass both locks, such as the clear button or a value typed with `allowCreate`.
+	 *
+	 * @note When `disabled` or `readOnly` turns on and closes the popup, it is called only for a change
+	 * `value` already holds, as with `disabled={isFetching}`. Other picks are dropped. Not called when
+	 * the combobox unmounts.
+	 */
+	onAfterChange?: (value: string[]) => void;
 }
 
 interface ADisabledComboboxMustSayWhy {

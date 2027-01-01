@@ -136,6 +136,66 @@ const [tags, setTags] = useState<string[]>([]);
 />;
 ```
 
+Use `onAfterChange` for work that should run once, when the user is done, such as a request. It runs
+when the popup closes over a selection that differs from the one it opened with, and gets that
+selection in the shape `onChange` has. A chip removed, or a value cleared, while the popup is closed
+is reported right away.
+
+```tsx
+const [applied, setApplied] = useState<string[]>([]);
+
+<Combobox
+	multiple
+	aria-label="Created by"
+	placeholder="Created by"
+	searchInputProps={{ placeholder: 'Search people' }}
+	items={people}
+	value={applied}
+	onAfterChange={setApplied}
+/>;
+```
+
+With it, `value` may be updated there only: the open combobox shows what the user picked, and `value`
+again once it closes. `Escape` closes the popup and keeps the picks.
+
+A new `value` that arrives while the popup is open replaces the picks, and once the user has picked
+something it is reported on close too. Update `value` in the call itself when you can. One that waits
+for a server shows the old selection until it arrives, and replaces what the user picked if they
+opened the popup again in between.
+
+One new `value` does not replace them: when it equals an earlier pick of the same opening, it is taken
+for a late answer to that pick, and the newer picks stay. If the user unticks the only value and then
+ticks another, a `value` cleared from outside is ignored, and the newer pick is reported on close.
+
+When `onChange` changes a pick before it becomes `value`, such as to lower case, `onAfterChange` gets
+the changed one. A pick that closes the popup, or text `createOnBlur` adds on close, is reported as
+`onChange` got it, because the new `value` renders after the close. Apply the same change in both.
+
+`onChange` cannot refuse a pick, though. A `value` equal to the old one looks the same as no answer
+yet, so the pick stays on screen until the popup closes, and `onAfterChange` gets it. To hold a limit,
+or keep at least one value, lock the rows from `value`, and update `value` in `onChange`. The user then
+cannot make the pick, and reads why:
+
+```tsx
+const MAX = 3;
+
+items={services.map((name) => ({
+	type: 'item',
+	value: name,
+	label: name,
+	disabled: value.length >= MAX && !value.includes(name),
+	disabledTooltip: `Pick up to ${MAX}`,
+	removeDisabled: value.length === 1 && value.includes(name),
+	removeDisabledTooltip: 'Keep at least one',
+}))}
+```
+
+Some changes pass both locks, such as the clear button or a value typed with `allowCreate`, so apply
+the rule to what `onAfterChange` gets as well.
+
+When `disabled` or `readOnly` turns on and closes the popup, a change `value` already holds is still
+reported, and other picks are dropped.
+
 A multiple combobox shows a chip per value. `maxDisplayedPills` folds the rest into a `+N` chip,
 whose tooltip lists them. Chips that do not fit wrap, and the trigger grows to hold them. The
 chevron stays on the first row.

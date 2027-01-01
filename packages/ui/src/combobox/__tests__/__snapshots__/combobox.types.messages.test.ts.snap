@@ -41,6 +41,25 @@ exports[`Combobox type error messages > prints a message that names the constrai
       Type '{ placeholder: string; searchInputProps: { placeholder: string; }; multiple: true; items: ComboboxItemType[]; value: null; }' is not assignable to type 'ComboboxMultipleProps'.
         Types of property 'value' are incompatible.
           Type 'null' is not assignable to type 'string[] | undefined'.",
+  "onAfterChange > rejects the shape of another mode > a multiple combobox reports an array": "TS2322: Type '{ placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; multiple: true; onAfterChange: (value: string | undefined) => string | undefined; }' is not assignable to type 'IntrinsicAttributes & (ComboboxProps & Record<never, never> & RefAttributes<HTMLElement>)'.
+    Types of property 'onAfterChange' are incompatible.
+      Type '(value: string | undefined) => string | undefined' is not assignable to type '((value: string[]) => void) | ((value: string[]) => void) | undefined'.
+        Type '(value: string | undefined) => string | undefined' is not assignable to type '(value: string[]) => void'.
+          Types of parameters 'value' and 'value' are incompatible.
+            Type 'string[]' is not assignable to type 'string'.",
+  "onAfterChange > rejects the shape of another mode > a nullable combobox reports \`null\` once cleared": "TS2322: Type '{ placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; nullable: true; onAfterChange: (value: string | undefined) => string | undefined; }' is not assignable to type 'IntrinsicAttributes & (ComboboxProps & Record<never, never> & RefAttributes<HTMLElement>)'.
+    Types of property 'onAfterChange' are incompatible.
+      Type '(value: string | undefined) => string | undefined' is not assignable to type '((value: string[]) => void) | ((value: string | null) => void) | undefined'.
+        Type '(value: string | undefined) => string | undefined' is not assignable to type '(value: string[]) => void'.
+          Types of parameters 'value' and 'value' are incompatible.
+            Type 'string[]' is not assignable to type 'string'.",
+  "onAfterChange > rejects the shape of another mode > a single combobox reports one value": "TS2322: Type '{ placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; onAfterChange: (value: string[]) => string[]; }' is not assignable to type 'IntrinsicAttributes & (ComboboxProps & Record<never, never> & RefAttributes<HTMLElement>)'.
+    Type '{ placeholder: string; searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; onAfterChange: (value: string[]) => string[]; }' is not assignable to type 'ComboboxSingleProps'.
+      Types of property 'onAfterChange' are incompatible.
+        Type '(value: string[]) => string[]' is not assignable to type '(value: string | undefined) => void'.
+          Types of parameters 'value' and 'value' are incompatible.
+            Type 'string | undefined' is not assignable to type 'string[]'.
+              Type 'undefined' is not assignable to type 'string[]'.",
   "root props > rejects a combobox with no placeholder > the trigger has to show something while nothing is selected": "TS2322: Type '{ searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; }' is not assignable to type 'IntrinsicAttributes & (ComboboxProps & Record<never, never> & RefAttributes<HTMLElement>)'.
     Property 'placeholder' is missing in type '{ searchInputProps: { placeholder: string; }; items: ComboboxItemType[]; }' but required in type '{ [key: \`data-\${string}\`]: unknown; items: ComboboxItemType[]; placeholder: string; variant?: ComboboxVariantType | undefined; allowClear?: boolean | undefined; ... 24 more ...; onBlur?: ((event: FocusEvent<...>) => void) | undefined; }'.",
   "root props > rejects a combobox with no search row props > the search row is always there, so \`searchInputProps\` cannot be left out": "TS2322: Type '{ placeholder: string; items: ComboboxItemType[]; }' is not assignable to type 'IntrinsicAttributes & (ComboboxProps & Record<never, never> & RefAttributes<HTMLElement>)'.

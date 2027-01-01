@@ -52,6 +52,7 @@ export const Default: Story = {
 		'aria-label': 'Framework',
 		searchInputProps: { placeholder: 'Search frameworks' },
 		onChange: fn(),
+		onAfterChange: fn(),
 		onRenderedItemsChange: fn(),
 	},
 	parameters: {
@@ -1256,6 +1257,84 @@ export const Recipients: Story = {
 		await expect(await canvas.findByTestId('recipients-chip-kim@example.com')).toBeInTheDocument();
 	},
 	render: () => <RecipientsView />,
+};
+
+const FILTER_SERVICES = ['checkout', 'cart', 'billing', 'shipping', 'search', 'inventory'].map(
+	(name) => option(name, name),
+);
+
+function QueryOnCloseView(): ReactElement {
+	const [applied, setApplied] = useState<string[]>([]);
+	const [queriesRun, setQueriesRun] = useState(0);
+
+	return (
+		<div className="story-container">
+			<Combobox
+				multiple
+				allowClear
+				aria-label="Service"
+				placeholder="Any service"
+				searchInputProps={{ placeholder: 'Search services' }}
+				testId="service-filter"
+				items={FILTER_SERVICES}
+				value={applied}
+				onAfterChange={(next) => {
+					setApplied(next);
+					setQueriesRun((count) => count + 1);
+				}}
+			/>
+			<Typography
+				as="p"
+				variant="paragraph"
+				size="small"
+				weight="regular"
+				color="inherit"
+				textOverflow="wrap"
+				testId="queries-run"
+			>
+				Queries run: {queriesRun}
+			</Typography>
+		</div>
+	);
+}
+
+/**
+ * A filter that runs one query per change, not one per tick: `value` is updated in `onAfterChange`
+ * only.
+ */
+export const QueryOnClose: Story = {
+	parameters: {
+		chromatic: { disableSnapshot: true },
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(document.body);
+
+		await userEvent.click(canvas.getByTestId('service-filter'));
+		await waitFor(() => expect(page.getByTestId('service-filter-search')).toHaveFocus());
+		// The rows take no pointer until the popup is placed.
+		await waitFor(() =>
+			expect(page.getByTestId('service-filter-item-checkout')).not.toHaveStyle({
+				pointerEvents: 'none',
+			}),
+		);
+		await userEvent.click(page.getByTestId('service-filter-item-checkout'));
+		await userEvent.click(page.getByTestId('service-filter-item-cart'));
+
+		await expect(canvas.getByTestId('service-filter-chip-cart')).toBeInTheDocument();
+		await expect(canvas.getByTestId('queries-run')).toHaveTextContent('Queries run: 0');
+
+		await userEvent.keyboard('{Escape}');
+
+		await expect(canvas.getByTestId('queries-run')).toHaveTextContent('Queries run: 1');
+		await expect(canvas.getByTestId('service-filter-chip-cart')).toBeInTheDocument();
+
+		await waitFor(() => expect(page.queryByRole('listbox')).toBeNull());
+		await userEvent.click(canvas.getByTestId('service-filter-chip-cart-remove'));
+
+		await expect(canvas.getByTestId('queries-run')).toHaveTextContent('Queries run: 2');
+	},
+	render: () => <QueryOnCloseView />,
 };
 
 /**
