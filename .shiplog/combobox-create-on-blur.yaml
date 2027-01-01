@@ -4,4 +4,4 @@ note: "`Combobox` takes `createOnBlur` and `createSeparators`, so free text such
 subtext: |
   `createOnBlur` adds the text left in the search row when the user leaves the field. `Escape` discards it.
   `createSeparators={[',', ' ']}` splits typed or pasted text on any of these strings and adds every part in one `onChange`.
-  Both need `multiple` and `allowCreate`. Empty parts, duplicates and the values of disabled rows are dropped.
+  Both need `allowCreate`, and `createSeparators` needs `multiple` too. Empty parts, duplicates and the values of disabled rows are dropped.

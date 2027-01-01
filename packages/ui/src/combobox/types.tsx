@@ -420,8 +420,12 @@ interface AReadOnlyReasonNeedsAReadOnlyCombobox {
 	'`readOnlyTooltip` only renders while `readOnly` is set, add `readOnly` or drop the tooltip': never;
 }
 
-interface AddingTypedTextNeedsMultipleAndAllowCreate {
-	'`createOnBlur` and `createSeparators` add typed text to a list of values, so they need `multiple` and `allowCreate`': never;
+interface CreateOnBlurNeedsAllowCreate {
+	'`createOnBlur` turns typed text into a value, so it needs `allowCreate`': never;
+}
+
+interface CreateSeparatorsNeedMultipleAndAllowCreate {
+	'`createSeparators` adds typed text to a list of values, so it needs `multiple` and `allowCreate`': never;
 }
 
 interface TheTestIdPropIsCalledTestId {
@@ -455,14 +459,19 @@ export type ValidateComboboxProps<T> = (T extends { disabled: boolean | undefine
 			? unknown
 			: AReadOnlyReasonNeedsAReadOnlyCombobox
 		: unknown) &
-	(T extends
-		| { createOnBlur: boolean | undefined }
-		| { createSeparators: readonly string[] | undefined }
+	(T extends { createOnBlur: boolean | undefined }
+		? T extends { allowCreate: infer AllowCreate }
+			? AllowCreate extends false | undefined
+				? CreateOnBlurNeedsAllowCreate
+				: unknown
+			: CreateOnBlurNeedsAllowCreate
+		: unknown) &
+	(T extends { createSeparators: readonly string[] | undefined }
 		? T extends { multiple: true; allowCreate: infer AllowCreate }
 			? AllowCreate extends false | undefined
-				? AddingTypedTextNeedsMultipleAndAllowCreate
+				? CreateSeparatorsNeedMultipleAndAllowCreate
 				: unknown
-			: AddingTypedTextNeedsMultipleAndAllowCreate
+			: CreateSeparatorsNeedMultipleAndAllowCreate
 		: unknown) &
 	(T extends { 'data-testid': unknown } ? TheTestIdPropIsCalledTestId : unknown);
 
@@ -504,13 +513,19 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * When true, text left in the search row becomes a value when the user leaves the field: by
 		 * `Tab`, a press outside, a press on the trigger, or the footer action. `Escape` discards it.
 		 *
-		 * @note Requires `multiple` and `allowCreate`.
+		 * @note Requires `allowCreate`.
+		 *
+		 * @note With `multiple` the text is added to the values. Without it the text replaces the value.
 		 *
 		 * @note `onChange` runs before `onBlur`, so a form that validates on blur sees the new value.
 		 *
 		 * @note Text that matches the `value` of a row in `items`, ignoring case, selects that row.
 		 * Text that is empty, already selected, the `value` of a disabled row, or the `value` or
-		 * `insertValue` of a hint adds nothing.
+		 * `insertValue` of a hint changes nothing, and neither does any text over a selected row that
+		 * is `removeDisabled` without `multiple`.
+		 *
+		 * @note Without `multiple`, a selected value that `items` does not have takes the case of the
+		 * text: `foo` typed over `Foo` replaces it.
 		 *
 		 * @note Only the current `items` are matched. While `loading`, or before a server has answered
 		 * the query, text is added as typed even when a row for it was on its way.
@@ -550,7 +565,8 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * When true, replaces the rows with `loadingContent` or a spinner row, and the trigger's
 		 * chevron with a spinner.
 		 *
-		 * @note The popup still opens and the search row still takes a query.
+		 * @note The popup still opens and the search row still takes a query. `Enter` does nothing until
+		 * the rows are back.
 		 *
 		 * @default false
 		 */
