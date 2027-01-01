@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -267,6 +267,90 @@ describe('Tabs overflow', () => {
 
 			expect(tab.right).toBeLessThanOrEqual(port.right + 1);
 			expect(tab.left).toBeGreaterThanOrEqual(port.left - 1);
+		});
+	});
+
+	it('scrolls a partly clipped tab into view when an uncontrolled bar selects it', async () => {
+		renderInFrame(
+			<Tabs variant="primary" orientation="horizontal" alignment="start" items={MANY_ITEMS} />,
+			{ size: 320 },
+		);
+
+		await waitFor(() => {
+			expect(scrollButton('end')).not.toBeNull();
+		});
+
+		const portRight = viewport().getBoundingClientRect().right;
+		const clipped = required(
+			screen
+				.getAllByRole('tab')
+				.find((candidate) => candidate.getBoundingClientRect().right > portRight + 1),
+		);
+
+		// A DOM click, because `userEvent.click` calls `focus()` and that scrolls the tab by itself.
+		act(() => clipped.click());
+
+		expect(clipped).toHaveAttribute('aria-selected', 'true');
+		await waitFor(() => {
+			expect(clipped.getBoundingClientRect().right).toBeLessThanOrEqual(
+				viewport().getBoundingClientRect().right + 1,
+			);
+		});
+	});
+
+	it.each(['item-8', 'item-11'])('opens with %s in view, past the arrows', async (defaultValue) => {
+		renderInFrame(
+			<Tabs
+				variant="primary"
+				orientation="horizontal"
+				alignment="start"
+				items={MANY_ITEMS}
+				defaultValue={defaultValue}
+			/>,
+			{ size: 320 },
+		);
+
+		await waitFor(() => {
+			expect(scrollButton('end')).not.toBeNull();
+		});
+
+		const tab = screen.getByRole('tab', { selected: true }).getBoundingClientRect();
+		const port = viewport().getBoundingClientRect();
+		expect(tab.right).toBeLessThanOrEqual(port.right + 1);
+		expect(tab.left).toBeGreaterThanOrEqual(port.left - 1);
+	});
+
+	it('scrolls the same tab into view again after every tab was disabled', async () => {
+		const bar = (disabled: boolean): ReactElement => (
+			<Tabs
+				variant="primary"
+				orientation="horizontal"
+				alignment="start"
+				items={MANY_ITEMS.map((item) => ({ ...item, disabled }))}
+			/>
+		);
+		const { rerender } = renderInFrame(bar(false), { size: 320 });
+
+		await waitFor(() => {
+			expect(scrollButton('end')).not.toBeNull();
+		});
+
+		rerender(bar(true));
+		await waitFor(() => {
+			expect(screen.queryByRole('tab', { selected: true })).toBeNull();
+		});
+
+		rerender(bar(false));
+		viewport().scrollTo({ left: 60, behavior: 'instant' });
+
+		// A DOM click, because `userEvent.click` calls `focus()` and that scrolls the tab by itself.
+		const first = screen.getByRole('tab', { name: 'Tab number 0' });
+		act(() => first.click());
+
+		await waitFor(() => {
+			expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+				viewport().getBoundingClientRect().left - 1,
+			);
 		});
 	});
 
