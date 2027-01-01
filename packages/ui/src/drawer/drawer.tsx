@@ -15,6 +15,7 @@ import { useCloseHandleOnUnmount } from '../dialog/use-close-handle-on-unmount.j
 import { useDialogHandleState } from '../dialog/use-dialog-handle-state.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { useReportModalLayer } from '../lib/modal-layer.js';
+import { yieldEscapeToPopover } from '../lib/open-anchors.js';
 import { viewportPageInsetStyle } from '../lib/page-inset.js';
 import { PopupContainer } from '../lib/popup-container.js';
 import { partTestId, type RejectedProps } from '../lib/utils.js';
@@ -165,6 +166,10 @@ const DrawerImpl = forwardRef<HTMLDivElement, DrawerProps & RejectedProps>(funct
 			disablePointerDismissal={!isModal}
 			swipeDirection="right"
 			onOpenChange={(nextOpen, eventDetails) => {
+				if (yieldEscapeToPopover(eventDetails)) {
+					return;
+				}
+
 				const reason = toDrawerCloseReason(eventDetails.reason);
 				if (!nextOpen && reason) {
 					requestCloseFromPanel(reason);

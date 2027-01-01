@@ -1,0 +1,3 @@
+change_type: fix
+component: popover
+note: "`Esc` in a field a `Popover` is shown at with `handle.showAt(field)` closes the popover instead of the `Dialog` or `Drawer` around it."

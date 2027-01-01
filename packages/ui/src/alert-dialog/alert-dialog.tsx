@@ -20,6 +20,7 @@ import { DrawerStackReset } from '../drawer/drawer-stack-context.js';
 import { keepFocusOnBackdropPress } from '../lib/keep-focus-on-backdrop-press.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { useReportModalLayer } from '../lib/modal-layer.js';
+import { yieldEscapeToPopover } from '../lib/open-anchors.js';
 import { PopupContainer } from '../lib/popup-container.js';
 import { partTestId, type RejectedProps } from '../lib/utils.js';
 import styles from './alert-dialog.module.scss';
@@ -162,6 +163,10 @@ const AlertDialogImpl = forwardRef<HTMLDivElement, AlertDialogProps<unknown> & R
 			<AlertDialogPrimitive.Root
 				open={isOpen}
 				onOpenChange={(nextOpen, eventDetails) => {
+					if (yieldEscapeToPopover(eventDetails)) {
+						return;
+					}
+
 					if (!nextOpen && eventDetails.reason === 'escape-key' && !confirming) {
 						cancel();
 					}
