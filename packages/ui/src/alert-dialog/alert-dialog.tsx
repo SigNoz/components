@@ -17,6 +17,7 @@ import type { DialogChildren, NoHandle } from '../dialog/types.js';
 import { useCloseHandleOnUnmount } from '../dialog/use-close-handle-on-unmount.js';
 import { useDialogHandleState } from '../dialog/use-dialog-handle-state.js';
 import { DrawerStackReset } from '../drawer/drawer-stack-context.js';
+import { keepFocusOnBackdropPress } from '../lib/keep-focus-on-backdrop-press.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { useReportModalLayer } from '../lib/modal-layer.js';
 import { PopupContainer } from '../lib/popup-container.js';
@@ -178,7 +179,10 @@ const AlertDialogImpl = forwardRef<HTMLDivElement, AlertDialogProps<unknown> & R
 								data-slot="alert-dialog-backdrop"
 								data-testid={partTestId(testId, 'backdrop')}
 							/>
-							<AlertDialogPrimitive.Viewport className={styles['alert-dialog__viewport']}>
+							<AlertDialogPrimitive.Viewport
+								className={styles['alert-dialog__viewport']}
+								onMouseDown={keepFocusOnBackdropPress}
+							>
 								<AlertDialogPrimitive.Popup
 									ref={mergedRef}
 									// Base UI's default is the first tabbable element of the panel. The panel itself

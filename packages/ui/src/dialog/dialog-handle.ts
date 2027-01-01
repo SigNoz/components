@@ -14,7 +14,7 @@ export const DIALOG_HANDLE_CLOSED: DialogHandleState<never> = { open: false, pay
  *
  * `open(payload)` shows the dialog and renders `payload` through its `children`; `close()`
  * dismisses it. A close request from the dialog itself (`Esc`, the backdrop, the close button)
- * closes it through the handle too.
+ * closes it through the handle too, unless the dialog is `blocking`.
  */
 export class DialogHandle<Payload = void> extends OpenStateStore<DialogHandleState<Payload>> {
 	constructor() {

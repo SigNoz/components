@@ -1,9 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent as browserUser } from 'vitest/browser';
+import { AlertDialog } from '../../alert-dialog/index.js';
 import { Dropdown } from '../../dropdown/index.js';
+import { Popover, usePopoverHandle } from '../../popover/index.js';
 import { Dialog } from '../dialog.js';
 import {
 	DialogHarness,
@@ -11,6 +13,7 @@ import {
 	opener,
 	renderOpenDialog,
 	waitForClosed,
+	waitForSettled,
 } from './dialog.test-utils.js';
 
 const focused: Element[] = [];
@@ -332,6 +335,18 @@ describe('Dialog focus trap', () => {
 		expect(names).toEqual(['Close', 'Name', 'Delete view', 'Cancel', 'Save']);
 	});
 
+	it('keeps the focus where it was on a press on the backdrop that does not close it', async () => {
+		const onClose = vi.fn();
+		await renderOpenDialog({ closes: false, onClose });
+		const field = screen.getByRole('textbox', { name: 'Name' });
+		act(() => field.focus());
+
+		await browserUser.click(document.body, { position: { x: 2, y: 2 }, force: true });
+
+		expect(onClose).toHaveBeenCalledExactlyOnceWith('outside-press');
+		expect(field).toHaveFocus();
+	});
+
 	it('never leaves the panel however many times Tab is pressed', async () => {
 		await renderOpenDialog();
 
@@ -471,5 +486,182 @@ describe('Dialog keys', () => {
 
 		expect(onClose).toHaveBeenCalledTimes(2);
 		expect(onClose).toHaveBeenCalledWith('close-press');
+	});
+});
+
+describe('Dialog press on the backdrop with a field focused', () => {
+	async function pressBackdrop(): Promise<void> {
+		await browserUser.click(document.body, { position: { x: 2, y: 2 }, force: true });
+	}
+
+	/** A field that saves its text on blur, in a dialog that reads what was saved as it closes. */
+	function SavesOnBlur({ onClose }: { onClose: (saved: string) => void }) {
+		const [open, setOpen] = useState(true);
+		const [saved, setSaved] = useState('');
+
+		return (
+			<Dialog
+				open={open}
+				title="Edit"
+				onClose={() => {
+					onClose(saved);
+					setOpen(false);
+				}}
+			>
+				<input aria-label="Name" onBlur={(event) => setSaved(event.currentTarget.value)} />
+			</Dialog>
+		);
+	}
+
+	it('blurs the field before it asks to close, and does not focus it again', async () => {
+		const onClose = vi.fn();
+		render(<SavesOnBlur onClose={onClose} />);
+		await waitForSettled();
+		const field = screen.getByRole('textbox', { name: 'Name' });
+		await browserUser.fill(field, 'New name');
+		focused.length = 0;
+
+		await pressBackdrop();
+
+		expect(onClose).toHaveBeenCalledExactlyOnceWith('New name');
+		await waitForClosed();
+		expect(everFocused(field)).toBe(false);
+	});
+
+	it('gives the focus to the panel when the blur removes the field', async () => {
+		function Inline() {
+			const [editing, setEditing] = useState(true);
+
+			return editing ? (
+				<input aria-label="Inline" onBlur={() => setEditing(false)} />
+			) : (
+				<p>Saved</p>
+			);
+		}
+		await renderOpenDialog({ closes: false, children: <Inline /> });
+		act(() => screen.getByRole('textbox', { name: 'Inline' }).focus());
+
+		await pressBackdrop();
+
+		expect(screen.getByText('Saved')).toBeInTheDocument();
+		await waitFor(() => {
+			expect(screen.getByRole('dialog')).toHaveFocus();
+		});
+	});
+
+	it('keeps the focus on a press of another button', async () => {
+		const onBlur = vi.fn();
+		await renderOpenDialog({ children: <input aria-label="Name" onBlur={onBlur} /> });
+		const field = screen.getByRole('textbox', { name: 'Name' });
+		act(() => field.focus());
+
+		await browserUser.click(document.body, {
+			position: { x: 2, y: 2 },
+			force: true,
+			button: 'right',
+		});
+
+		expect(field).toHaveFocus();
+		expect(onBlur).not.toHaveBeenCalled();
+	});
+
+	it('blurs a field in a popover before the press closes the popover', async () => {
+		const onBlur = vi.fn();
+		await renderOpenDialog({
+			closes: false,
+			children: (
+				<Popover trigger={<button type="button">Color</button>} nativeButton aria-label="Color">
+					<input aria-label="Hex" onBlur={onBlur} />
+				</Popover>
+			),
+		});
+		await browserUser.click(screen.getByRole('button', { name: 'Color' }));
+		const hex = await screen.findByRole('textbox', { name: 'Hex' });
+		await waitFor(() => {
+			expect(hex).toHaveFocus();
+		});
+
+		await pressBackdrop();
+
+		expect(onBlur).toHaveBeenCalled();
+		await waitFor(() => {
+			expect(hex).not.toBeInTheDocument();
+		});
+		await waitFor(() => {
+			expect(screen.getByRole('button', { name: 'Color' })).toHaveFocus();
+		});
+	});
+
+	it('blurs a field with suggestions that open on focus, and leaves them closed', async () => {
+		const onBlur = vi.fn();
+		function Suggests() {
+			const suggestions = usePopoverHandle();
+
+			return (
+				<>
+					<input
+						aria-label="URL"
+						onFocus={(event) => suggestions.showAt(event.currentTarget)}
+						onBlur={onBlur}
+					/>
+					<Popover handle={suggestions} initialFocus={false} aria-label="Suggestions">
+						Choices
+					</Popover>
+				</>
+			);
+		}
+		await renderOpenDialog({ closes: false, children: <Suggests /> });
+		const field = screen.getByRole('textbox', { name: 'URL' });
+		act(() => field.focus());
+		await screen.findByText('Choices');
+
+		await pressBackdrop();
+
+		expect(onBlur).toHaveBeenCalledOnce();
+		await waitFor(() => {
+			expect(screen.queryByText('Choices')).toBeNull();
+		});
+		expect(field).toHaveFocus();
+	});
+
+	it('goes back to the field after a confirmation the press opened', async () => {
+		function Confirms() {
+			const [asking, setAsking] = useState(false);
+
+			return (
+				<>
+					<Dialog open title="Edit" onClose={() => setAsking(true)}>
+						<input aria-label="Name" />
+					</Dialog>
+					<AlertDialog
+						open={asking}
+						title="Discard?"
+						color="danger"
+						confirmText="Discard"
+						onConfirm={() => {}}
+						onCancel={() => setAsking(false)}
+					>
+						The edits are lost.
+					</AlertDialog>
+				</>
+			);
+		}
+		render(<Confirms />);
+		await waitForSettled();
+		const field = screen.getByRole('textbox', { name: 'Name' });
+		act(() => field.focus());
+		focused.length = 0;
+
+		await pressBackdrop();
+		await waitFor(() => {
+			expect(screen.getByRole('alertdialog')).toHaveFocus();
+		});
+		expect(everFocused(field)).toBe(false);
+
+		await userEvent.keyboard('{Escape}');
+
+		await waitFor(() => {
+			expect(field).toHaveFocus();
+		});
 	});
 });

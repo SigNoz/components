@@ -14,8 +14,8 @@ consequential action, use [AlertDialog](?path=/docs/composed-components-alertdia
 A dialog has no trigger and no uncontrolled mode: it opens from a button, a menu item, a table row
 or a URL param, so the page that owns the state shows it. Pass `open`, or a `handle` for a dialog
 that opens from somewhere far from where it is declared ([see below](#opening-it-from-a-handle)).
-With `open`, `onClose`, `title` and the children are required. With a handle, `open` and `onClose`
-are not passed: the handle owns the open state.
+With `open`, `onClose` (unless the dialog is `blocking`), `title` and the children are required.
+With a handle, `open` and `onClose` are not passed: the handle owns the open state.
 
 ```tsx
 import { useState } from 'react';
@@ -142,8 +142,9 @@ export default function AlertRules({ rules }) {
 - `handle.open(payload)` shows the dialog. A handle created without a payload type opens with
   `handle.open()`.
 - `handle.close()` closes it from anywhere, such as the form in the body once its save succeeds.
-- The dialog closes itself on every close request: `Esc`, a press on the backdrop and the close
-  button. With a handle, `open` and `onClose` are not passed, and the types reject both.
+- Unless it is `blocking`, the dialog closes itself on every close request: `Esc`, a press on the
+  backdrop and the close button. With a handle, `open` and `onClose` are not passed, and the types
+  reject both.
 - `children` is called with the payload only while the dialog is shown. The panel keeps that
   payload while it plays its exit, so the content does not change as it fades.
 - `title`, `description`, `footerPrefix` and `footerSuffix` do not take the payload. What depends
@@ -169,9 +170,9 @@ const editRule = useDialogHandle<AlertRule>((open) => {
 
 ### Refusing a close
 
-A handle cannot keep the dialog open: it closes itself on every close request. A dialog that must
-refuse one, such as a form with unsaved edits, uses `open` and decides in `onClose`, as in
-[Closing](#closing).
+A handle cannot refuse only some closes: unless the dialog is `blocking`, it closes itself on every
+close request. A dialog that must refuse one, such as a form with unsaved edits, uses `open` and
+decides in `onClose`, as in [Closing](#closing).
 
 ## Widths
 
@@ -246,7 +247,14 @@ footerPrefix={
 }
 ```
 
-The close button is always there, labelled `Close`.
+The close button is labelled `Close`, and only a `blocking` dialog has none.
+
+## Blocking the app
+
+Pass `blocking` when the user cannot continue in the app, such as an expired or a suspended account.
+The close button goes away, `Esc` and a press on the backdrop do nothing, and only your code closes
+the dialog, so `onClose` is not passed. Put the way out in the content, such as a contact or a sign
+out button. For a form with unsaved edits, [ignore a reason](#closing) instead.
 
 ## Confirming an action
 
@@ -279,8 +287,8 @@ When a button inside the dialog opens the alert, render the alert inside the dia
 Open the dialog at once and pass `loading` while its content is on its way. Each slot that is
 passed shows a skeleton in its place: the title and `titleIcon`, the `description`, the
 `footerPrefix` and the `footerSuffix`. The body shows `loadingContent`, or a default skeleton of a
-title line and three text lines. The close button stays, so the user can leave before the data
-arrives.
+title line and three text lines. The close button stays, unless the dialog is `blocking`, so the user
+can leave before the data arrives.
 
 `children` renders only once `loading` is `false`, and with a `handle` it is not called with the
 payload until then, so the form never renders against data that is not there yet.
@@ -324,13 +332,15 @@ elements, the page under the backdrop does not scroll, and everything outside th
 from assistive technology. The panel is `role="dialog"` with `aria-modal="true"`, named by `title`.
 
 Initial focus goes to the panel, so a screen reader reads the title and the description first. The
-first `Tab` goes to the close button, the next one into the body. To start on another element, such
-as the field to fill first, pass a ref as `initialFocus`, not `autoFocus` on the element: React
-runs `autoFocus` before the dialog records where the focus was, so on close the focus would fall to
-the page body. On close, focus goes back to the element that had it when `open` became `true`, or
-to `finalFocus` when it is set.
+first `Tab` goes to the close button, the next one into the body. With `blocking`, the first `Tab`
+goes to the first control of the content. To start on another element, such as the field to fill
+first, pass a ref as `initialFocus`, not `autoFocus` on the element: React runs `autoFocus` before
+the dialog records where the focus was, so on close the focus would fall to the page body. On close,
+focus goes back to the element that had it when `open` became `true`, or to `finalFocus` when it is
+set.
 
-- `Esc` calls `onClose('escape-key')` with `open`, and closes a dialog on a handle.
+- `Esc` calls `onClose('escape-key')` with `open`, and closes a dialog on a handle. A `blocking`
+  dialog ignores it.
 - `Esc` while a popup inside the panel is open (Select, Combobox, Dropdown, Popover) closes only
   that popup.
 - `Enter` and `Space` press the focused button. The dialog adds no `Enter` handler of its own.
@@ -516,15 +526,15 @@ While `loading`, the skeletons are named too:
 | description skeleton | `` `${testId}-description-skeleton` `` |
 | default body         | `` `${testId}-body-skeleton` ``        |
 
-The description renders only when `description` renders something, and the footer only when
-`footerSuffix` does. The prefix part renders only when `footerPrefix` and `footerSuffix` both do.
-A nested dialog shares the backdrop of the first one, so assert on it once per
-stack.
+The close button renders unless the dialog is `blocking`. The description renders only when
+`description` renders something, and the footer only when `footerSuffix` does. The prefix part
+renders only when `footerPrefix` and `footerSuffix` both do. A nested dialog shares the backdrop of
+the first one, so assert on it once per stack.
 
 The panel carries `data-width`, `data-open` while open and `data-closed` while the exit runs,
-`data-nested-dialog-open` while a dialog nested in it is open, and `data-loading` with
-`aria-busy="true"` while `loading`. Dialogs portal to `document.body`, or to `container`, so query
-the document, not the canvas.
+`data-nested-dialog-open` while a dialog nested in it is open, `data-loading` with
+`aria-busy="true"` while `loading`, and `data-blocking` while `blocking`. Dialogs portal to
+`document.body`, or to `container`, so query the document, not the canvas.
 
 Otherwise use the `data-slot` attributes, never the hashed class names.
 
