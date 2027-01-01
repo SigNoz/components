@@ -3,7 +3,9 @@
 exports[`Autocomplete type error messages > prints a message that names the constraint that failed 1`] = `
 {
   "rejected props > rejects a field with nothing to suggest > \`items\` is what the field suggests, it cannot be left out": "TS2322: Type '{ "aria-label": string; }' is not assignable to type 'IntrinsicAttributes & (AutocompleteProps & Record<never, never> & RefAttributes<HTMLInputElement>)'.
-    Property 'items' is missing in type '{ "aria-label": string; }' but required in type '{ [key: \`data-\${string}\`]: unknown; items: AutocompleteItemType[]; defaultValue?: string | undefined; filter?: boolean | undefined; autoHighlight?: boolean | undefined; loading?: boolean | undefined; ... 5 more ...; onBlur?: ((event: FocusEvent<...>) => void) | undefined; }'.",
+    Property 'items' is missing in type '{ "aria-label": string; }' but required in type '{ [key: \`data-\${string}\`]: unknown; items: AutocompleteItemType[]; defaultValue?: string | undefined; filter?: boolean | undefined; getToken?: ((text: string, caret: number) => AutocompleteTokenType | null) | undefined; ... 7 more ...; onBlur?: ((event: FocusEvent<...>) => void) | undefined; }'.",
+  "rejected props > rejects a getToken that returns the text of the token > a token is \`{ start, end }\`, offsets in the text": "TS2322: Type '(text: string) => string' is not assignable to type '(text: string, caret: number) => AutocompleteTokenType | null'.
+    Type 'string' is not assignable to type 'AutocompleteTokenType'.",
   "rejected props > rejects a null value > \`null\` needs \`nullable\`, an empty field holds the empty string": "TS2322: Type '{ items: AutocompleteItemType[]; value: null; }' is not assignable to type 'IntrinsicAttributes & (AutocompleteProps & Record<never, never> & RefAttributes<HTMLInputElement>)'.
     Type '{ items: AutocompleteItemType[]; value: null; }' is not assignable to type 'AutocompletePlainProps'.
       Types of property 'value' are incompatible.

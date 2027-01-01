@@ -67,6 +67,15 @@ describe('accepted props', () => {
 		);
 	});
 
+	test('accepts getToken, which returns offsets or null', () => {
+		assertType(
+			<Autocomplete
+				items={ONE}
+				getToken={(text, caret) => (text === '' ? null : { start: 0, end: caret })}
+			/>,
+		);
+	});
+
 	test('takes and reports null with nullable', () => {
 		assertType(
 			<Autocomplete
@@ -101,6 +110,11 @@ describe('rejected props', () => {
 	test('rejects nullable={false}', () => {
 		// @ts-expect-error - `nullable` only takes `true`, leave it out instead of passing `false`
 		assertType(<Autocomplete items={ONE} nullable={false} />);
+	});
+
+	test('rejects a getToken that returns the text of the token', () => {
+		// @ts-expect-error - a token is `{ start, end }`, offsets in the text
+		assertType(<Autocomplete items={ONE} getToken={(text) => text} />);
 	});
 
 	test('rejects className', () => {

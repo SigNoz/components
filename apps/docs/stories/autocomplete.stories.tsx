@@ -4,6 +4,7 @@ import {
 	type AutocompleteItemType,
 	type AutocompleteOptionItemType,
 	type AutocompleteProps,
+	type AutocompleteTokenType,
 	Dialog,
 	Typography,
 } from '@signozhq/ui';
@@ -57,6 +58,30 @@ function MetricType({ children }: { children: string }): ReactElement {
 			{children}
 		</Typography>
 	);
+}
+
+const VARIABLES: AutocompleteItemType[] = ['service', 'service.version', 'region', 'env'].map(
+	(name) => metric(`$${name}`, { label: name }),
+);
+
+const URL_VARIABLES: AutocompleteItemType[] = ['service', 'region', 'env'].map((name) =>
+	metric(`{{${name}}}`, { label: name }),
+);
+
+function variableToken(text: string, caret: number): AutocompleteTokenType | null {
+	const before = /\$[\w.]*$/.exec(text.slice(0, caret));
+
+	if (before === null) {
+		return null;
+	}
+
+	const after = /^[\w.]+/.exec(text.slice(caret))?.[0].length ?? 0;
+
+	return { start: before.index, end: caret + after };
+}
+
+function atCaret(_text: string, caret: number): AutocompleteTokenType {
+	return { start: caret, end: caret };
 }
 
 const TYPED_METRICS = [
@@ -269,6 +294,30 @@ const POPUP_CELLS: Cell[] = [
 	},
 ];
 
+const TOKEN_CELLS: Cell[] = [
+	{
+		id: 'token-open',
+		title: 'Token open',
+		note: 'Every variable, right after the $.',
+		props: { items: VARIABLES, getToken: variableToken },
+		typed: 'p99 latency for $',
+	},
+	{
+		id: 'token-filtered',
+		title: 'Token filtered',
+		note: 'The rows match the token, not the whole title.',
+		props: { items: VARIABLES, getToken: variableToken, autoHighlight: true },
+		typed: 'p99 latency for $ser',
+	},
+	{
+		id: 'token-none',
+		title: 'No token',
+		note: 'No popup: the caret is not in a $variable.',
+		props: { items: VARIABLES, getToken: variableToken },
+		typed: 'p99 latency for ',
+	},
+];
+
 /**
  * Every state of the field, and every popup held open at once in one snapshot, with the text some
  * of them need typed in. `InADialog` holds the one state that needs a modal.
@@ -283,7 +332,8 @@ export const AutocompleteShowcase: Story = {
 
 		await waitFor(() =>
 			expect(document.querySelectorAll('[data-slot="autocomplete-popup"]')).toHaveLength(
-				POPUP_CELLS.length - 1,
+				// The no match and the no token cells show none.
+				POPUP_CELLS.length + TOKEN_CELLS.length - 2,
 			),
 		);
 		await waitForEffects();
@@ -305,6 +355,9 @@ export const AutocompleteShowcase: Story = {
 			'aria-expanded',
 			'false',
 		);
+		await expect(screen.getByTestId('token-filtered-item-$service')).toBeInTheDocument();
+		await expect(screen.queryByTestId('token-filtered-item-$region')).toBeNull();
+		await expect(canvas.getByTestId('token-none-field')).toHaveAttribute('aria-expanded', 'false');
 	},
 	render: () => <AutocompleteShowcaseView />,
 };
@@ -425,6 +478,15 @@ function AutocompleteShowcaseView(): ReactElement {
 						</div>
 					</ForceOpenProvider>
 				</ShowcaseSection>
+				<ShowcaseSection title="Token at the caret">
+					<ForceOpenProvider>
+						<div key={windowHeight} className={styles.popupGrid}>
+							{TOKEN_CELLS.map((cell) => (
+								<CellView key={cell.id} {...cell} />
+							))}
+						</div>
+					</ForceOpenProvider>
+				</ShowcaseSection>
 			</div>
 		</div>
 	);
@@ -499,6 +561,50 @@ function ServerFilteredField(): ReactElement {
 					Committed: {committed}
 				</Typography>
 			</div>
+		</div>
+	);
+}
+
+/**
+ * `getToken` returning the caret itself, so a pick inserts there and the rest of the URL stays.
+ */
+export const InsertAtTheCaret: Story = {
+	parameters: {
+		// Behaviour only: the token states are in `AutocompleteShowcase`.
+		chromatic: { disableSnapshot: true },
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getByRole<HTMLInputElement>('combobox', { name: 'Link URL' });
+		const caret = '/orders?service='.length;
+
+		await waitForEffects();
+		field.focus();
+		field.setSelectionRange(caret, caret);
+		await userEvent.keyboard('{ArrowDown}');
+		await expect(await screen.findByRole('listbox', { name: 'Link URL' })).toBeInTheDocument();
+
+		await userEvent.keyboard('{ArrowDown}{Enter}');
+		await expect(field).toHaveValue('/orders?service={{service}}&page=1');
+		await expect(field.selectionStart).toBe(caret + '{{service}}'.length);
+		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+	},
+	render: () => <LinkUrlField />,
+};
+
+function LinkUrlField(): ReactElement {
+	const [url, setUrl] = useState('/orders?service=&page=1');
+
+	return (
+		<div className={styles.playground}>
+			<Autocomplete
+				aria-label="Link URL"
+				items={URL_VARIABLES}
+				getToken={atCaret}
+				value={url}
+				onChange={setUrl}
+				testId="url"
+			/>
 		</div>
 	);
 }

@@ -64,6 +64,11 @@ export type AutocompleteGroupItemType = {
 export type AutocompleteItemType = AutocompleteOptionItemType | AutocompleteGroupItemType;
 
 /**
+ * The part of the text a picked row replaces, as offsets. `start === end` inserts.
+ */
+export type AutocompleteTokenType = { start: number; end: number };
+
+/**
  * The ARIA of the combobox pattern, which the component sets from its own state.
  *
  * @access private
@@ -197,6 +202,18 @@ type AutocompleteBaseProps = AutocompleteInputProps &
 		 * @default true
 		 */
 		filter?: boolean;
+		/**
+		 * Picks the part of the text the rows complete, in place of the whole text. Called with the
+		 * text and the caret each time either changes. A picked row replaces that part and the caret
+		 * goes right after it. `null` means nothing to complete here, and the list stays closed.
+		 *
+		 * @note The built-in filter matches the text from `start` to the caret.
+		 *
+		 * @note Offsets that are not a range of the text, such as a `start` of `-1`, count as `null`.
+		 *
+		 * @note Called while rendering, so it must be pure. It must not throw, or the field unmounts.
+		 */
+		getToken?: (text: string, caret: number) => AutocompleteTokenType | null;
 		/**
 		 * When true, the first row is highlighted while the user types, so `Enter` picks it. Without
 		 * it `Enter` keeps the typed text until the user moves to a row.

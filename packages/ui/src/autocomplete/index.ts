@@ -133,5 +133,6 @@ export type {
 	AutocompleteItemType,
 	AutocompleteOptionItemType,
 	AutocompleteProps,
+	AutocompleteTokenType,
 	ValidateAutocompleteProps,
 } from './types.js';
