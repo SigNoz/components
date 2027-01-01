@@ -15,7 +15,7 @@ import { useForceOpen } from '../lib/force-open.js';
 import { mergeRefs } from '../lib/merge-refs.js';
 import { useControlBlur } from '../lib/use-control-blur.js';
 import { useLabelFor } from '../lib/use-label-for.js';
-import { useSelectionValue } from '../lib/use-selection-value.js';
+import { useRowValues, useSelectionValue } from '../lib/use-selection-value.js';
 import type { RejectedProps } from '../lib/utils.js';
 import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provider.js';
 import styles from './select.module.scss';
@@ -64,7 +64,10 @@ const SelectImpl = forwardRef<HTMLElement, SelectProps & RejectedProps>(
 
 		const { rootRef, popupRef, handleBlur, trackOpenChange } = useControlBlur(onBlur);
 
-		const { selectedValues, commit } = useSelectionValue({
+		const options = useMemo(() => indexSelectOptions(items), [items]);
+		const rows = useMemo(() => visibleSelectItems(items), [items]);
+
+		const { heldValues, commit } = useSelectionValue({
 			component: 'Select',
 			multiple,
 			nullable,
@@ -73,6 +76,7 @@ const SelectImpl = forwardRef<HTMLElement, SelectProps & RejectedProps>(
 			onChange,
 			formResetRef: rootRef,
 		});
+		const selectedValues = useRowValues(heldValues, options.has(''));
 
 		const isInert = disabled || readOnly;
 
@@ -99,9 +103,6 @@ const SelectImpl = forwardRef<HTMLElement, SelectProps & RejectedProps>(
 				setOpenState(false);
 			}
 		}
-
-		const options = useMemo(() => indexSelectOptions(items), [items]);
-		const rows = useMemo(() => visibleSelectItems(items), [items]);
 
 		const isEmptyByMistake = items.length === 0 && !loading && noContent === undefined;
 
@@ -262,6 +263,9 @@ const SelectImpl = forwardRef<HTMLElement, SelectProps & RejectedProps>(
  * `nullable` is for a field whose schema is nullable, such as a zod `.nullable()` one behind a
  * react-hook-form `Controller`: `value` then takes `null` too, a controlled select with nothing
  * selected, and `onChange` is typed to take `null` so a `useState<string | null>` setter fits.
+ *
+ * A row may hold `''`, such as `All services` or `Auto`. `''` is then a selection like any other:
+ * the trigger shows the row and the list marks it. Without such a row `''` is no selection.
  *
  * A single trigger shows the selected row's `prefix`, then its `displayValue` when it has one, its
  * label otherwise. A multiple select shows chips, and `maxDisplayedPills` collapses the rest into a

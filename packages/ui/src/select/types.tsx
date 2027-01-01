@@ -62,6 +62,10 @@ export type SelectOptionItemType = SelectItemDisabledType & {
 	 *
 	 * @note Unique across `items`, groups included. Two rows sharing one are indistinguishable to
 	 * the component.
+	 *
+	 * @note A row may hold `''`, such as `All services` or `Auto`. `''` is then a selection like any
+	 * other: the trigger shows the row and the list marks it. Without such a row `''` is no selection.
+	 * Give the row its own `testId`, since the default one ends in `-item-`.
 	 */
 	value: string;
 	/**
@@ -210,7 +214,7 @@ interface SelectSingleProps extends SelectSingleShared, SelectNullableOff {
 	 * `defaultValue`. A value that arrives later is followed, with one warning, and once controlled
 	 * `undefined` shows nothing selected.
 	 *
-	 * @note A controlled select that starts with nothing selected passes `''`.
+	 * @note A controlled select that starts with nothing selected passes `''`, unless a row holds it.
 	 */
 	value?: string;
 	/**
@@ -363,6 +367,10 @@ type SelectBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * @note Inside a `Field` or a `Field.Group` the field's `required` only sets `aria-required`
 		 * on the trigger, with no native `required`, so the form's own validation runs before the
 		 * browser's. This prop wins over the field, and keeps the native `required`.
+		 *
+		 * @note In single mode, a row that holds `''` does not satisfy the native `required`, as in a
+		 * native `<select>`. In a required field, give that row a real value. With `multiple` it does,
+		 * like any other selected row.
 		 *
 		 * @default false
 		 */

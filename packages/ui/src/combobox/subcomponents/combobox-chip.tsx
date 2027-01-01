@@ -1,6 +1,5 @@
 import { X } from '@signozhq/icons';
 import type { ReactNode } from 'react';
-import { toSearchText } from '../../lib/search-text.js';
 import { useIsLabelTruncated } from '../../lib/useIsLabelTruncated.js';
 import { TooltipAnchor } from '../../tooltip/subcomponents/tooltip-anchor.js';
 import { TooltipStack } from '../../tooltip/subcomponents/tooltip-stack.js';
@@ -18,6 +17,10 @@ import { stopPress, TOOLTIP_PRESS_PROPS } from '../stop-press.js';
 export type ComboboxChipProps = {
 	value: string;
 	label: ReactNode;
+	/**
+	 * The label as text, for the name of the remove button.
+	 */
+	text: string;
 	/**
 	 * The chip the keys act on.
 	 */
@@ -49,6 +52,7 @@ export type ComboboxChipProps = {
 export function ComboboxChip({
 	value,
 	label,
+	text,
 	active,
 	selected,
 	locked,
@@ -93,7 +97,7 @@ export function ComboboxChip({
 							type="button"
 							tabIndex={-1}
 							data-slot="combobox-chip-remove"
-							aria-label={`Remove ${toSearchText(label) || value}`}
+							aria-label={`Remove ${text}`}
 							className={styles['combobox__chip-remove']}
 							onPointerDown={stopPress}
 							onMouseDown={stopPress}

@@ -11,11 +11,11 @@ import {
 import { ForceOpenProvider } from '@signozhq/ui/testing';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
-import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 import { allModes } from '../.storybook/modes.js';
 import styles from './combobox.stories.module.css';
 import { comboboxArgTypes } from './shared/combobox-arg-types.js';
-import { waitForEffects } from './shared/play.js';
+import { findPressableRow, waitForEffects } from './shared/play.js';
 
 const meta: Meta<typeof Combobox> = {
 	title: 'Composed Components/Combobox',
@@ -248,6 +248,12 @@ const ALL_ITEM_PROPS = {
 	searchInputProps: { placeholder: 'Search services' },
 } satisfies ComboboxProps;
 
+const SERVICES_WITH_ALL: ComboboxOptionItemType[] = [
+	option('', 'All services', { testId: 'service-all' }),
+	option('checkout', 'checkout'),
+	option('billing-worker', 'billing-worker'),
+];
+
 type TriggerRow = {
 	id: string;
 	label: string;
@@ -294,6 +300,21 @@ const TRIGGER_ROWS: TriggerRow[] = [
 			placeholder: 'Select a framework...',
 			searchInputProps: { placeholder: 'Search frameworks' },
 			defaultValue: 'react',
+		},
+	},
+	{
+		id: 'trigger-empty-value',
+		label: 'empty string row',
+		note: (
+			<>
+				A row holds <code>&apos;&apos;</code>, so the trigger shows it and not the placeholder.
+			</>
+		),
+		props: {
+			items: SERVICES_WITH_ALL,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			defaultValue: '',
 		},
 	},
 	{
@@ -763,6 +784,21 @@ const POPUP_CELLS: PopupCell[] = [
 			defaultValue: 'vue',
 			placeholder: 'Select a framework...',
 			searchInputProps: { placeholder: 'Search frameworks' },
+		},
+	},
+	{
+		id: 'popup-empty-value',
+		title: 'Empty string row',
+		note: (
+			<>
+				The row that holds <code>&apos;&apos;</code> carries the check like any other.
+			</>
+		),
+		props: {
+			items: SERVICES_WITH_ALL,
+			placeholder: 'Select a service...',
+			searchInputProps: { placeholder: 'Search services' },
+			defaultValue: '',
 		},
 	},
 	{
@@ -1736,6 +1772,57 @@ export const CopyChips: Story = {
 		]);
 	},
 	render: () => <CopyChipsView />,
+};
+
+function EmptyValueView(): ReactElement {
+	const [service, setService] = useState<string | undefined>('');
+
+	return (
+		<div className="story-container">
+			<Combobox
+				aria-label="Service"
+				placeholder="Select a service..."
+				searchInputProps={{ placeholder: 'Search services' }}
+				testId="service"
+				value={service}
+				onChange={setService}
+				items={SERVICES_WITH_ALL}
+			/>
+		</div>
+	);
+}
+
+/**
+ * A row may hold the empty string, for a choice such as `All services`. It is then a selection like
+ * any other: the trigger shows it and the list marks it.
+ */
+export const EmptyValueRow: Story = {
+	parameters: {
+		// The showcase holds this state, closed and open.
+		chromatic: { disableSnapshot: true },
+	},
+	play: async ({ canvasElement }) => {
+		const trigger = within(canvasElement).getByTestId('service');
+
+		await waitForEffects();
+		await expect(trigger).toHaveTextContent('All services');
+
+		await userEvent.click(trigger);
+		await userEvent.click(
+			await findPressableRow(() => screen.getByRole('option', { name: 'checkout' })),
+		);
+		await waitFor(() => expect(trigger).toHaveTextContent('checkout'));
+		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+		await userEvent.click(trigger);
+		await userEvent.click(await findPressableRow(() => screen.getByTestId('service-all')));
+		await waitFor(() => expect(trigger).toHaveTextContent('All services'));
+		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+		await userEvent.click(trigger);
+		await expect(await screen.findByTestId('service-all')).toHaveAttribute('aria-selected', 'true');
+	},
+	render: () => <EmptyValueView />,
 };
 
 /**

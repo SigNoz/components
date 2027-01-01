@@ -1,3 +1,5 @@
+import { expect, waitFor } from 'storybook/test';
+
 /**
  * Resolves once React has run the effects of the render before it.
  *
@@ -11,4 +13,20 @@ export async function waitForEffects(): Promise<void> {
 	for (let frame = 0; frame < 2; frame += 1) {
 		await new Promise((resolve) => requestAnimationFrame(resolve));
 	}
+}
+
+/**
+ * Resolves with the row `getRow` finds, once it accepts the pointer.
+ *
+ * A closed popup can keep its rows in the document under `pointer-events: none`, so a row is found
+ * before the popup opens, and `userEvent` refuses to press it.
+ */
+export async function findPressableRow(getRow: () => HTMLElement): Promise<HTMLElement> {
+	return waitFor(() => {
+		const row = getRow();
+
+		expect(getComputedStyle(row).pointerEvents).not.toBe('none');
+
+		return row;
+	});
 }

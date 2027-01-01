@@ -133,6 +133,12 @@ export type ComboboxOptionItemType = ComboboxRowBaseType &
 		// TypeScript cannot narrow an excess property check and blames the first member.
 		type: typeof ComboboxItemKind.Item;
 		/**
+		 * @note A row may hold `''`, such as `All services` or `Auto`. `''` is then a selection like any
+		 * other: the trigger shows the row and the list marks it. Without such a row `''` is no selection.
+		 * Give the row its own `testId`, since the default one ends in `-item-`.
+		 */
+		value: string;
+		/**
 		 * The text the trigger and the chips show for this row, in place of the label.
 		 *
 		 * @note For a node label, or a long label whose short form fits the field.
@@ -309,7 +315,8 @@ export type ComboboxAllItemType = {
 	 * @note Unique across `items`. It cannot be created with `allowCreate`, and neither can the text of
 	 * the label or the `displayValue`: typed text that names the row turns it on.
 	 *
-	 * @note An empty string is no value, so the row could never be on. It logs a warning.
+	 * @note An empty string is no value, so the row could never be on. It logs a warning, and the row
+	 * is left out when a row of `items` holds the empty string.
 	 */
 	value: string;
 	/**
@@ -431,7 +438,7 @@ interface ComboboxSingleProps extends ComboboxSingleShared, ComboboxNullableOff 
 	 * `defaultValue`. A value that arrives later is followed, with one warning, and once controlled
 	 * `undefined` shows nothing selected.
 	 *
-	 * @note A controlled combobox that starts with nothing selected passes `''`.
+	 * @note A controlled combobox that starts with nothing selected passes `''`, unless a row holds it.
 	 */
 	value?: string;
 	/**
@@ -901,6 +908,10 @@ type ComboboxBaseProps = Pick<ComponentProps<'div'>, 'id'> &
 		 * browser's. This prop wins over the field, and keeps the native `required`. In a `Form`,
 		 * which is `noValidate`, it blocks nothing: the consumer's validation refuses the empty
 		 * value.
+		 *
+		 * @note In single mode, a row that holds `''` does not satisfy the native `required`, as in a
+		 * native `<select>`. In a required field, give that row a real value. With `multiple` it does,
+		 * like any other selected row.
 		 *
 		 * @default false
 		 */

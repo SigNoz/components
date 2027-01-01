@@ -8,9 +8,15 @@ import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.j
 type SelectionDraft = {
 	/**
 	 * The selection the end of the change is compared with. It follows `written` until the first
-	 * pick and never moves after it: whatever the parent makes of a pick, the change is reported.
+	 * pick, then is what the field showed before it, and never moves after that: whatever the parent
+	 * makes of a pick, the change is reported.
 	 */
 	start: string[];
+	/**
+	 * `start` as the parent passed it, with an `''` no row holds. A server can leave the row of an `''`
+	 * out during the change, and `value` then shows less than it did while it is still the same.
+	 */
+	heldStart: string[];
 	/**
 	 * The selection the parent last passed.
 	 */
@@ -42,6 +48,7 @@ function followDraft(draft: SelectionDraft | null, written: string[]): Selection
 	if (draft === null) {
 		return {
 			start: written,
+			heldStart: written,
 			written,
 			picks: null,
 			hasPicked: false,
@@ -49,7 +56,7 @@ function followDraft(draft: SelectionDraft | null, written: string[]): Selection
 		};
 	}
 
-	const { start, hasPicked, unanswered } = draft;
+	const { start, heldStart, hasPicked, unanswered } = draft;
 
 	// A parent that refused the pick passes the same values as one that has not answered yet, and a
 	// new array says nothing: many parents build one on every render.
@@ -68,6 +75,7 @@ function followDraft(draft: SelectionDraft | null, written: string[]): Selection
 
 	return {
 		start: hasPicked ? start : written,
+		heldStart: hasPicked ? heldStart : written,
 		written,
 		picks: null,
 		hasPicked,
@@ -85,6 +93,7 @@ function followDraft(draft: SelectionDraft | null, written: string[]): Selection
 export function useSelectionDraft({
 	selectedValues: written,
 	commit: commitValues,
+	toShownValues,
 	onAfterChange,
 	open,
 	isInert,
@@ -92,6 +101,11 @@ export function useSelectionDraft({
 }: {
 	selectedValues: string[];
 	commit: (next: string[]) => void;
+	/**
+	 * The selection the field shows for a held one, without an `''` no row holds. Only what it hands
+	 * back is compared and reported. Called in handlers and effects, never while rendering.
+	 */
+	toShownValues: (values: string[]) => string[];
 	onAfterChange: ((values: string[]) => void) | undefined;
 	open: boolean;
 	/**
@@ -132,30 +146,47 @@ export function useSelectionDraft({
 
 	const selectedValues = draft?.picks ?? written;
 	const start = draft?.start ?? written;
+	const heldStart = draft?.heldStart ?? written;
 	const isUnreported = draft?.hasPicked === true;
 	// A close can add typed text and report it before the next render.
-	const changeRef = useRef({ start, latest: selectedValues, isUnreported });
+	const changeRef = useRef({ start, heldStart, latest: selectedValues, isUnreported });
 
 	useIsomorphicLayoutEffect(() => {
 		const previous = changeRef.current;
 
-		changeRef.current = { start, latest: selectedValues, isUnreported };
+		changeRef.current = { start, heldStart, latest: selectedValues, isUnreported };
 
 		// `value` kept the pick, as with `disabled={isFetching}`, so the parent has to hear of it.
-		if (isInert && previous.isUnreported && !hasSameValues(previous.start, written)) {
-			onAfterChange?.(written);
+		if (
+			isInert &&
+			previous.isUnreported &&
+			!hasSameValues(previous.heldStart, written) &&
+			!hasSameValues(previous.start, toShownValues(written))
+		) {
+			onAfterChange?.(toShownValues(written));
 		}
 	});
 
 	useFormReset(onAfterChange === undefined ? undefined : formResetRef, () => setDraft(null));
 
-	function report(values: string[]): void {
-		setAwaitedValues(values);
-		onAfterChange?.(values);
+	function report(from: string[], values: string[]): void {
+		const shown = toShownValues(values);
+
+		if (!hasSameValues(from, shown)) {
+			setAwaitedValues(shown);
+			onAfterChange?.(shown);
+		}
 	}
 
 	function commit(next: string[]): void {
 		if (onAfterChange !== undefined && open) {
+			// Read before the pick: a server-side list can forget the row of an `''` the pick removes.
+			if (!changeRef.current.isUnreported) {
+				changeRef.current.start = toShownValues(start);
+			}
+
+			const { start: from } = changeRef.current;
+
 			changeRef.current.latest = next;
 			// The parent can turn `disabled` on in `onChange`, and the pick then never renders open.
 			changeRef.current.isUnreported = true;
@@ -163,6 +194,7 @@ export function useSelectionDraft({
 				(current) =>
 					current && {
 						...current,
+						start: from,
 						picks: next,
 						hasPicked: true,
 						unanswered: [...current.unanswered, next],
@@ -172,22 +204,20 @@ export function useSelectionDraft({
 
 		commitValues(next);
 
-		if (onAfterChange !== undefined && !open && !hasSameValues(selectedValues, next)) {
-			report(next);
+		if (onAfterChange !== undefined && !open) {
+			report(toShownValues(selectedValues), next);
 		}
 	}
 
 	function finishChange(): void {
-		const { start: from, latest } = changeRef.current;
+		const { start: from, latest, isUnreported: hasPicks } = changeRef.current;
 
 		changeRef.current.isUnreported = false;
 
-		if (onAfterChange === undefined || hasSameValues(from, latest)) {
-			return;
+		if (onAfterChange !== undefined && hasPicks) {
+			changeRef.current.start = latest;
+			report(from, latest);
 		}
-
-		changeRef.current.start = latest;
-		report(latest);
 	}
 
 	return { selectedValues, awaitedValues, commit, finishChange };

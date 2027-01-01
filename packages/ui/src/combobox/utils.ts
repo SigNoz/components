@@ -316,7 +316,8 @@ export function shouldShowHints(items: readonly ComboboxItemType[], query: strin
 }
 
 /**
- * Whether the "all" row is on. `allValue` is the `value` of `allItem`.
+ * Whether the "all" row is on. `allValue` is the `value` of `allItem`, and an empty one is never on:
+ * a held `''` is no selection.
  *
  * @access private
  */
@@ -324,7 +325,7 @@ export function isAllSelected(
 	selectedValues: readonly string[],
 	allValue: string | undefined,
 ): boolean {
-	return allValue !== undefined && selectedValues.includes(allValue);
+	return allValue !== undefined && allValue !== '' && selectedValues.includes(allValue);
 }
 
 /**
@@ -333,7 +334,9 @@ export function isAllSelected(
  * @access private
  */
 export function readAllSelection(selectedValues: string[], allValue: string | undefined): string[] {
-	return allValue !== undefined && selectedValues.length > 1 && selectedValues.includes(allValue)
+	return allValue !== undefined &&
+		selectedValues.length > 1 &&
+		isAllSelected(selectedValues, allValue)
 		? [allValue]
 		: selectedValues;
 }
@@ -836,7 +839,8 @@ export function buildComboboxEntries({
 					isSeparatorEntry,
 				);
 
-	if (allValue === undefined) {
+	// An empty one can never be on, and would be a second copy of the row that holds `''`.
+	if (allValue === undefined || (allValue === '' && options.has(''))) {
 		return listed;
 	}
 
@@ -1082,7 +1086,10 @@ export function addTypedValues(
 				next.push(row.value);
 			}
 		} else if (allValue !== undefined && isAllItemText(trimmed, allValue, allNames)) {
-			next.push(allValue);
+			// An empty one selects nothing, and its name is no new value either.
+			if (allValue !== '') {
+				next.push(allValue);
+			}
 		} else if (!isKnownValue(items, next, trimmed, allValue, allNames)) {
 			const kept = keptValues.find((value) => value.toLowerCase() === wanted);
 

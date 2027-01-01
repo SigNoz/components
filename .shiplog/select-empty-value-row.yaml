@@ -1,0 +1,5 @@
+change_type: feature
+component: select
+note: "A row of `Select` and `Combobox` can hold the empty string, for a choice such as `All services`, and shows as the selected row."
+subtext: If a list already has a row with an empty `value`, the trigger now shows that row in place of the placeholder. Without such a row, an empty string is still no selection.
+prs: []

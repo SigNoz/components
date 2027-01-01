@@ -2,7 +2,7 @@ import { type RefObject, useMemo } from 'react';
 import { useControlledValue } from './use-controlled-value.js';
 
 function toValues(value: string | readonly string[]): string[] {
-	return (typeof value === 'string' ? [value] : [...value]).filter((entry) => entry !== '');
+	return typeof value === 'string' ? [value] : [...value];
 }
 
 const NO_VALUES: string[] = [];
@@ -51,6 +51,8 @@ export type UseSelectionValueOptions = {
  * The selection of a field that picks one value or several, as a list in both modes, controlled or
  * not, and `commit`, which reports a change in the shape of the mode, see `toReportedValue`.
  *
+ * `heldValues` may hold an `''` that no row has. `useRowValues` turns it into the selection.
+ *
  * @access private
  */
 export function useSelectionValue({
@@ -62,14 +64,14 @@ export function useSelectionValue({
 	onChange,
 	formResetRef,
 }: UseSelectionValueOptions): {
-	selectedValues: string[];
+	heldValues: string[];
 	commit: (next: string[]) => void;
 } {
 	const written = useMemo(
 		() => (value === undefined || value === null ? value : toValues(value)),
 		[value],
 	);
-	const [selectedValues, setSelectedValues] = useControlledValue<string[]>({
+	const [heldValues, setHeldValues] = useControlledValue<string[]>({
 		component,
 		value: written,
 		defaultValue: defaultValue === undefined ? undefined : toValues(defaultValue),
@@ -78,11 +80,35 @@ export function useSelectionValue({
 	});
 
 	function commit(next: string[]): void {
-		setSelectedValues(next);
+		setHeldValues(next);
 		(onChange as ((value: unknown) => void) | undefined)?.(
 			toReportedValue(next, { multiple, nullable }),
 		);
 	}
 
-	return { selectedValues, commit };
+	return { heldValues, commit };
+}
+
+/**
+ * The selection out of `heldValues`: without a row that holds `''`, `''` is no selection.
+ *
+ * Dropped here and not from the held value, so an `''` whose row arrives late is still there to
+ * show.
+ *
+ * @access private
+ */
+export function toRowValues(heldValues: string[], hasEmptyRow: boolean): string[] {
+	return hasEmptyRow || !heldValues.includes('')
+		? heldValues
+		: heldValues.filter((entry) => entry !== '');
+}
+
+/**
+ * `toRowValues` for a render. A hook, since the compiler takes only its result as one nobody
+ * changes, which a hand-written memo that depends on it needs.
+ *
+ * @access private
+ */
+export function useRowValues(heldValues: string[], hasEmptyRow: boolean): string[] {
+	return toRowValues(heldValues, hasEmptyRow);
 }

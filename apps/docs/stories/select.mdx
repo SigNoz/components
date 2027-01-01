@@ -98,6 +98,27 @@ out. One that arrives later is followed, with a warning, and once controlled `un
 nothing selected. A controlled select with nothing selected starts at `''`. `nullable` takes `null`
 as nothing selected, for a field whose schema allows it.
 
+A row may hold the empty string, for a choice such as `All services`. Without such a row, an empty
+string is no selection.
+
+```tsx
+const [service, setService] = useState('');
+
+<Select
+	aria-label="Service"
+	placeholder="Select a service..."
+	items={[
+		{ type: 'item', value: '', label: 'All services', testId: 'service-all' },
+		{ type: 'item', value: 'checkout', label: 'checkout' },
+	]}
+	value={service}
+	onChange={setService}
+/>;
+```
+
+A form submits `''` for that row, the same as for no selection, and `required` refuses it. With
+`multiple` it is one of the selected values, which is enough for `required`.
+
 `onChange` gets a `string` in single mode and a `string[]` with `multiple`, so there is nothing to
 cast. A single select has no way to clear its value once picked.
 

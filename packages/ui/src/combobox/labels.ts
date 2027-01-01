@@ -39,5 +39,5 @@ export function selectedValueText(
 	value: string,
 	options: ReadonlyMap<string, ComboboxOptionItemType>,
 ): string {
-	return toSearchText(selectedValueLabel(value, options)) || value;
+	return toSearchText(selectedValueLabel(value, options)) || value || COMBOBOX_EMPTY_LABEL;
 }

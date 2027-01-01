@@ -121,8 +121,8 @@ export const RadioCardsMultiple = forwardRef<HTMLDivElement, RadioCardsMultipleP
 		// while the card is disabled.
 		const firstInputRef = useRef<HTMLInputElement | null>(null);
 
-		// Not `useSelectionValue`: it reads `''` as no value, the rule of a select. A card's value is
-		// any string, `''` included, as on `RadioCards`.
+		// The values as they are held. A select drops an `''` that no row holds before it shows the
+		// selection, but here `''` is a value like any other, as on `RadioCards`.
 		const [selectedValues, setSelectedValues] = useControlledValue<readonly string[]>({
 			component: 'RadioCards.Multiple',
 			value,

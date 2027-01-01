@@ -332,16 +332,13 @@ export function useChipSelection({
 	}
 
 	function valuesToCopy(isCut: boolean, trigger: Element): readonly string[] {
-		if (!enabled || disabled) {
+		// With no chip selected, text the user selected on the page is what they mean to copy.
+		if (!enabled || disabled || (selected.length === 0 && (isCut || hasPageSelection(trigger)))) {
 			return [];
 		}
 
-		if (selected.length > 0) {
-			return selected;
-		}
-
-		// With no chip selected, text the user selected on the page is what they mean to copy.
-		return isCut || hasPageSelection(trigger) ? [] : values;
+		// A paste reads a blank part as nothing, so an `''` would not come back.
+		return (selected.length > 0 ? selected : values).filter((value) => value !== '');
 	}
 
 	function finishCopy(copied: readonly string[], isCut: boolean, from: ChipSelection): void {

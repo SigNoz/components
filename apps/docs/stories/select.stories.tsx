@@ -9,11 +9,11 @@ import {
 import { ForceOpenProvider } from '@signozhq/ui/testing';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
-import { expect, fn, waitFor } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 import { allModes } from '../.storybook/modes.js';
 import styles from './select.stories.module.css';
 import { selectArgTypes } from './shared/select-arg-types.js';
-import { waitForEffects } from './shared/play.js';
+import { findPressableRow, waitForEffects } from './shared/play.js';
 
 const meta: Meta<typeof Select> = {
 	title: 'Composed Components/Select',
@@ -133,6 +133,12 @@ const DURATIONS: SelectOptionItemType[] = [
 	option('1mo', 'Last 1 month'),
 ];
 
+const SERVICES_WITH_ALL: SelectOptionItemType[] = [
+	option('', 'All services', { testId: 'service-all' }),
+	option('checkout', 'checkout'),
+	option('billing-worker', 'billing-worker'),
+];
+
 type TriggerRow = {
 	id: string;
 	label: string;
@@ -163,6 +169,20 @@ const TRIGGER_ROWS: TriggerRow[] = [
 		label: 'selected',
 		note: 'A string label goes into the trigger as it is.',
 		props: { items: FRAMEWORKS, placeholder: 'Select a framework...', defaultValue: 'react' },
+	},
+	{
+		id: 'trigger-empty-value',
+		label: 'empty string row',
+		note: (
+			<>
+				A row holds <code>&apos;&apos;</code>, so the trigger shows it and not the placeholder.
+			</>
+		),
+		props: {
+			items: SERVICES_WITH_ALL,
+			placeholder: 'Select a service...',
+			defaultValue: '',
+		},
 	},
 	{
 		id: 'trigger-prefix',
@@ -385,6 +405,20 @@ const POPUP_CELLS: PopupCell[] = [
 		props: { items: FRAMEWORKS, defaultValue: 'vue', placeholder: 'Select a framework...' },
 	},
 	{
+		id: 'popup-empty-value',
+		title: 'Empty string row',
+		note: (
+			<>
+				The row that holds <code>&apos;&apos;</code> carries the check like any other.
+			</>
+		),
+		props: {
+			items: SERVICES_WITH_ALL,
+			placeholder: 'Select a service...',
+			defaultValue: '',
+		},
+	},
+	{
 		id: 'popup-multiple',
 		title: 'Multiple select',
 		note: 'Each row carries a checkbox. Picking a row toggles it and keeps the popup open.',
@@ -585,6 +619,56 @@ function TriggerRowView({ id, label, note, props, pseudo }: TriggerRow): ReactEl
 		</>
 	);
 }
+
+function EmptyValueView(): ReactElement {
+	const [service, setService] = useState('');
+
+	return (
+		<div className="story-container">
+			<Select
+				aria-label="Service"
+				placeholder="Select a service..."
+				testId="service"
+				value={service}
+				onChange={setService}
+				items={SERVICES_WITH_ALL}
+			/>
+		</div>
+	);
+}
+
+/**
+ * A row may hold the empty string, for a choice such as `All services`. It is then a selection like
+ * any other: the trigger shows it and the list marks it.
+ */
+export const EmptyValueRow: Story = {
+	parameters: {
+		// The showcase holds this state, closed and open.
+		chromatic: { disableSnapshot: true },
+	},
+	play: async ({ canvasElement }) => {
+		const trigger = within(canvasElement).getByTestId('service');
+
+		await waitForEffects();
+		await expect(trigger).toHaveTextContent('All services');
+
+		await userEvent.click(trigger);
+		await userEvent.click(
+			await findPressableRow(() => screen.getByRole('option', { name: 'checkout' })),
+		);
+		await waitFor(() => expect(trigger).toHaveTextContent('checkout'));
+		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+		await userEvent.click(trigger);
+		await userEvent.click(await findPressableRow(() => screen.getByTestId('service-all')));
+		await waitFor(() => expect(trigger).toHaveTextContent('All services'));
+		await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+		await userEvent.click(trigger);
+		await expect(await screen.findByTestId('service-all')).toHaveAttribute('aria-selected', 'true');
+	},
+	render: () => <EmptyValueView />,
+};
 
 /**
  * Every state the trigger can show, and every popup held open at once in one snapshot.

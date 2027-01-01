@@ -21,7 +21,12 @@ import { fieldGroupTriggerAria, useFieldContext } from '../lib/field-context.js'
 import { useControlBlur } from '../lib/use-control-blur.js';
 import { useIsomorphicLayoutEffect } from '../lib/use-isomorphic-layout-effect.js';
 import { useLabelFor } from '../lib/use-label-for.js';
-import { toReportedValue, useSelectionValue } from '../lib/use-selection-value.js';
+import {
+	toReportedValue,
+	toRowValues,
+	useRowValues,
+	useSelectionValue,
+} from '../lib/use-selection-value.js';
 import type { RejectedProps } from '../lib/utils.js';
 import { TooltipProviderIfMissing } from '../tooltip/subcomponents/tooltip-provider.js';
 import {
@@ -122,7 +127,8 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		const field = useFieldContext();
 
 		const allItem = multiple ? allItemProp : undefined;
-		const allValue = allItem?.value;
+		// An empty one never turns the row on: `''` is a row of `items`, or no selection.
+		const allValue = allItem?.value || undefined;
 		const allLabelText = toSearchText(allItem?.label);
 		const allDisplayValue = allItem?.displayValue;
 		const allNames = allItemNames(allLabelText, allDisplayValue);
@@ -173,9 +179,15 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 		}
 
-		const { selectedValues, awaitedValues, commit, finishChange } = useSelectionDraft({
-			selectedValues: readAllSelection(selection.selectedValues, allValue),
+		const {
+			selectedValues: heldValues,
+			awaitedValues,
+			commit,
+			finishChange,
+		} = useSelectionDraft({
+			selectedValues: readAllSelection(selection.heldValues, allValue),
 			commit: selection.commit,
+			toShownValues: (values) => toRowValues(values, options.has('')),
 			onAfterChange:
 				onAfterChange &&
 				((values) =>
@@ -187,10 +199,29 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			formResetRef: rootRef,
 		});
 
+		const filter = searchInputProps.filter !== false;
+		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
+		const isAllOn = isAllSelected(heldValues, allValue);
+		// The values an "only" press found that `items` has no row for, or a server may leave out of its
+		// next answer, until the popup closes. Without them the rows it unselects would go, and the row
+		// under the pointer would move.
+		const [keptValues, setKeptValues] = useState(NO_VALUES);
 		// The order `selectedFirst` holds from the open to the end of the exit animation, and `null`
 		// while closed. The closed list is in order already: Base UI looks the first highlight up in
 		// `items` before the popup opens.
 		const [heldOrder, setHeldOrder] = useState<HeldOrder>(NO_HELD_ORDER);
+
+		const heldLead = multiple && selectedFirst ? heldOrder.values : null;
+		// Looked up by the held values, so the row of a held `''` is remembered like any other. The closed
+		// field shows `value` again when it did not take the picks, so its rows stay known too.
+		const options = useKnownOptions(
+			itemOptions,
+			heldValues,
+			[...keptValues, ...selection.heldValues, ...awaitedValues, ...(heldLead ?? NO_VALUES)],
+			!filter,
+			isAllOn,
+		);
+		const selectedValues = useRowValues(heldValues, options.has(''));
 
 		if (heldOrder.open !== open) {
 			setHeldOrder({ open, values: open ? selectedValues : heldOrder.values });
@@ -212,28 +243,17 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 		// Whether the user erased a query and has not moved the highlight since. Base UI puts it on the
 		// "all" row again: the first row, or the selected one.
 		const hasErasedQueryRef = useRef(false);
-		const filter = searchInputProps.filter !== false;
 		const isAnswerPending = !filter && searchInputProps.loading === true;
 		const scrollerRef = useRef<ComboboxVirtualScroller | null>(null);
 		const incompleteRef = useRef<HTMLDivElement>(null);
 
-		const itemOptions = useMemo(() => indexComboboxOptions(items), [items]);
-		const isAllOn = isAllSelected(selectedValues, allValue);
-		// The values an "only" press found that `items` has no row for, or a server may leave out of its
-		// next answer, until the popup closes. Without them the rows it unselects would go, and the row
-		// under the pointer would move.
-		const [keptValues, setKeptValues] = useState(NO_VALUES);
-		// The closed field shows `value` again when it did not take the picks, so its rows stay known too.
-		const options = useKnownOptions(
-			itemOptions,
-			selectedValues,
-			[...keptValues, ...selection.selectedValues, ...awaitedValues, ...leadValues],
-			!filter,
-			isAllOn,
-		);
 		// `selectedFirst` holds the rows of its group in the same way, whatever unselects them.
-		const listedValues = keptValues.concat(
-			leadValues.filter((entry) => entry !== allValue && !itemOptions.has(entry)),
+		// The row of an `''` can go while it is held, and no row is left to show then.
+		const listedValues = toRowValues(
+			keptValues.concat(
+				leadValues.filter((entry) => entry !== allValue && !itemOptions.has(entry)),
+			),
+			options.has(''),
 		);
 		// The ones that join the group later are held too: a created value, or a row picked from an
 		// answer the server has replaced. A row of `items` stays in its own place instead.
@@ -268,7 +288,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					allowCreate: allowCreate !== false,
 					customGroupLabel: COMBOBOX_CUSTOM_GROUP_LABEL,
 					lock: singleLock,
-					allValue,
+					allValue: allItem?.value,
 					allNames,
 					isAnswerPending,
 					leadValues,
@@ -283,7 +303,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 				listedValues,
 				allowCreate,
 				singleLock,
-				allValue,
+				allItem?.value,
 				allNames,
 				isAnswerPending,
 				leadValues,
@@ -343,7 +363,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			}
 		}, [dropsPrefix]);
 
-		const isAllValueEmpty = allValue === '';
+		const isAllValueEmpty = allItem?.value === '';
 
 		useEffect(() => {
 			if (isAllValueEmpty) {
@@ -383,7 +403,7 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 					items,
 					options,
 					listedValues,
-					allValue,
+					allItem?.value,
 					allNames,
 				);
 
@@ -578,6 +598,12 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
 			const { event, reason } = eventDetails;
 
 			const pressed = toggledValue(nextValues, selectedValues);
+
+			// The "all" row of an empty `allItem.value`, which selects nothing.
+			if (pressed === '' && !options.has('')) {
+				eventDetails.cancel();
+				return;
+			}
 
 			if (allowOnly && reason === 'item-press' && 'altKey' in event && event.altKey) {
 				if (pressed !== undefined && pressed !== allValue) {
@@ -1005,6 +1031,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * react-hook-form `Controller`: `value` then takes `null` too, a controlled combobox with nothing
  * selected, and a cleared single value is reported as `null`.
  *
+ * A row may hold `''`, such as `All services` or `Auto`. `''` is then a selection like any other:
+ * the trigger shows the row and the list marks it. Without such a row `''` is no selection.
+ *
  * A selected value `items` does not have still shows, as itself, in the trigger and in a `Custom`
  * group at the top of the list, so it can be unselected. `allowCreate` adds a `Create "<query>"`
  * row that selects the query.
@@ -1075,8 +1104,9 @@ const ComboboxImpl = forwardRef<HTMLElement, ComboboxProps & RejectedProps>(
  * `createSeparators={[',']}` and `allowCreate` gives the same values, with the limits of any typed
  * text. Line breaks become spaces, and outer spaces are trimmed. A value that matches a row in
  * another case becomes the value of that row, and custom values that differ only in case become one.
- * The value of a `disabled` row and the `insertValue` of a `hint` are not added. One value alone
- * waits in the search row for `Enter`. Safari copies only on `https`.
+ * The value of a `disabled` row and the `insertValue` of a `hint` are not added. An `''` has no text,
+ * so it is neither copied nor cut. One value alone waits in the search row for `Enter`. Safari copies
+ * only on `https`.
  *
  * ### Disabled, read-only, invalid and loading
  *
